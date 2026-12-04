@@ -327,31 +327,151 @@ button:hover {
   padding-bottom: 0.25rem;
 }
 
-.events {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* Task tables (list months, Completed, day details): Task, Dates and a narrow Done
+   column. Widths at 320px: the card's content box is about 270px (320 minus 24px layout
+   padding, 2px border and 24px card padding). Done takes about 42px (8px padding plus the
+   wider of the 0.85rem bold "Done" header, ~34px, and the 24px box). Task and Dates share
+   the remaining ~228px; their min-content widths are one word each (less, with
+   overflow-wrap: anywhere from .card), so both wrap instead of overflowing, and a long
+   range like "Dec 7, 2026 – Jan 4, 2027" breaks onto two lines. */
+.task-table {
+  width: 100%;
+  border-collapse: collapse;
 }
 
-.event {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.75rem;
-  padding: 0.4rem 0;
+.task-table th,
+.task-table td {
+  padding: 0.4rem 0.5rem 0.4rem 0;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
   border-bottom: 1px solid var(--divider);
 }
 
-.event-plant {
-  flex: 1 1 8rem;
+.task-table thead th {
+  padding-top: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-muted); /* 7.3:1 on surface */
 }
 
-.event-step {
-  flex: 1 1 10rem;
-}
-
-.event-dates {
-  flex: 0 0 auto;
+.dates-cell {
   font-variant-numeric: tabular-nums;
+}
+
+/* As narrow as its content (width: 1% with nowrap), so the dates get the room. The
+   checkbox is centered under the header and is a 24x24px target. */
+.task-table .done-col,
+.task-table .done-cell {
+  width: 1%;
+  padding-right: 0;
+  padding-left: 0.5rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.task-table .done-cell {
+  vertical-align: middle;
+}
+
+/* 24px boxes; the Show completed label is at least 24px tall too. */
+.done-cell input[type='checkbox'],
+.show-completed input[type='checkbox'] {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  vertical-align: middle;
+  accent-color: var(--button-bg);
+  cursor: pointer;
+}
+
+.show-completed {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.show-completed input[type='checkbox'] {
+  flex: none;
+}
+
+.show-completed label {
+  min-height: 1.5rem;
+  cursor: pointer;
+}
+
+/* Done tasks, in their own Completed section at the end (list) or of the day (details):
+   a divider above, then quieter, smaller text in --text-muted (7.3:1 on surface). They
+   are struck through and say "Completed" in text, so color is never the cue. */
+.completed {
+  margin-top: 1rem;
+  padding-top: 0.5rem;
+  border-top: 2px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.completed h4 {
+  margin-top: 0;
+}
+
+h5 {
+  font-size: 0.95rem;
+  line-height: 1.25;
+  margin: 0 0 0.25rem;
+}
+
+.event-done .task-name {
+  text-decoration: line-through;
+}
+
+.event-done-marker {
+  display: block;
+  font-weight: 600;
+}
+
+.progress,
+.all-done {
+  font-weight: 600;
+}
+
+/* "Marked done" bar with Undo and Close, fixed to the bottom of the viewport while shown.
+   DoneBar sets --done-bar-height to its measured height (it wraps at 320px and 200% zoom),
+   and the page pads its bottom and scrollport by that much, so the last rows can scroll
+   above the bar and a focused element is never hidden behind it (WCAG 2.4.11). No motion.
+   Text is --text on --surface (15.8:1); the top border is --border (4.5:1). */
+html {
+  scroll-padding-bottom: var(--done-bar-height, 0px);
+}
+
+body {
+  padding-bottom: var(--done-bar-height, 0px);
+}
+
+.done-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 1rem;
+  background: var(--surface);
+  border-top: 2px solid var(--border);
+}
+
+.done-bar p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.done-bar .button-row {
+  margin: 0;
 }
 
 /* Calendar file download. Uses existing colors only: button, --text-muted hint (7.3:1),
@@ -526,6 +646,11 @@ button:hover {
   background: var(--chip-fallPlant);
 }
 
+/* A done task's chip (Show completed on): a check mark and strikethrough, not color alone. */
+.chip-done {
+  text-decoration: line-through;
+}
+
 .day-more {
   font-size: 0.75rem;
   font-weight: 600;
@@ -614,7 +739,6 @@ button:hover {
 
 /* Long words (e.g. in plant names) wrap instead of forcing horizontal scrolling. */
 .card,
-.event,
 .plant-list li {
   overflow-wrap: anywhere;
 }

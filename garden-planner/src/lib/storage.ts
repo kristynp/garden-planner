@@ -4,6 +4,7 @@
 import { isValidIsoDate, type IsoDate } from './dates'
 import { PLANTS } from './plants'
 import { DEFAULT_SAFETY_BUFFER_DAYS, MAX_SAFETY_BUFFER_DAYS } from './schedule'
+import { isTaskKey } from './tasks'
 
 export const STORAGE_KEY = 'garden-planner:v1'
 
@@ -22,6 +23,10 @@ export type AppState = {
   selectedPlantIds: string[]
   /** Optional in stored data (older saves don't have it); always set once loaded. */
   view: ViewMode
+  /** Keys (see taskKey) of tasks marked done, without duplicates. Optional in older saves. */
+  done: string[]
+  /** Whether done tasks are shown (marked) instead of hidden. Optional in older saves. */
+  showCompleted: boolean
 }
 
 /** The subset of the Web Storage API this module needs. */
@@ -32,6 +37,8 @@ export function defaultState(): AppState {
     settings: { safetyBufferDays: DEFAULT_SAFETY_BUFFER_DAYS },
     selectedPlantIds: [],
     view: 'list',
+    done: [],
+    showCompleted: false,
   }
 }
 
@@ -86,6 +93,9 @@ function sanitize(raw: unknown): AppState {
   }
 
   if (isViewMode(raw.view)) state.view = raw.view
+
+  if (Array.isArray(raw.done)) state.done = [...new Set(raw.done.filter(isTaskKey))]
+  if (typeof raw.showCompleted === 'boolean') state.showCompleted = raw.showCompleted
   return state
 }
 
@@ -112,6 +122,8 @@ export function saveState(
     settings: { lastFrost, firstFrost, safetyBufferDays },
     selectedPlantIds: state.selectedPlantIds,
     view: state.view,
+    done: state.done,
+    showCompleted: state.showCompleted,
   }
   try {
     storage.setItem(STORAGE_KEY, JSON.stringify(data))

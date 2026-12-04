@@ -86,7 +86,7 @@ describe('calendar file download', () => {
   it('describes the button with a visible hint and offers import help', async () => {
     await renderTomato()
     expect(screen.getByRole('button', { name: BUTTON })).toHaveAccessibleDescription(
-      /reminder at 9:00 on the day each task’s window opens/,
+      /reminder at 9:30 on the day each task’s window opens/,
     )
     const help = screen.getByText('How to import the calendar file').closest('details')
     expect(help).toHaveTextContent('File > Import')
@@ -96,7 +96,7 @@ describe('calendar file download', () => {
     expect(help).toHaveTextContent(
       'it never removes events. If you see duplicates, or tasks for plants you removed, delete the Garden calendar and import the new file.',
     )
-    expect(help).toHaveTextContent(/Google Calendar may ignore the file’s 9:00 reminders/)
+    expect(help).toHaveTextContent(/Google Calendar may ignore the file’s 9:30 reminders/)
     expect(help).toHaveTextContent(/may not update events when you re-import/)
   })
 
@@ -126,7 +126,7 @@ describe('calendar file download', () => {
       'BEGIN:VALARM',
       'ACTION:DISPLAY',
       'DESCRIPTION:Tomato: Start seeds indoors',
-      'TRIGGER:PT9H',
+      'TRIGGER:PT9H30M',
       'END:VALARM',
       'END:VEVENT',
     ])
@@ -187,6 +187,31 @@ describe('calendar file download', () => {
     expect(screen.getByTestId('download-status')).toBeEmptyDOMElement()
   })
 
+  it('leaves done tasks out of the file', async () => {
+    const user = await renderTomato()
+    await user.click(screen.getByRole('checkbox', { name: 'Done Tomato: Start seeds indoors' }))
+    await user.click(screen.getByRole('button', { name: BUTTON }))
+    const text = await createObjectURL.mock.calls[0][0].text()
+    expect(text.match(/BEGIN:VEVENT/g)).toHaveLength(2)
+    expect(text).not.toContain('UID:tomato-startIndoors-2027@garden-planner')
+    expect(text).toContain('UID:tomato-hardenOff-2027@garden-planner')
+    expect(text).toContain('UID:tomato-transplant-2027@garden-planner')
+  })
+
+  it('hides the download and says why when every task is done', async () => {
+    const user = await renderTomato()
+    for (const step of ['Start seeds indoors', 'Begin hardening off', 'Transplant outdoors']) {
+      await user.click(screen.getByRole('checkbox', { name: `Done Tomato: ${step}` }))
+    }
+    expect(screen.queryByRole('button', { name: BUTTON })).not.toBeInTheDocument()
+    expect(
+      screen.getByText('Every task is done, so there is no calendar file to download.'),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /^Undo/ }))
+    expect(screen.getByRole('button', { name: BUTTON })).toBeInTheDocument()
+  })
+
   it('has no axe violations with the button in the list view', async () => {
     const user = await renderTomato()
     expect(screen.getByRole('button', { name: BUTTON })).toBeInTheDocument()
@@ -208,8 +233,8 @@ describe('calendar file download', () => {
   })
 })
 
-// Rendered on its own: through the app, events only change on Setup, which unmounts the
-// download. These cover changes while it stays mounted (e.g. future done checkboxes).
+// Rendered on its own, so the events can be swapped directly. Through the app they change
+// while it stays mounted when tasks are checked off as done.
 describe('calendar file download when its events change while mounted', () => {
   const tomato = scheduleEvents(['tomato'], '2027-05-05')
 

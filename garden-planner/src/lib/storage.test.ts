@@ -29,10 +29,12 @@ const DEFAULTS: AppState = {
   settings: { safetyBufferDays: 14 },
   selectedPlantIds: [],
   view: 'list',
+  done: [],
+  showCompleted: false,
 }
 
 describe('defaultState', () => {
-  it('has a 14-day buffer, nothing selected and the list view', () => {
+  it('has a 14-day buffer, nothing selected or done, and the list view', () => {
     expect(defaultState()).toEqual(DEFAULTS)
   })
 
@@ -50,6 +52,8 @@ describe('saveState / loadState', () => {
       settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07', safetyBufferDays: 7 },
       selectedPlantIds: ['tomato', 'garlic'],
       view: 'calendar',
+      done: ['tomato-startIndoors-2027', 'garlic-fallPlant-2027'],
+      showCompleted: true,
     }
     expect(saveState(state, storage)).toBe(true)
     expect(loadState(storage)).toEqual(state)
@@ -61,6 +65,8 @@ describe('saveState / loadState', () => {
       settings: { safetyBufferDays: 0 },
       selectedPlantIds: [],
       view: 'list',
+      done: [],
+      showCompleted: false,
     }
     saveState(state, storage)
     expect(loadState(storage)).toEqual(state)
@@ -72,6 +78,8 @@ describe('saveState / loadState', () => {
       settings: { lastFrost: '2028-02-29', safetyBufferDays: 14 },
       selectedPlantIds: [],
       view: 'list',
+      done: [],
+      showCompleted: false,
     }
     saveState(state, storage)
     expect(loadState(storage)).toEqual(state)
@@ -179,7 +187,7 @@ describe('loadState fallbacks', () => {
     const state = loadState(
       storageWith({ settings: { safetyBufferDays: 3 }, selectedPlantIds: { tomato: true } }),
     )
-    expect(state).toEqual({ settings: { safetyBufferDays: 3 }, selectedPlantIds: [], view: 'list' })
+    expect(state).toEqual({ ...DEFAULTS, settings: { safetyBufferDays: 3 } })
   })
 })
 
@@ -195,6 +203,8 @@ describe('view', () => {
       settings: { lastFrost: '2027-05-05', safetyBufferDays: 7 },
       selectedPlantIds: ['tomato'],
       view: 'list',
+      done: [],
+      showCompleted: false,
     })
   })
 
@@ -216,4 +226,80 @@ describe('view', () => {
     saveState({ ...defaultState(), view: 'calendar' }, storage)
     expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')).toMatchObject({ view: 'calendar' })
   })
+})
+
+describe('done and showCompleted', () => {
+  it('loads data saved before these fields existed with nothing done and completed hidden', () => {
+    const state = loadState(
+      storageWith({
+        settings: { lastFrost: '2027-05-05', safetyBufferDays: 7 },
+        selectedPlantIds: ['tomato'],
+        view: 'calendar',
+      }),
+    )
+    expect(state).toEqual({
+      settings: { lastFrost: '2027-05-05', safetyBufferDays: 7 },
+      selectedPlantIds: ['tomato'],
+      view: 'calendar',
+      done: [],
+      showCompleted: false,
+    })
+  })
+
+  it('round trips done keys and showCompleted', () => {
+    const storage = new MemoryStorage()
+    const state: AppState = {
+      ...defaultState(),
+      done: ['tomato-startIndoors-2027', 'tomato-hardenOff-2026'],
+      showCompleted: true,
+    }
+    saveState(state, storage)
+    expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')).toMatchObject({
+      done: ['tomato-startIndoors-2027', 'tomato-hardenOff-2026'],
+      showCompleted: true,
+    })
+    expect(loadState(storage)).toEqual(state)
+  })
+
+  it('drops invalid and duplicate done entries, keeping valid ones in order', () => {
+    const state = loadState(
+      storageWith({
+        selectedPlantIds: ['tomato'],
+        done: [
+          'tomato-startIndoors-2027',
+          7,
+          null,
+          '',
+          'tomato-sprout-2027',
+          { key: 'pea-directSow-2027' },
+          'pea-directSow-2027',
+          'tomato-startIndoors-2027',
+        ],
+      }),
+    )
+    expect(state.done).toEqual(['tomato-startIndoors-2027', 'pea-directSow-2027'])
+    expect(state.selectedPlantIds).toEqual(['tomato'])
+  })
+
+  it.each(['tomato-startIndoors-2027', { a: 1 }, null, 3])(
+    'uses no done tasks when done is not an array (%j), keeping the other fields',
+    (done) => {
+      const state = loadState(storageWith({ selectedPlantIds: ['garlic'], showCompleted: true, done }))
+      expect(state.done).toEqual([])
+      expect(state.selectedPlantIds).toEqual(['garlic'])
+      expect(state.showCompleted).toBe(true)
+    },
+  )
+
+  it.each(['true', 1, 0, null, [true], { on: true }])(
+    'ignores a non-boolean showCompleted %j, keeping the other fields',
+    (showCompleted) => {
+      const state = loadState(
+        storageWith({ done: ['tomato-startIndoors-2027'], view: 'calendar', showCompleted }),
+      )
+      expect(state.showCompleted).toBe(false)
+      expect(state.done).toEqual(['tomato-startIndoors-2027'])
+      expect(state.view).toBe('calendar')
+    },
+  )
 })

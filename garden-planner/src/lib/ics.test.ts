@@ -164,7 +164,7 @@ describe('buildIcs', () => {
       'BEGIN:VALARM',
       'ACTION:DISPLAY',
       'DESCRIPTION:Tomato: Start seeds indoors',
-      'TRIGGER:PT9H',
+      'TRIGGER:PT9H30M',
       'END:VALARM',
       'END:VEVENT',
     ])

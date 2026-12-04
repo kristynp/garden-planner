@@ -8,6 +8,7 @@ import { isValidIsoDate, type IsoDate } from './lib/dates'
 import { hasPlanInputs, PAGE_NAMES, pageFromHash, pageHash, PAGES, pageTitle, type Page } from './lib/pages'
 import { PLANTS } from './lib/plants'
 import { loadState, saveState, type AppState, type StorageLike } from './lib/storage'
+import { setDone } from './lib/tasks'
 
 type Props = {
   /** Injected in tests; defaults to the browser's localStorage. */
@@ -139,6 +140,10 @@ function App({ storage, today: injectedToday }: Props) {
             view={state.view}
             onViewChange={(view) => setState((s) => ({ ...s, view }))}
             today={today}
+            done={state.done}
+            onDoneChange={(key, done) => setState((s) => ({ ...s, done: setDone(s.done, key, done) }))}
+            showCompleted={state.showCompleted}
+            onShowCompletedChange={(showCompleted) => setState((s) => ({ ...s, showCompleted }))}
           />
         )}
       </main>

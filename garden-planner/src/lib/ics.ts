@@ -1,10 +1,11 @@
 // Builds an RFC 5545 calendar file (.ics) from schedule events.
-// Each event is a one-day, all-day event on the day its window opens, with a 9:00 reminder.
+// Each event is a one-day, all-day event on the day its window opens, with a 9:30 reminder.
 
 import { addDays, parseIsoDate, type IsoDate } from './dates'
 import { EVENT_LABELS, formatDateRange } from './format'
 import type { Plant } from './plants'
 import type { ScheduleEvent } from './schedule'
+import { taskKey } from './tasks'
 
 export type IcsOptions = {
   /** When the file is generated; becomes each event's DTSTAMP (in UTC). */
@@ -86,10 +87,11 @@ function eventDescription(event: ScheduleEvent, plant: Plant | undefined): strin
 /**
  * Stable per plant, step and start year, but not the exact dates, so re-importing after a
  * frost-date change updates the event instead of adding a copy. A start that moves across
- * a year boundary gets a new UID (and so a new event).
+ * a year boundary gets a new UID (and so a new event). Built from the same key as the
+ * done state, so both follow a task the same way.
  */
 export function eventUid(event: ScheduleEvent): string {
-  return `${event.plantId}-${event.kind}-${pad(parseIsoDate(event.start).year, 4)}@garden-planner`
+  return `${taskKey(event)}@garden-planner`
 }
 
 /**
@@ -115,8 +117,8 @@ function eventLines(
     'BEGIN:VALARM',
     'ACTION:DISPLAY',
     `DESCRIPTION:${escapeText(summary)}`,
-    // 9:00 on the start day, relative to the all-day start (midnight local time).
-    'TRIGGER:PT9H',
+    // 9:30 on the start day, relative to the all-day start (midnight local time).
+    'TRIGGER:PT9H30M',
     'END:VALARM',
     'END:VEVENT',
   ]

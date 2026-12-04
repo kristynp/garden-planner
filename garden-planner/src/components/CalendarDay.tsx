@@ -4,12 +4,15 @@ import { formatWeekdayDate } from '../lib/calendar'
 import { parseIsoDate, type IsoDate } from '../lib/dates'
 import { SHORT_EVENT_LABELS } from '../lib/format'
 import type { ScheduleEvent } from '../lib/schedule'
+import { countDone, isDone } from '../lib/tasks'
 
 const MAX_CHIPS = 3
 
 type Props = {
   date: IsoDate
+  /** The events shown on this day: done ones only when Show completed is on. */
   events: readonly ScheduleEvent[]
+  done: ReadonlySet<string>
   isToday: boolean
   isActive: boolean
   isSelected: boolean
@@ -17,16 +20,18 @@ type Props = {
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>, date: IsoDate) => void
 }
 
-function taskCount(count: number): string {
-  return `${count} planting ${count === 1 ? 'task' : 'tasks'}`
+function taskCount(count: number, doneCount: number): string {
+  const tasks = `${count} planting ${count === 1 ? 'task' : 'tasks'}`
+  return doneCount > 0 ? `${tasks}, ${doneCount} done` : tasks
 }
 
 /**
  * One day of the month grid: a button (roving tabindex) with the day number, a "Today"
  * marker, and either up to three step chips (wide screens) or a task count (narrow
- * screens; CSS hides the other, which also hides it from screen readers).
+ * screens; CSS hides the other, which also hides it from screen readers). Done tasks'
+ * chips get a check mark, a strikethrough and "done" for screen readers.
  */
-export function CalendarDay({ date, events, isToday, isActive, isSelected, onSelect, onKeyDown }: Props) {
+export function CalendarDay({ date, events, done, isToday, isActive, isSelected, onSelect, onKeyDown }: Props) {
   const shown = events.slice(0, MAX_CHIPS)
   const more = events.length - shown.length
   const classes = ['day', isToday && 'day-today', isSelected && 'day-selected'].filter(Boolean)
@@ -56,15 +61,23 @@ export function CalendarDay({ date, events, isToday, isActive, isSelected, onSel
           <>
             <span className="day-count">
               <span aria-hidden="true">{events.length}</span>
-              <span className="visually-hidden">, {taskCount(events.length)}</span>
+              <span className="visually-hidden">, {taskCount(events.length, countDone(events, done))}</span>
             </span>
             <span className="day-chips">
-              {shown.map((e) => (
-                <span key={`${e.plantId}-${e.kind}`} className={`chip chip-${e.kind}`}>
-                  <span className="visually-hidden">, </span>
-                  {plantName(e.plantId)} <span className="chip-step">{SHORT_EVENT_LABELS[e.kind]}</span>
-                </span>
-              ))}
+              {shown.map((e) => {
+                const chipDone = isDone(e, done)
+                return (
+                  <span
+                    key={`${e.plantId}-${e.kind}`}
+                    className={`chip chip-${e.kind}${chipDone ? ' chip-done' : ''}`}
+                  >
+                    <span className="visually-hidden">, </span>
+                    {chipDone && <span aria-hidden="true">✓ </span>}
+                    {plantName(e.plantId)} <span className="chip-step">{SHORT_EVENT_LABELS[e.kind]}</span>
+                    {chipDone && <span className="visually-hidden"> (done)</span>}
+                  </span>
+                )
+              })}
               {more > 0 && (
                 <span className="day-more">
                   <span className="visually-hidden">, </span>+{more} more

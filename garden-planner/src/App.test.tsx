@@ -23,8 +23,8 @@ afterEach(() => {
 function agendaRow(plant: string, step: string): HTMLElement {
   const schedule = screen.getByRole('region', { name: 'Planting schedule' })
   const row = within(schedule)
-    .getAllByRole('listitem')
-    .find((li) => li.textContent?.includes(plant) && li.textContent.includes(step))
+    .getAllByRole('row')
+    .find((tr) => tr.textContent?.includes(plant) && tr.textContent.includes(step))
   if (!row) throw new Error(`no agenda row for ${plant} / ${step}`)
   return row
 }

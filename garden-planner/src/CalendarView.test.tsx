@@ -37,8 +37,13 @@ function day(date: string): HTMLElement {
   return screen.getByRole('button', { name: (n) => n.startsWith(name) })
 }
 
+/** The month grid; the list view and day details use other (task) tables. */
+function grid(): HTMLTableElement | null {
+  return document.querySelector<HTMLTableElement>('table.month-grid')
+}
+
 function caption(): string {
-  return screen.getByRole('table').querySelector('caption')?.textContent ?? ''
+  return grid()?.querySelector('caption')?.textContent ?? ''
 }
 
 /** Renders the app with tomato, a 2027-05-05 last frost (14-day buffer) and the calendar view. */
@@ -65,7 +70,7 @@ describe('view switch', () => {
     expect(list).toHaveAttribute('aria-pressed', 'true')
     expect(calendar).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByRole('heading', { name: 'March 2027' })).toBeInTheDocument()
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(grid()).not.toBeInTheDocument()
 
     await user.click(calendar)
     expect(calendar).toHaveAttribute('aria-pressed', 'true')
@@ -74,7 +79,7 @@ describe('view switch', () => {
     expect(screen.queryByRole('heading', { name: 'March 2027' })).not.toBeInTheDocument()
 
     await user.click(list)
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(grid()).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'March 2027' })).toBeInTheDocument()
   })
 
@@ -159,8 +164,8 @@ describe('month grid', () => {
       .find((b) => b.querySelectorAll('.chip').length === 3 && b.textContent?.includes('more'))
     if (!busy) throw new Error('expected a day with more than 3 tasks in April 2027')
     await user.click(busy)
-    const total = within(screen.getByRole('heading', { name: /^Tasks for/ }).parentElement!)
-      .getAllByRole('listitem').length
+    const total = within(screen.getByRole('table', { name: /^Tasks for/ }))
+      .getAllByRole('rowheader').length
     expect(busy).toHaveTextContent(`+${total - 3} more`)
     expect(busy).toHaveAccessibleName(new RegExp(`${total} planting tasks`))
   })
@@ -285,17 +290,24 @@ describe('keyboard', () => {
 describe('day details', () => {
   it('shows the chosen day with full plant names, steps and date ranges, keeping focus', async () => {
     const user = await renderTomatoCalendar()
-    const region = screen.getByText(/choose a day/i).closest('[aria-live]')
-    expect(region).toHaveAttribute('aria-live', 'polite')
+    const details = screen.getByText(/choose a day/i).closest('.day-details') as HTMLElement
+    // The details hold checkboxes, so they aren't a live region; a separate line announces.
+    expect(details).not.toHaveAttribute('aria-live')
+    const announcement = screen.getByTestId('day-announcement')
+    expect(announcement).toHaveAttribute('aria-live', 'polite')
+    expect(announcement).toBeEmptyDOMElement()
 
     day('2027-03-24').focus()
     await user.keyboard('{Enter}')
     expect(day('2027-03-24')).toHaveFocus()
+    expect(announcement).toHaveTextContent('Tasks for Wed, Mar 24, 2027: 1 to do.')
     const heading = screen.getByRole('heading', { name: 'Tasks for Wed, Mar 24, 2027' })
-    expect(region).toContainElement(heading)
-    const items = within(region as HTMLElement).getAllByRole('listitem')
-    expect(items).toHaveLength(1)
-    expect(items[0]).toHaveTextContent('Tomato Start seeds indoors Mar 24 – Apr 7')
+    expect(details).toContainElement(heading)
+    const table = within(details).getByRole('table', { name: 'Tasks for Wed, Mar 24, 2027' })
+    const rows = within(table).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(1)
+    const cells = [...rows[0].querySelectorAll('th, td')]
+    expect(cells.map((c) => c.textContent)).toEqual(['Tomato: Start seeds indoors', 'Mar 24 – Apr 7', ''])
   })
 
   it('says when a chosen day has no tasks', async () => {
@@ -331,12 +343,15 @@ describe('calendar accessibility', () => {
 })
 
 // Rendered on its own: through the app, events only change on Setup, which unmounts the
-// calendar. These cover changes while it stays mounted (e.g. future done checkboxes).
+// calendar. These cover changes while it stays mounted (e.g. new frost dates while it is open).
+/** No tasks done; the handler isn't used by these tests. */
+const DONE_PROPS = { done: new Set<string>(), showCompleted: false, onDoneChange: () => {} }
+
 describe('calendar when its events change while mounted', () => {
   it('resets the month and clears the announcement when the shown month leaves the range', async () => {
     const user = userEvent.setup()
     const { rerender } = render(
-      <Calendar events={scheduleEvents(['tomato'], '2027-05-05')} today={TODAY} />,
+      <Calendar events={scheduleEvents(['tomato'], '2027-05-05')} today={TODAY} {...DONE_PROPS} />,
     )
     const announcement = document.querySelector('.calendar > p[aria-live="polite"]')
     await user.click(screen.getByRole('button', { name: /^Next month/ }))
@@ -344,7 +359,7 @@ describe('calendar when its events change while mounted', () => {
     expect(announcement).toHaveTextContent('Showing April 2027')
 
     // A frost date a year later moves the whole schedule, so April 2027 is out of range.
-    rerender(<Calendar events={scheduleEvents(['tomato'], '2028-05-05')} today={TODAY} />)
+    rerender(<Calendar events={scheduleEvents(['tomato'], '2028-05-05')} today={TODAY} {...DONE_PROPS} />)
     expect(caption()).toBe('March 2028')
     expect(announcement).toBeEmptyDOMElement()
     expect(screen.getAllByRole('button').filter((b) => b.tabIndex === 0 && b.hasAttribute('data-date'))).toEqual([
@@ -355,12 +370,12 @@ describe('calendar when its events change while mounted', () => {
   it('keeps the shown month when it is still inside the new range', async () => {
     const user = userEvent.setup()
     const { rerender } = render(
-      <Calendar events={scheduleEvents(['tomato'], '2027-05-05')} today={TODAY} />,
+      <Calendar events={scheduleEvents(['tomato'], '2027-05-05')} today={TODAY} {...DONE_PROPS} />,
     )
     await user.click(screen.getByRole('button', { name: /^Next month/ }))
     expect(caption()).toBe('April 2027')
 
-    rerender(<Calendar events={scheduleEvents(['tomato', 'pepper'], '2027-05-05')} today={TODAY} />)
+    rerender(<Calendar events={scheduleEvents(['tomato', 'pepper'], '2027-05-05')} today={TODAY} {...DONE_PROPS} />)
     expect(caption()).toBe('April 2027')
   })
 })

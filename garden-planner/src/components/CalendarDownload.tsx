@@ -51,7 +51,7 @@ export function CalendarDownload({ events }: Props) {
         Download calendar file (.ics)
       </button>
       <p id="ics-hint" className="hint">
-        Adds each task to your calendar app, with a reminder at 9:00 on the day each task’s
+        Adds each task to your calendar app, with a reminder at 9:30 on the day each task’s
         window opens.
       </p>
       {/* Not role="status": the schedule summary already owns that role. */}
@@ -79,7 +79,7 @@ export function CalendarDownload({ events }: Props) {
             calendar and import the new file.
           </li>
           <li>
-            Google Calendar may ignore the file’s 9:00 reminders and use its own default
+            Google Calendar may ignore the file’s 9:30 reminders and use its own default
             notifications, and may not update events when you re-import. There, delete the Garden
             calendar and import the new file.
           </li>
