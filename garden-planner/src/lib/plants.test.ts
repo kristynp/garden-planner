@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PLANTS, type WeekRange } from './plants'
 
-const FALL_PLANTED_IDS = new Set(['garlic'])
+const FALL_PLANTED_IDS = new Set(['foxtail-lily', 'garlic', 'tulip'])
 
 describe('PLANTS catalog', () => {
   it('has unique ids', () => {
@@ -66,6 +66,9 @@ describe('PLANTS catalog', () => {
         'ornamental-gourd',
         'garlic',
         'onion',
+        'foxtail-lily',
+        'tulip',
+        'shasta-daisy',
       ].sort(),
     )
   })

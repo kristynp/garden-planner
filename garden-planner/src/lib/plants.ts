@@ -90,6 +90,13 @@ export const PLANTS: readonly Plant[] = [
     transplant: { from: 2, to: 3 },
   },
   {
+    id: 'foxtail-lily',
+    name: 'Foxtail lily (Eremurus)',
+    fallPlant: { from: -3, to: 1 },
+    notes:
+      'Plant the starfish-shaped crowns in early fall while the soil is still warm, about 6 inches deep in very well-drained soil; handle the brittle roots gently. Flowers in early summer.',
+  },
+  {
     id: 'garlic',
     name: 'Garlic',
     fallPlant: { from: 0, to: 3 },
@@ -145,6 +152,15 @@ export const PLANTS: readonly Plant[] = [
     directSow: { from: 1, to: 2 },
   },
   {
+    id: 'shasta-daisy',
+    name: 'Shasta daisy',
+    startIndoors: { from: -10, to: -8 },
+    transplant: { from: 0, to: 2 },
+    directSow: { from: 0, to: 2 },
+    notes:
+      'Perennial. Seeds need light to germinate: press them onto the soil surface without covering. Plants grown from seed often flower in their second year.',
+  },
+  {
     id: 'spinach',
     name: 'Spinach',
     directSow: { from: -6, to: -4 },
@@ -154,6 +170,13 @@ export const PLANTS: readonly Plant[] = [
     name: 'Tomato',
     startIndoors: { from: -8, to: -6 },
     transplant: { from: 1, to: 2 },
+  },
+  {
+    id: 'tulip',
+    name: 'Tulip',
+    fallPlant: { from: 0, to: 4 },
+    notes:
+      'Plant bulbs pointy end up, about 6 to 8 inches deep, once the soil has cooled in fall and before the ground freezes. Flowers in spring.',
   },
   {
     id: 'zucchini',
