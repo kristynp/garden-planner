@@ -36,6 +36,12 @@ describe('PLANTS catalog', () => {
     expect(new Set(withFall)).toEqual(FALL_PLANTED_IDS)
   })
 
+  it('lists plants in alphabetical order by name', () => {
+    const names = PLANTS.map((p) => p.name)
+    const sorted = [...names].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }))
+    expect(names).toEqual(sorted)
+  })
+
   it('includes the starter plants', () => {
     expect(PLANTS.map((p) => p.id).sort()).toEqual(
       [
@@ -50,8 +56,11 @@ describe('PLANTS catalog', () => {
         'pea',
         'carrot',
         'spinach',
+        'broad-bean',
+        'bok-choy',
         'basil',
         'pumpkin',
+        'cantaloupe',
         'luffa-gourd',
         'bottle-gourd',
         'ornamental-gourd',

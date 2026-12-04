@@ -3,13 +3,16 @@ import { Agenda } from './components/Agenda'
 import { PlantPicker } from './components/PlantPicker'
 import { SettingsForm } from './components/SettingsForm'
 import { buildAgenda, parseBufferDays } from './lib/agenda'
-import { isValidIsoDate } from './lib/dates'
+import { localIsoDate } from './lib/calendar'
+import { isValidIsoDate, type IsoDate } from './lib/dates'
 import { PLANTS } from './lib/plants'
 import { loadState, saveState, type AppState, type StorageLike } from './lib/storage'
 
 type Props = {
   /** Injected in tests; defaults to the browser's localStorage. */
   storage?: StorageLike
+  /** Injected in tests; defaults to the user's local calendar date. */
+  today?: IsoDate
 }
 
 /** A date input's value, or undefined while it is empty or incomplete. */
@@ -17,7 +20,10 @@ function dateOrUndefined(value: string): string | undefined {
   return isValidIsoDate(value) ? value : undefined
 }
 
-function App({ storage }: Props) {
+function App({ storage, today: injectedToday }: Props) {
+  // Read the clock once per mount, not on every render.
+  const [localToday] = useState(() => localIsoDate(new Date()))
+  const today = injectedToday ?? localToday
   const [state, setState] = useState<AppState>(() => loadState(storage))
   // The buffer field keeps its raw text so invalid input can be shown and corrected;
   // only valid values reach `state` (and storage).
@@ -69,7 +75,12 @@ function App({ storage }: Props) {
           onSelectAll={() => setState((s) => ({ ...s, selectedPlantIds: PLANTS.map((p) => p.id) }))}
           onClear={() => setState((s) => ({ ...s, selectedPlantIds: [] }))}
         />
-        <Agenda agenda={agenda} />
+        <Agenda
+          agenda={agenda}
+          view={state.view}
+          onViewChange={(view) => setState((s) => ({ ...s, view }))}
+          today={today}
+        />
       </main>
     </>
   )

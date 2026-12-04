@@ -7,6 +7,7 @@ import {
   formatMonthDay,
   formatMonthDayYear,
   formatMonthYear,
+  SHORT_EVENT_LABELS,
 } from './format'
 import { effectiveFirstFrost, effectiveLastFrost } from './schedule'
 
@@ -85,6 +86,15 @@ describe('EVENT_LABELS', () => {
       directSow: 'Direct sow outdoors',
       fallPlant: 'Plant in fall',
     })
+  })
+})
+
+describe('SHORT_EVENT_LABELS', () => {
+  it('has a distinct short label for every step', () => {
+    expect(Object.keys(SHORT_EVENT_LABELS).sort()).toEqual(Object.keys(EVENT_LABELS).sort())
+    const labels = Object.values(SHORT_EVENT_LABELS)
+    expect(new Set(labels).size).toBe(labels.length)
+    expect(labels.every((l) => l.length <= 10)).toBe(true)
   })
 })
 

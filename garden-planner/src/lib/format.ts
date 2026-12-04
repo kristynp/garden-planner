@@ -65,6 +65,15 @@ export const EVENT_LABELS: Record<EventKind, string> = {
   fallPlant: 'Plant in fall',
 }
 
+/** One or two words for the compact calendar chips; the full label is in EVENT_LABELS. */
+export const SHORT_EVENT_LABELS: Record<EventKind, string> = {
+  startIndoors: 'Start',
+  hardenOff: 'Harden',
+  transplant: 'Plant out',
+  directSow: 'Sow',
+  fallPlant: 'Fall plant',
+}
+
 function bufferPhrase(enteredText: string, sign: '+' | '−', bufferDays: number): string {
   if (bufferDays === 0) return `${enteredText}, no safety buffer`
   return `${enteredText} ${sign} ${bufferDays}-day safety buffer`

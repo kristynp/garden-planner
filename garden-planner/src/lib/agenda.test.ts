@@ -108,10 +108,10 @@ describe('buildAgenda', () => {
     })
   })
 
-  it('lists plants that share dates in catalog order, not selection order', () => {
-    const agenda = buildAgenda(settings, ['basil', 'tomato'], true)
+  it('lists plants that share dates in catalog (alphabetical) order, not selection order', () => {
+    const agenda = buildAgenda(settings, ['tomato', 'basil'], true)
     if (agenda.status !== 'ready') throw new Error(`unexpected ${agenda.status}`)
-    expect(agenda.groups[0].events.map((e) => e.plantId)).toEqual(['tomato', 'basil'])
+    expect(agenda.groups[0].events.map((e) => e.plantId)).toEqual(['basil', 'tomato'])
   })
 
   it('passes schedule warnings through', () => {

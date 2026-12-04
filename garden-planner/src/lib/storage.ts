@@ -14,9 +14,14 @@ export type StoredSettings = {
   safetyBufferDays: number
 }
 
+/** How the planting schedule is shown. */
+export type ViewMode = 'list' | 'calendar'
+
 export type AppState = {
   settings: StoredSettings
   selectedPlantIds: string[]
+  /** Optional in stored data (older saves don't have it); always set once loaded. */
+  view: ViewMode
 }
 
 /** The subset of the Web Storage API this module needs. */
@@ -26,6 +31,7 @@ export function defaultState(): AppState {
   return {
     settings: { safetyBufferDays: DEFAULT_SAFETY_BUFFER_DAYS },
     selectedPlantIds: [],
+    view: 'list',
   }
 }
 
@@ -52,6 +58,10 @@ function isValidBuffer(value: unknown): value is number {
   )
 }
 
+function isViewMode(value: unknown): value is ViewMode {
+  return value === 'list' || value === 'calendar'
+}
+
 const KNOWN_PLANT_IDS = new Set(PLANTS.map((p) => p.id))
 
 /** Validates each field separately, so one bad value doesn't discard the rest. */
@@ -74,6 +84,8 @@ function sanitize(raw: unknown): AppState {
     )
     state.selectedPlantIds = [...new Set(ids)]
   }
+
+  if (isViewMode(raw.view)) state.view = raw.view
   return state
 }
 
@@ -99,6 +111,7 @@ export function saveState(
   const data: AppState = {
     settings: { lastFrost, firstFrost, safetyBufferDays },
     selectedPlantIds: state.selectedPlantIds,
+    view: state.view,
   }
   try {
     storage.setItem(STORAGE_KEY, JSON.stringify(data))

@@ -1,41 +1,13 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import indexHtml from '../index.html?raw'
 import App from './App'
-import { STORAGE_KEY, type StorageLike } from './lib/storage'
-
-class MemoryStorage implements StorageLike {
-  private data = new Map<string, string>()
-  getItem(key: string): string | null {
-    return this.data.get(key) ?? null
-  }
-  setItem(key: string, value: string): void {
-    this.data.set(key, value)
-  }
-}
+import { STORAGE_KEY } from './lib/storage'
+import { axeViolations, copyIndexHtmlLangAndTitle, MemoryStorage, setDate } from './test-utils'
 
 afterEach(cleanup)
-
-function setDate(label: RegExp, value: string) {
-  // Date inputs in jsdom don't accept typed keystrokes, so set the value directly.
-  fireEvent.change(screen.getByLabelText(label), { target: { value } })
-}
-
-/** Runs axe on the whole document and returns readable violation summaries. */
-async function axeViolations(): Promise<string[]> {
-  const results = await axe.run(document.documentElement, {
-    // jsdom has no layout or rendering, so axe can't compute contrast there.
-    // Contrast is checked by hand; see the ratios in index.css.
-    rules: { 'color-contrast': { enabled: false } },
-  })
-  return results.violations.map(
-    (v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`,
-  )
-}
 
 function agendaRow(plant: string, step: string): HTMLElement {
   const schedule = screen.getByRole('region', { name: 'Planting schedule' })
@@ -174,13 +146,7 @@ describe('App', () => {
 })
 
 describe('accessibility', () => {
-  // The test document is jsdom's blank page; copy lang and title from the real index.html
-  // so axe checks what the browser actually gets.
-  beforeEach(() => {
-    const page = new DOMParser().parseFromString(indexHtml, 'text/html')
-    document.documentElement.lang = page.documentElement.lang
-    document.title = page.title
-  })
+  beforeEach(copyIndexHtmlLangAndTitle)
 
   it('index.html sets a language and a meaningful title', () => {
     expect(document.documentElement.lang).toBe('en')

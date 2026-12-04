@@ -25,10 +25,14 @@ function storageWith(value: unknown): MemoryStorage {
   return storage
 }
 
-const DEFAULTS: AppState = { settings: { safetyBufferDays: 14 }, selectedPlantIds: [] }
+const DEFAULTS: AppState = {
+  settings: { safetyBufferDays: 14 },
+  selectedPlantIds: [],
+  view: 'list',
+}
 
 describe('defaultState', () => {
-  it('has a 14-day buffer and nothing selected', () => {
+  it('has a 14-day buffer, nothing selected and the list view', () => {
     expect(defaultState()).toEqual(DEFAULTS)
   })
 
@@ -45,6 +49,7 @@ describe('saveState / loadState', () => {
     const state: AppState = {
       settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07', safetyBufferDays: 7 },
       selectedPlantIds: ['tomato', 'garlic'],
+      view: 'calendar',
     }
     expect(saveState(state, storage)).toBe(true)
     expect(loadState(storage)).toEqual(state)
@@ -52,7 +57,11 @@ describe('saveState / loadState', () => {
 
   it('round trips a state with no frost dates and a zero buffer', () => {
     const storage = new MemoryStorage()
-    const state: AppState = { settings: { safetyBufferDays: 0 }, selectedPlantIds: [] }
+    const state: AppState = {
+      settings: { safetyBufferDays: 0 },
+      selectedPlantIds: [],
+      view: 'list',
+    }
     saveState(state, storage)
     expect(loadState(storage)).toEqual(state)
   })
@@ -62,6 +71,7 @@ describe('saveState / loadState', () => {
     const state: AppState = {
       settings: { lastFrost: '2028-02-29', safetyBufferDays: 14 },
       selectedPlantIds: [],
+      view: 'list',
     }
     saveState(state, storage)
     expect(loadState(storage)).toEqual(state)
@@ -169,6 +179,41 @@ describe('loadState fallbacks', () => {
     const state = loadState(
       storageWith({ settings: { safetyBufferDays: 3 }, selectedPlantIds: { tomato: true } }),
     )
-    expect(state).toEqual({ settings: { safetyBufferDays: 3 }, selectedPlantIds: [] })
+    expect(state).toEqual({ settings: { safetyBufferDays: 3 }, selectedPlantIds: [], view: 'list' })
+  })
+})
+
+describe('view', () => {
+  it('loads data saved before the view field existed, defaulting to list', () => {
+    const state = loadState(
+      storageWith({
+        settings: { lastFrost: '2027-05-05', safetyBufferDays: 7 },
+        selectedPlantIds: ['tomato'],
+      }),
+    )
+    expect(state).toEqual({
+      settings: { lastFrost: '2027-05-05', safetyBufferDays: 7 },
+      selectedPlantIds: ['tomato'],
+      view: 'list',
+    })
+  })
+
+  it.each(['list', 'calendar'] as const)('keeps a stored %j view', (view) => {
+    expect(loadState(storageWith({ view })).view).toBe(view)
+  })
+
+  it.each(['grid', 'Calendar', '', null, 1, ['calendar'], { calendar: true }])(
+    'falls back to list for an invalid view %j, keeping the other fields',
+    (view) => {
+      const state = loadState(storageWith({ selectedPlantIds: ['garlic'], view }))
+      expect(state.view).toBe('list')
+      expect(state.selectedPlantIds).toEqual(['garlic'])
+    },
+  )
+
+  it('saves the view', () => {
+    const storage = new MemoryStorage()
+    saveState({ ...defaultState(), view: 'calendar' }, storage)
+    expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')).toMatchObject({ view: 'calendar' })
   })
 })

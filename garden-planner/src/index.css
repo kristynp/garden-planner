@@ -14,6 +14,18 @@
   --button-bg: #1d5c2e;
   --button-text: #ffffff; /* 8.0:1 on button-bg */
 
+  /* Calendar step chips: white text on each, and each sits on a white (--surface) day cell.
+     Steps are also named in text on every chip, so color is never the only cue. */
+  --chip-text: #ffffff;
+  --chip-startIndoors: #5b3a8c; /* purple: 8.6:1 for chip-text, 8.6:1 against the cell */
+  --chip-hardenOff: #8a4100; /* brown: 7.4:1 for chip-text, 7.4:1 against the cell */
+  --chip-transplant: #1d6b35; /* green: 6.5:1 for chip-text, 6.5:1 against the cell */
+  --chip-directSow: #0b5c8a; /* blue: 7.2:1 for chip-text, 7.2:1 against the cell */
+  --chip-fallPlant: #9b1c3d; /* red: 8.0:1 for chip-text, 8.0:1 against the cell */
+  /* Selected day background. Everything on it still passes: --text 13.4:1; chips 5.6:1
+     (transplant) to 7.4:1 (startIndoors); today's number pill 6.8:1; count badge 6.2:1. */
+  --day-selected-bg: #e3eef9;
+
   color-scheme: light;
   font: 1rem/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
@@ -52,6 +64,19 @@ h3 {
 
 p {
   margin: 0 0 0.75rem;
+}
+
+/* Read by screen readers, not shown. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 a {
@@ -108,15 +133,21 @@ a {
   margin-bottom: 0.75rem;
 }
 
+/* Each field spans three shared rows (label, input, error) of the .fields
+   grid via subgrid, so inputs line up across fields even when one label
+   wraps to two lines. Short labels sit at the bottom of the label row,
+   right above their input. */
 .field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0.25rem;
   min-width: 0;
 }
 
 .field label {
   font-weight: 600;
+  align-self: end;
 }
 
 input[type='date'],
@@ -269,6 +300,230 @@ button:hover {
 .event-dates {
   flex: 0 0 auto;
   font-variant-numeric: tabular-nums;
+}
+
+/* View switch: the pressed button is filled and gets a check mark, the other is outlined,
+   so the difference is shape and text, not hue alone. */
+.view-switch button[aria-pressed='false'] {
+  color: var(--button-bg); /* 8.0:1 on surface */
+  background: var(--surface);
+}
+
+.view-switch button[aria-pressed='true']::before {
+  content: '✓ ';
+  content: '✓ ' / '';
+}
+
+/* Calendar */
+
+.calendar-nav {
+  justify-content: space-between;
+}
+
+.month-grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.month-grid caption {
+  text-align: left;
+  font-weight: 700;
+  font-size: 1.05rem;
+  margin-bottom: 0.5rem;
+}
+
+.month-grid th {
+  font-size: 0.85rem;
+  padding: 0.25rem 0;
+  text-align: center;
+}
+
+.month-grid td {
+  border: 1px solid var(--divider);
+  padding: 0;
+  vertical-align: top;
+  background: var(--surface);
+}
+
+.month-grid button.day {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.125rem;
+  width: 100%;
+  min-height: 6rem;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 0;
+  font-weight: 400;
+  text-align: left;
+  color: var(--text);
+  background: var(--surface);
+}
+
+/* Inset, so neighbouring cells can't paint over the ring. */
+.month-grid button.day:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Selected (details shown): tinted background plus a 4px ring in --text (13.4:1 on the
+   tint), so it differs from the 3px blue focus ring in fill and width, not just hue. */
+.month-grid button.day-selected {
+  padding: 0.4375rem; /* 7px: keeps chips clear of the focus ring, which reaches 7px in */
+  background: var(--day-selected-bg);
+  box-shadow: inset 0 0 0 4px var(--text);
+}
+
+/* On the selected day, draw the focus ring inside the dark ring, on the tint (6.8:1). */
+.month-grid button.day-selected:focus-visible {
+  outline-offset: -7px;
+}
+
+.day-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.25rem;
+}
+
+.day-number {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-today .day-number {
+  min-width: 1.6rem;
+  border-radius: 999px;
+  text-align: center;
+  color: var(--button-text);
+  background: var(--button-bg); /* 8.0:1 */
+}
+
+.day-today-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.day-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.chip {
+  display: block;
+  padding: 0 0.25rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--chip-text);
+}
+
+.chip-step {
+  font-weight: 700;
+}
+
+.chip-startIndoors {
+  background: var(--chip-startIndoors);
+}
+.chip-hardenOff {
+  background: var(--chip-hardenOff);
+}
+.chip-transplant {
+  background: var(--chip-transplant);
+}
+.chip-directSow {
+  background: var(--chip-directSow);
+}
+.chip-fallPlant {
+  background: var(--chip-fallPlant);
+}
+
+.day-more {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Wide screens show chips; the count is only for narrow screens. display: none also
+   hides the unused one from screen readers. */
+.day-count {
+  display: none;
+}
+
+.day-details {
+  margin-top: 1rem;
+}
+
+/* Below about 40rem, 7 columns leave no room for chips (at 320px each is ~38px wide),
+   so each day shows a task count instead. */
+@media (max-width: 40rem) {
+  /* 6px top/bottom keeps the content clear of the rings below (they reach 6px in). The
+     sides get only 4px: at 320px a cell is ~38.6px wide, and the content is centered
+     and narrower than the cell, so the rings don't reach it from the sides. */
+  .month-grid button.day,
+  .month-grid button.day-selected {
+    min-height: 2.75rem;
+    padding: 0.375rem 0.25rem;
+    align-items: center;
+    text-align: center;
+  }
+
+  /* Thinner rings in ~38px cells: a 3px --text ring (13.4:1 on the tint), then a 1px gap
+     of tint, then a 2px focus ring (6.8:1 on the tint on both sides). */
+  .month-grid button.day-selected {
+    box-shadow: inset 0 0 0 3px var(--text);
+  }
+
+  .month-grid button.day-selected:focus-visible {
+    outline-width: 2px;
+    outline-offset: -6px;
+  }
+
+  .day-today .day-number {
+    min-width: 1.4rem;
+  }
+
+  .day-head {
+    justify-content: center;
+  }
+
+  /* ~28px wide at 0.625rem bold: fits the ~29.6px content box at 320px. Never break
+     mid-word ("Toda / y"). */
+  .day-today-label,
+  .day-count {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+
+  .day-today-label {
+    font-size: 0.625rem;
+  }
+
+  .day-chips {
+    display: none;
+  }
+
+  /* A badge with a leading dot, so the count can't be read as a second date. */
+  .day-count {
+    display: block;
+    align-self: center;
+    min-width: 1.25rem;
+    padding: 0 0.15rem;
+    border-radius: 4px;
+    font-size: 0.75rem; /* "•12" is ~24px wide, inside the ~29.6px content box */
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: center;
+    color: var(--button-text); /* 7.3:1 on text-muted */
+    background: var(--text-muted); /* 7.3:1 on surface, 6.2:1 on the selected tint */
+  }
+
+  .day-count::before {
+    content: '•';
+    content: '•' / '';
+    margin-right: 0.1rem;
+  }
 }
 
 /* Long words (e.g. in plant names) wrap instead of forcing horizontal scrolling. */
