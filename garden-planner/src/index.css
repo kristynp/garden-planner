@@ -302,6 +302,39 @@ button:hover {
   font-variant-numeric: tabular-nums;
 }
 
+/* Calendar file download. Uses existing colors only: button, --text-muted hint (7.3:1),
+   --link summary (8.0:1 on surface). */
+.calendar-download {
+  margin-bottom: 0.75rem;
+}
+
+.calendar-download .hint {
+  margin: 0.25rem 0 0;
+}
+
+.download-status {
+  margin: 0.25rem 0 0;
+  font-weight: 600;
+}
+
+.download-status:empty {
+  margin: 0;
+}
+
+.ics-help summary {
+  display: list-item; /* keeps the disclosure triangle in all browsers */
+  padding: 0.25rem 0; /* a 32px-tall target */
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.ics-help ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
 /* View switch: the pressed button is filled and gets a check mark, the other is outlined,
    so the difference is shape and text, not hue alone. */
 .view-switch button[aria-pressed='false'] {

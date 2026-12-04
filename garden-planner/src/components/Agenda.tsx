@@ -3,6 +3,7 @@ import type { IsoDate } from '../lib/dates'
 import { EVENT_LABELS, formatDateRange } from '../lib/format'
 import type { ViewMode } from '../lib/storage'
 import { Calendar } from './Calendar'
+import { CalendarDownload } from './CalendarDownload'
 import { ViewSwitch } from './ViewSwitch'
 
 type Props = {
@@ -36,6 +37,8 @@ export function Agenda({ agenda, view, onViewChange, today }: Props) {
           </ul>
         )}
       </div>
+
+      {events.length > 0 && <CalendarDownload events={events} />}
 
       {view === 'calendar' && events.length > 0 && <Calendar events={events} today={today} />}
 
