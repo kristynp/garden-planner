@@ -1,120 +1,76 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react'
+import { Agenda } from './components/Agenda'
+import { PlantPicker } from './components/PlantPicker'
+import { SettingsForm } from './components/SettingsForm'
+import { buildAgenda, parseBufferDays } from './lib/agenda'
+import { isValidIsoDate } from './lib/dates'
+import { PLANTS } from './lib/plants'
+import { loadState, saveState, type AppState, type StorageLike } from './lib/storage'
 
-function App() {
-  const [count, setCount] = useState(0)
+type Props = {
+  /** Injected in tests; defaults to the browser's localStorage. */
+  storage?: StorageLike
+}
+
+/** A date input's value, or undefined while it is empty or incomplete. */
+function dateOrUndefined(value: string): string | undefined {
+  return isValidIsoDate(value) ? value : undefined
+}
+
+function App({ storage }: Props) {
+  const [state, setState] = useState<AppState>(() => loadState(storage))
+  // The buffer field keeps its raw text so invalid input can be shown and corrected;
+  // only valid values reach `state` (and storage).
+  const [bufferText, setBufferText] = useState(() => String(state.settings.safetyBufferDays))
+
+  useEffect(() => {
+    saveState(state, storage)
+  }, [state, storage])
+
+  const bufferParse = parseBufferDays(bufferText)
+  const bufferError = bufferParse.ok ? undefined : bufferParse.error
+  const agenda = buildAgenda(state.settings, state.selectedPlantIds, bufferParse.ok)
+
+  function updateSettings(patch: Partial<AppState['settings']>) {
+    setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }))
+  }
+
+  function handleBufferTextChange(text: string) {
+    setBufferText(text)
+    const parsed = parseBufferDays(text)
+    if (parsed.ok) updateSettings({ safetyBufferDays: parsed.value })
+  }
+
+  function handleToggle(id: string, checked: boolean) {
+    setState((s) => {
+      const others = s.selectedPlantIds.filter((p) => p !== id)
+      return { ...s, selectedPlantIds: checked ? [...others, id] : others }
+    })
+  }
 
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      <header className="site-header">
+        <h1>Garden planner</h1>
+        <p>When to start seeds, harden off and plant out, from your frost dates.</p>
+      </header>
+      <main className="layout">
+        <SettingsForm
+          settings={state.settings}
+          bufferText={bufferText}
+          bufferError={bufferError}
+          onLastFrostChange={(v) => updateSettings({ lastFrost: dateOrUndefined(v) })}
+          onFirstFrostChange={(v) => updateSettings({ firstFrost: dateOrUndefined(v) })}
+          onBufferTextChange={handleBufferTextChange}
+        />
+        <PlantPicker
+          selectedPlantIds={state.selectedPlantIds}
+          onToggle={handleToggle}
+          onSelectAll={() => setState((s) => ({ ...s, selectedPlantIds: PLANTS.map((p) => p.id) }))}
+          onClear={() => setState((s) => ({ ...s, selectedPlantIds: [] }))}
+        />
+        <Agenda agenda={agenda} />
+      </main>
     </>
   )
 }

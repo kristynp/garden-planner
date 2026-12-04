@@ -9,6 +9,9 @@ export type Settings = {
 
 export const DEFAULT_SAFETY_BUFFER_DAYS = 14
 
+/** Upper bound the UI and storage accept for the buffer: anything past a year is a typo, not a margin. */
+export const MAX_SAFETY_BUFFER_DAYS = 365
+
 export type EventKind = 'startIndoors' | 'hardenOff' | 'transplant' | 'directSow' | 'fallPlant'
 
 /** Inclusive date range; start <= end. */

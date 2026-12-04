@@ -35,6 +35,16 @@ A change is not done until `npm test`, `npm run typecheck` and `npm run lint` al
 - All persistence goes through one storage module (localStorage for now), so it can be swapped out later.
 - Prefer small, focused files and plain readable code over clever abstractions.
 
+## Accessibility (WCAG 2.2 AA, every view)
+
+- Semantic HTML first (landmarks, one `h1`, headings in order, lists, tables for tabular data, real `<button>`/`<a>`). Use ARIA only when HTML can't express it.
+- Every input has a visible `<label>`. Errors are text, tied to the field with `aria-describedby`, and never shown by color alone.
+- Everything works by keyboard alone, in a logical order, with a clearly visible focus indicator.
+- Contrast is at least 4.5:1 for text and 3:1 for UI parts and focus rings. Color is never the only way information is shown.
+- Content that changes without a page load (schedule updates, warnings) is announced through a polite live region or status role.
+- Layout works at 320px wide and at 200% zoom without horizontal scrolling. Click targets are at least 24×24px. Respect `prefers-reduced-motion`.
+- Component tests include an automated axe check (via `vitest-axe` or similar). Axe can't catch everything, so the reviewer also checks the list above by reading the code.
+
 ## Workflow
 
 - For any change bigger than a small fix, use the `review-loop` skill: an implementer agent writes the change, a code-reviewer agent reviews it, and they iterate until the reviewer approves.
