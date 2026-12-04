@@ -519,6 +519,37 @@ body {
   content: '✓ ' / '';
 }
 
+/* Week view. The nav buttons wrap at 320px and 200% zoom (.button-row). A button at the
+   end of the range is aria-disabled (it keeps focus, so the focus ring still shows). It
+   is told apart from available buttons by shape, not color alone: no fill and a dashed
+   border, unlike both the filled buttons and the solid outline of an unpressed view-switch
+   button. Text and border are --text-muted (7.3:1 on surface, over the 3:1 needed for the
+   border), and the cursor is not-allowed. */
+.week-nav button[aria-disabled='true'] {
+  color: var(--text-muted);
+  background: var(--surface);
+  border-color: var(--text-muted);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.week-nav button[aria-disabled='true']:hover {
+  text-decoration: none;
+}
+
+.week-heading {
+  border-bottom: 1px solid var(--divider);
+  padding-bottom: 0.25rem;
+}
+
+.week-group h5 {
+  margin-top: 1rem;
+}
+
+.week-empty {
+  font-weight: 600;
+}
+
 /* Calendar */
 
 .calendar-nav {

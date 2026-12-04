@@ -53,7 +53,7 @@ async function renderTomatoCalendar(today = TODAY) {
   setDate(/last spring frost/i, '2027-05-05')
   await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
   await goToPage(user, 'My plan')
-  await user.click(screen.getByRole('button', { name: 'Calendar' }))
+  await user.click(screen.getByRole('button', { name: 'Month' }))
   return user
 }
 
@@ -66,7 +66,7 @@ describe('view switch', () => {
     await goToPage(user, 'My plan')
 
     const list = screen.getByRole('button', { name: 'List' })
-    const calendar = screen.getByRole('button', { name: 'Calendar' })
+    const calendar = screen.getByRole('button', { name: 'Month' })
     expect(list).toHaveAttribute('aria-pressed', 'true')
     expect(calendar).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByRole('heading', { name: 'March 2027' })).toBeInTheDocument()
@@ -88,20 +88,20 @@ describe('view switch', () => {
     const storage = new MemoryStorage()
     const first = render(<App storage={storage} today={TODAY} />)
     await goToPage(user, 'My plan')
-    await user.click(screen.getByRole('button', { name: 'Calendar' }))
-    expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')).toMatchObject({ view: 'calendar' })
+    await user.click(screen.getByRole('button', { name: 'Month' }))
+    expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')).toMatchObject({ view: 'month' })
     first.unmount()
 
     render(<App storage={storage} today={TODAY} />)
     // The hash is still #plan, so the reload opens My plan.
-    expect(screen.getByRole('button', { name: 'Calendar' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Month' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('keeps the same empty state and live summary in the calendar view', async () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} today={TODAY} />)
     await goToPage(user, 'My plan')
-    await user.click(screen.getByRole('button', { name: 'Calendar' }))
+    await user.click(screen.getByRole('button', { name: 'Month' }))
     expect(screen.getByRole('status')).toHaveTextContent(
       'Enter your last spring frost date and pick at least one plant',
     )
@@ -111,7 +111,7 @@ describe('view switch', () => {
     setDate(/last spring frost/i, '2027-05-05')
     await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
     await goToPage(user, 'My plan')
-    expect(screen.getByRole('button', { name: 'Calendar' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Month' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('status')).toHaveTextContent('3 planting dates for 1 plant.')
   })
 })
@@ -154,7 +154,7 @@ describe('month grid', () => {
     setDate(/last spring frost/i, '2027-05-05')
     await user.click(screen.getByRole('button', { name: 'Select all' }))
     await goToPage(user, 'My plan')
-    await user.click(screen.getByRole('button', { name: 'Calendar' }))
+    await user.click(screen.getByRole('button', { name: 'Month' }))
     await user.click(screen.getByRole('button', { name: /^Next month/ }))
 
     // Find a busy day in April and check its chips against its details.
@@ -240,7 +240,7 @@ describe('month grid', () => {
     setDate(/last spring frost/i, '2027-05-05')
     await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
     await goToPage(user, 'My plan')
-    await user.click(screen.getByRole('button', { name: 'Calendar' }))
+    await user.click(screen.getByRole('button', { name: 'Month' }))
     for (const target of ['February 2027', 'January 2027', 'December 2026']) {
       await user.click(screen.getByRole('button', { name: `Previous month (${target})` }))
     }
@@ -323,7 +323,7 @@ describe('calendar accessibility', () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} today={TODAY} />)
     await goToPage(user, 'My plan')
-    await user.click(screen.getByRole('button', { name: 'Calendar' }))
+    await user.click(screen.getByRole('button', { name: 'Month' }))
     expect(await axeViolations()).toEqual([])
   })
 
@@ -333,7 +333,7 @@ describe('calendar accessibility', () => {
     setDate(/last spring frost/i, '2027-05-05')
     await user.click(screen.getByRole('button', { name: 'Select all' }))
     await goToPage(user, 'My plan')
-    await user.click(screen.getByRole('button', { name: 'Calendar' }))
+    await user.click(screen.getByRole('button', { name: 'Month' }))
     expect(await axeViolations()).toEqual([])
 
     await user.click(day('2027-04-02'))

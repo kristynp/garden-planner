@@ -51,7 +51,7 @@ describe('saveState / loadState', () => {
     const state: AppState = {
       settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07', safetyBufferDays: 7 },
       selectedPlantIds: ['tomato', 'garlic'],
-      view: 'calendar',
+      view: 'month',
       done: ['tomato-startIndoors-2027', 'garlic-fallPlant-2027'],
       showCompleted: true,
     }
@@ -208,11 +208,23 @@ describe('view', () => {
     })
   })
 
-  it.each(['list', 'calendar'] as const)('keeps a stored %j view', (view) => {
+  it.each(['list', 'week', 'month'] as const)('keeps a stored %j view', (view) => {
     expect(loadState(storageWith({ view })).view).toBe(view)
   })
 
-  it.each(['grid', 'Calendar', '', null, 1, ['calendar'], { calendar: true }])(
+  it.each(['week', 'month'] as const)('round trips the %j view', (view) => {
+    const storage = new MemoryStorage()
+    saveState({ ...defaultState(), view }, storage)
+    expect(loadState(storage).view).toBe(view)
+  })
+
+  it('migrates the old "calendar" view to "month", keeping the other fields', () => {
+    const state = loadState(storageWith({ selectedPlantIds: ['garlic'], view: 'calendar' }))
+    expect(state.view).toBe('month')
+    expect(state.selectedPlantIds).toEqual(['garlic'])
+  })
+
+  it.each(['grid', 'Calendar', 'Week', 'MONTH', '', null, 1, ['calendar'], ['week'], { calendar: true }])(
     'falls back to list for an invalid view %j, keeping the other fields',
     (view) => {
       const state = loadState(storageWith({ selectedPlantIds: ['garlic'], view }))
@@ -223,8 +235,8 @@ describe('view', () => {
 
   it('saves the view', () => {
     const storage = new MemoryStorage()
-    saveState({ ...defaultState(), view: 'calendar' }, storage)
-    expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')).toMatchObject({ view: 'calendar' })
+    saveState({ ...defaultState(), view: 'week' }, storage)
+    expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')).toMatchObject({ view: 'week' })
   })
 })
 
@@ -234,13 +246,13 @@ describe('done and showCompleted', () => {
       storageWith({
         settings: { lastFrost: '2027-05-05', safetyBufferDays: 7 },
         selectedPlantIds: ['tomato'],
-        view: 'calendar',
+        view: 'month',
       }),
     )
     expect(state).toEqual({
       settings: { lastFrost: '2027-05-05', safetyBufferDays: 7 },
       selectedPlantIds: ['tomato'],
-      view: 'calendar',
+      view: 'month',
       done: [],
       showCompleted: false,
     })
@@ -295,11 +307,11 @@ describe('done and showCompleted', () => {
     'ignores a non-boolean showCompleted %j, keeping the other fields',
     (showCompleted) => {
       const state = loadState(
-        storageWith({ done: ['tomato-startIndoors-2027'], view: 'calendar', showCompleted }),
+        storageWith({ done: ['tomato-startIndoors-2027'], view: 'week', showCompleted }),
       )
       expect(state.showCompleted).toBe(false)
       expect(state.done).toEqual(['tomato-startIndoors-2027'])
-      expect(state.view).toBe('calendar')
+      expect(state.view).toBe('week')
     },
   )
 })

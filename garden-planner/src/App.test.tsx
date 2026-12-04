@@ -393,7 +393,7 @@ describe('accessibility', () => {
     expect(levels().slice(0, 4)).toEqual([1, 2, 3, 4])
 
     // Calendar view with a day chosen adds the h4 "Tasks for …" heading.
-    await user.click(screen.getByRole('button', { name: 'Calendar' }))
+    await user.click(screen.getByRole('button', { name: 'Month' }))
     await user.click(screen.getByRole('button', { name: /^Wed, Mar 24, 2027/ }))
     expect(screen.getByRole('heading', { name: /^Tasks for/ }).tagName).toBe('H4')
     assertInOrder(levels())

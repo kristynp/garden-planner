@@ -10,12 +10,13 @@ import { DoneBar } from './DoneBar'
 import { TaskTable } from './TaskTable'
 import { useDoneFeedback } from './useDoneFeedback'
 import { ViewSwitch } from './ViewSwitch'
+import { WeekView } from './WeekView'
 
 type Props = {
   agenda: AgendaData
   view: ViewMode
   onViewChange: (view: ViewMode) => void
-  /** The user's local calendar date, for the calendar view. */
+  /** The user's local calendar date, for the week and month views. */
   today: IsoDate
   /** Keys of tasks marked done. */
   done: readonly string[]
@@ -54,6 +55,22 @@ export function Agenda({
     lastResortRef: showCompletedRef,
     onDoneChange,
   })
+
+  const showCompletedControl = events.length > 0 && (
+    <div className="show-completed">
+      <input
+        ref={showCompletedRef}
+        id="show-completed"
+        type="checkbox"
+        checked={showCompleted}
+        onChange={(e) => {
+          feedback.dismiss()
+          onShowCompletedChange(e.currentTarget.checked)
+        }}
+      />
+      <label htmlFor="show-completed">Show completed</label>
+    </div>
+  )
 
   return (
     <section
@@ -108,8 +125,8 @@ export function Agenda({
       )}
 
       {/* Kept mounted (just hidden) while every task is hidden, so Undo returns to the same
-          month and day. */}
-      {view === 'calendar' && events.length > 0 && (
+          month and day. The week view does the same (see below). */}
+      {view === 'month' && events.length > 0 && (
         <div hidden={allHidden}>
           <Calendar
             events={events}
@@ -143,20 +160,21 @@ export function Agenda({
         </div>
       )}
 
-      {events.length > 0 && (
-        <div className="show-completed">
-          <input
-            ref={showCompletedRef}
-            id="show-completed"
-            type="checkbox"
-            checked={showCompleted}
-            onChange={(e) => {
-              feedback.dismiss()
-              onShowCompletedChange(e.currentTarget.checked)
-            }}
-          />
-          <label htmlFor="show-completed">Show completed</label>
-        </div>
+      {view === 'week' && events.length > 0 ? (
+        // The week view places the checkbox between its tasks and its Completed section.
+        <WeekView
+          events={events}
+          today={today}
+          done={doneSet}
+          showCompleted={showCompleted}
+          onDoneChange={feedback.handleDoneChange}
+          onWeekChange={feedback.dismiss}
+          hidden={allHidden}
+        >
+          {showCompletedControl}
+        </WeekView>
+      ) : (
+        showCompletedControl
       )}
 
       {view === 'list' && showCompleted && split.done.length > 0 && (

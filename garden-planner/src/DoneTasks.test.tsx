@@ -265,7 +265,7 @@ describe('all tasks done', () => {
         done: ['tomato-startIndoors-2027', 'tomato-hardenOff-2027', 'tomato-transplant-2027'],
       }),
     )
-    await user.click(screen.getByRole('button', { name: 'Calendar' }))
+    await user.click(screen.getByRole('button', { name: 'Month' }))
     // Kept mounted for Undo, but hidden.
     expect(grid()).not.toBeVisible()
     expect(screen.getByText(/Nothing left to do/)).toBeInTheDocument()
@@ -364,7 +364,7 @@ describe('done state persistence', () => {
 describe('done tasks in the calendar', () => {
   async function openCalendar(storage = planStorage()) {
     const result = renderPlan(storage)
-    await result.user.click(screen.getByRole('button', { name: 'Calendar' }))
+    await result.user.click(screen.getByRole('button', { name: 'Month' }))
     expect(caption()).toBe('March 2027')
     return result
   }
@@ -469,7 +469,7 @@ describe('done tasks accessibility', () => {
     await waitFor(() => expect(doneStatus()).toHaveTextContent('marked done.'))
     expect(await axeViolations()).toEqual([])
 
-    await user.click(screen.getByRole('button', { name: 'Calendar' }))
+    await user.click(screen.getByRole('button', { name: 'Month' }))
     await user.click(day('2027-03-24'))
     expect(await axeViolations()).toEqual([])
   })
@@ -481,7 +481,7 @@ describe('done tasks accessibility', () => {
       }),
     )
     expect(await axeViolations()).toEqual([])
-    await user.click(screen.getByRole('button', { name: 'Calendar' }))
+    await user.click(screen.getByRole('button', { name: 'Month' }))
     expect(await axeViolations()).toEqual([])
   })
 
@@ -490,7 +490,7 @@ describe('done tasks accessibility', () => {
       planStorage(['tomato'], { done: ['tomato-startIndoors-2027'], showCompleted: true }),
     )
     expect(await axeViolations()).toEqual([])
-    await user.click(screen.getByRole('button', { name: 'Calendar' }))
+    await user.click(screen.getByRole('button', { name: 'Month' }))
     await user.click(day('2027-03-24'))
     expect(await axeViolations()).toEqual([])
   })
@@ -524,7 +524,7 @@ describe('table layout', () => {
 describe('day details announcements', () => {
   async function openDay(storage = planStorage(['tomato', 'basil'])) {
     const result = renderPlan(storage)
-    await result.user.click(screen.getByRole('button', { name: 'Calendar' }))
+    await result.user.click(screen.getByRole('button', { name: 'Month' }))
     await result.user.click(day('2027-03-24'))
     return result
   }
@@ -680,7 +680,7 @@ describe('done bar', () => {
 
   it.each([
     ['the view switch', (user: ReturnType<typeof userEvent.setup>) =>
-      user.click(screen.getByRole('button', { name: 'Calendar' }))],
+      user.click(screen.getByRole('button', { name: 'Month' }))],
     ['Show completed', (user: ReturnType<typeof userEvent.setup>) => user.click(showCompleted())],
   ])('is cleared by %s', async (_label, act) => {
     const { user } = renderPlan()
@@ -693,7 +693,7 @@ describe('done bar', () => {
   })
 
   it('is cleared by month navigation in the calendar', async () => {
-    const { user } = renderPlan(planStorage(['tomato'], { view: 'calendar' }))
+    const { user } = renderPlan(planStorage(['tomato'], { view: 'month' }))
     await user.click(day('2027-03-24'))
     await user.click(within(dayDetails()).getByRole('checkbox', { name: START }))
     expect(bar()).not.toBeNull()
@@ -715,12 +715,12 @@ describe('calendar tab stop', () => {
   }
 
   it('starts on the first day with a task still shown', async () => {
-    renderPlan(planStorage(['tomato'], { view: 'calendar' }))
+    renderPlan(planStorage(['tomato'], { view: 'month' }))
     expect(tabbableDay()).toEqual([day('2027-03-24')])
   })
 
   it('skips days whose only tasks are done and hidden, keeping the month', async () => {
-    renderPlan(planStorage(['tomato'], { view: 'calendar', done: ['tomato-startIndoors-2027'] }))
+    renderPlan(planStorage(['tomato'], { view: 'month', done: ['tomato-startIndoors-2027'] }))
     expect(caption()).toBe('March 2027')
     expect(tabbableDay()).toEqual([day('2027-03-01')])
   })

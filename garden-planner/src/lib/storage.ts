@@ -16,7 +16,7 @@ export type StoredSettings = {
 }
 
 /** How the planting schedule is shown. */
-export type ViewMode = 'list' | 'calendar'
+export type ViewMode = 'list' | 'week' | 'month'
 
 export type AppState = {
   settings: StoredSettings
@@ -66,7 +66,13 @@ function isValidBuffer(value: unknown): value is number {
 }
 
 function isViewMode(value: unknown): value is ViewMode {
-  return value === 'list' || value === 'calendar'
+  return value === 'list' || value === 'week' || value === 'month'
+}
+
+/** The stored view, migrating 'calendar' (the month grid's old name) to 'month'. */
+function storedViewMode(value: unknown): ViewMode | undefined {
+  if (value === 'calendar') return 'month'
+  return isViewMode(value) ? value : undefined
 }
 
 const KNOWN_PLANT_IDS = new Set(PLANTS.map((p) => p.id))
@@ -92,7 +98,7 @@ function sanitize(raw: unknown): AppState {
     state.selectedPlantIds = [...new Set(ids)]
   }
 
-  if (isViewMode(raw.view)) state.view = raw.view
+  state.view = storedViewMode(raw.view) ?? state.view
 
   if (Array.isArray(raw.done)) state.done = [...new Set(raw.done.filter(isTaskKey))]
   if (typeof raw.showCompleted === 'boolean') state.showCompleted = raw.showCompleted

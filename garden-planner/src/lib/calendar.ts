@@ -107,10 +107,10 @@ export function eventsOnDate(events: readonly ScheduleEvent[], date: IsoDate): S
   return events.filter((e) => compareDates(e.start, date) <= 0 && compareDates(date, e.end) <= 0)
 }
 
-/** The month of the earliest start and the month of the latest end, or undefined for no events. */
-export function eventMonthRange(
+/** The earliest start and the latest end, or undefined for no events. */
+export function eventDateRange(
   events: readonly ScheduleEvent[],
-): { first: YearMonth; last: YearMonth } | undefined {
+): { first: IsoDate; last: IsoDate } | undefined {
   if (events.length === 0) return undefined
   let first = events[0].start
   let last = events[0].end
@@ -118,7 +118,15 @@ export function eventMonthRange(
     if (compareDates(e.start, first) < 0) first = e.start
     if (compareDates(e.end, last) > 0) last = e.end
   }
-  return { first: monthOf(first), last: monthOf(last) }
+  return { first, last }
+}
+
+/** The month of the earliest start and the month of the latest end, or undefined for no events. */
+export function eventMonthRange(
+  events: readonly ScheduleEvent[],
+): { first: YearMonth; last: YearMonth } | undefined {
+  const range = eventDateRange(events)
+  return range && { first: monthOf(range.first), last: monthOf(range.last) }
 }
 
 /** Whether `ym` lies within the months that have events (inclusive). */

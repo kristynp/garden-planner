@@ -74,7 +74,7 @@ describe('calendar file download', () => {
     await goToPage(user, 'My plan')
     expect(screen.getByRole('button', { name: BUTTON })).toBeEnabled()
 
-    await user.click(screen.getByRole('button', { name: 'Calendar' }))
+    await user.click(screen.getByRole('button', { name: 'Month' }))
     expect(screen.getByRole('button', { name: BUTTON })).toBeInTheDocument()
 
     await goToPage(user, 'Setup')
@@ -227,7 +227,7 @@ describe('calendar file download', () => {
 
   it('has no axe violations with the button in the calendar view', async () => {
     const user = await renderTomato()
-    await user.click(screen.getByRole('button', { name: 'Calendar' }))
+    await user.click(screen.getByRole('button', { name: 'Month' }))
     expect(screen.getByRole('button', { name: BUTTON })).toBeInTheDocument()
     expect(await axeViolations()).toEqual([])
   })
