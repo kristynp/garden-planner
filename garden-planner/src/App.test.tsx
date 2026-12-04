@@ -369,6 +369,8 @@ describe('accessibility', () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} />)
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    // The seedling emoji is decorative (aria-hidden), so it isn't part of the name.
+    expect(screen.getByRole('heading', { level: 1, name: 'Garden planner' })).toBeInTheDocument()
     expect(screen.getByRole('main')).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Pages' })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: /choose what you're growing/i })).toBeInTheDocument()

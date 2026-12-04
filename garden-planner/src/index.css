@@ -1,18 +1,34 @@
-/* Colors are chosen for WCAG 2.2 AA contrast; ratios are against the backgrounds they sit on. */
+/* Colors are chosen for WCAG 2.2 AA contrast; ratios are against the backgrounds they sit on.
+   "Garden-warm" palette: cream page, white cards, a sage header band, earthy greens and a
+   clay accent. Text needs 4.5:1, UI parts and focus rings 3:1. */
 :root {
-  --bg: #f4f6f1; /* page */
-  --surface: #ffffff; /* cards */
-  --text: #1f2328; /* 15.8:1 on surface, 14.5:1 on bg */
-  --text-muted: #4f5761; /* 7.3:1 on surface, 6.7:1 on bg */
-  --link: #1d5c2e; /* 8.0:1 on surface, 7.4:1 on bg */
-  --border: #6e7781; /* 4.5:1 on surface, 4.2:1 on bg: input and card borders (UI, needs 3:1) */
-  --divider: #d0d7de; /* decorative separators only */
-  --focus: #0b4f9c; /* 8.0:1 on surface, 7.4:1 on bg; offset 2px so it sits on the background, not the button */
-  --error: #a4201a; /* 7.5:1 on surface */
+  --bg: #f7f2e8; /* page: warm cream */
+  --surface: #ffffff; /* cards and calendar cells (kept white, so the chip ratios hold) */
+  --header-bg: #d3dfc5; /* sage header band */
+  --text: #2b2520; /* warm brown-charcoal: 15.1:1 on surface, 13.6:1 on bg, 10.9:1 on header-bg */
+  --text-muted: #5e554b; /* warm gray-brown: 7.3:1 on surface, 6.5:1 on bg, 5.3:1 on header-bg */
+  --link: #3d5a24; /* olive green: 7.8:1 on surface, 7.0:1 on bg */
+  --accent: #9a3f1c; /* clay, decorative touches only (nav bar, done-bar edge): 6.8:1 on surface, 4.9:1 on header-bg */
+  --border: #7d7368; /* warm gray: 4.6:1 on surface, 4.2:1 on bg, 4.2:1 on warning-bg: input, button-group and done-bar borders (UI, needs 3:1) */
+  --divider: #ddd4c6; /* decorative separators only */
+  --divider-soft: #ece6db; /* decorative only (calendar cell lines) */
+  /* One focus color everywhere: 8.0:1 on surface, 7.2:1 on bg, 5.8:1 on header-bg, 6.8:1 on
+     the selected-day tint; offset 2px so it sits on the background, not the button. */
+  --focus: #0b4f9c;
+  --error: #a4201a; /* 7.5:1 on surface, 6.7:1 on bg */
   --warning-bg: #fff4d6;
   --warning-text: #4d3800; /* 10.2:1 on warning-bg */
-  --button-bg: #1d5c2e;
-  --button-text: #ffffff; /* 8.0:1 on button-bg */
+  --button-bg: #3d5a24; /* primary fill; also secondary text and border: 7.8:1 on surface */
+  --button-text: #ffffff; /* 7.8:1 on button-bg */
+  --button-bg-hover: #304a1b; /* primary hover: button-text 9.9:1 on it */
+  --button-tint: #eef2e4; /* secondary and segment hover: button-bg 6.9:1, --text 13.3:1 on it */
+
+  /* Cards stand out from the page by a soft, warm-tinted shadow (decorative, no contrast
+     rule applies); in forced colors, where shadows vanish, they get a CanvasText border. */
+  --card-shadow: 0 1px 2px rgb(74 52 30 / 0.07), 0 4px 12px rgb(74 52 30 / 0.07);
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --heading-font: ui-rounded, 'SF Pro Rounded', system-ui, 'Segoe UI', Roboto, sans-serif;
 
   /* Calendar step chips: white text on each, and each sits on a white (--surface) day cell.
      Steps are also named in text on every chip, so color is never the only cue. */
@@ -22,8 +38,9 @@
   --chip-transplant: #1d6b35; /* green: 6.5:1 for chip-text, 6.5:1 against the cell */
   --chip-directSow: #0b5c8a; /* blue: 7.2:1 for chip-text, 7.2:1 against the cell */
   --chip-fallPlant: #9b1c3d; /* red: 8.0:1 for chip-text, 8.0:1 against the cell */
-  /* Selected day background. Everything on it still passes: --text 13.4:1; chips 5.6:1
-     (transplant) to 7.4:1 (startIndoors); today's number pill 6.8:1; count badge 6.2:1. */
+  /* Selected day background (unchanged). Everything on it still passes: --text 12.9:1;
+     chips 5.6:1 (transplant) to 7.4:1 (startIndoors); today's number pill 6.7:1; count
+     badge 6.2:1; focus ring 6.8:1. */
   --day-selected-bg: #e3eef9;
 
   color-scheme: light;
@@ -42,6 +59,16 @@ body {
   margin: 0;
 }
 
+/* Headings use the rounded system face where there is one (Safari/macOS has ui-rounded);
+   other browsers fall back to the system font. No web fonts. */
+h1,
+h2,
+h3,
+h4,
+h5 {
+  font-family: var(--heading-font);
+}
+
 h1,
 h2,
 h3,
@@ -51,21 +78,28 @@ h4 {
 }
 
 h1 {
-  font-size: 1.75rem;
+  font-size: 2.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 /* Page heading (Setup, My plan). */
 h2 {
-  font-size: 1.5rem;
+  font-size: 1.625rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
 }
 
 /* Card headings. */
 h3 {
-  font-size: 1.3rem;
+  font-size: 1.375rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  margin-bottom: 0.75rem;
 }
 
 h4 {
-  font-size: 1.05rem;
+  font-size: 1.125rem;
   margin-top: 1.25rem;
 }
 
@@ -104,40 +138,67 @@ a {
   padding: 1rem;
 }
 
+/* Full-width sage band (--header-bg). Its content lines up with the main column: the side
+   padding is whatever centers a 42rem column (44rem minus 1rem padding each side), and
+   never less than 1rem (0.75rem on small screens). No bottom padding, so the nav bars sit
+   on the band's lower edge. Text: --text 10.9:1, --text-muted 5.3:1, focus ring 5.8:1. */
 .site-header {
-  padding-top: 1.5rem;
-  padding-bottom: 0;
+  max-width: none;
+  padding: 2rem max(1rem, calc((100% - 42rem) / 2)) 0;
+  background: var(--header-bg);
+}
+
+.site-header h1 {
+  margin-bottom: 0.25rem;
+}
+
+/* Decorative seedling, hidden from assistive tech so the h1 is still "Garden planner". */
+.site-header h1 span {
+  margin-right: 0.25em;
 }
 
 .site-header p {
-  color: var(--text-muted);
+  color: var(--text-muted); /* 5.3:1 on header-bg */
+  margin-bottom: 1rem;
 }
 
-/* Page links. Links wrap onto a new line rather than overflow at 320px or 200% zoom.
-   The current page is bold, not underlined, with a 4px bar in --text (14.5:1 on bg), so
-   it differs from the other link in weight and shape, not color alone. Each link is a
-   44px-tall target; the bar replaces 4px of bottom padding so both stay the same height. */
+/* Page links in the band. Two short links ("Setup", "My plan", about 150px together with
+   the gap), and they wrap onto a new line rather than overflow, so they fit at 320px and
+   200% zoom. Other links are --text-muted (5.3:1 on header-bg). The current page is bold
+   --text (10.9:1) with a 4px clay bar (--accent, 4.9:1 on header-bg), so it differs in
+   weight and shape, not color alone. Each link is a 44px-tall target; the bar replaces
+   4px of bottom padding so both stay the same height. (No transparent border on the other
+   links: forced colors would draw it.) Hover on another link shows a gray --border bar
+   (box-shadow, so no size change; decorative) and darkens the text. */
 .page-nav ul {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
+  gap: 0.25rem 1.5rem;
 }
 
 .page-nav a {
   display: block;
   min-height: 2.75rem;
   padding: 0.5rem 0.25rem 0.75rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.page-nav a:hover {
+  color: var(--text);
+  box-shadow: inset 0 -4px 0 var(--border);
 }
 
 .page-nav a[aria-current='page'] {
   padding-bottom: 0.5rem;
-  border-bottom: 4px solid var(--text);
+  border-bottom: 4px solid var(--accent);
   color: var(--text);
   font-weight: 700;
-  text-decoration: none;
+  box-shadow: none;
 }
 
 /* Focused by script on page change; the global :focus-visible ring applies, so keyboard
@@ -160,14 +221,17 @@ a {
 
 .layout {
   display: grid;
-  gap: 1rem;
+  gap: 1.5rem;
+  padding-top: 1.5rem;
+  padding-bottom: 2rem;
 }
 
+/* White on the pale page, lifted by a soft shadow; no outline (see --card-shadow). */
 .card {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 1rem;
+  border-radius: var(--radius-card);
+  box-shadow: var(--card-shadow);
+  padding: 1.5rem;
   min-width: 0;
 }
 
@@ -207,9 +271,9 @@ input[type='number'] {
   font: inherit;
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 0.5rem;
+  border: 1px solid var(--border); /* 4.6:1 on surface (1.4.11) */
+  border-radius: var(--radius-control);
+  padding: 0.5rem 0.75rem;
   min-height: 2.75rem;
   width: 100%;
   max-width: 100%;
@@ -252,20 +316,43 @@ legend {
   margin-bottom: 0.75rem;
 }
 
+/* Buttons are secondary by default (Select all, Clear, Previous/Next, Undo, Close...):
+   outlined, with --button-bg text and border (7.8:1 on surface). The one primary action
+   (Download calendar file) is filled. All are 44px tall with an 8px radius. Hover adds a
+   tint (--button-tint) and, on secondary buttons, thickens the border to 2px with an inset
+   shadow, so hover isn't color alone and nothing changes size. The global focus ring
+   (3px, offset 2px) is untouched. Transitions are switched off under reduced motion. */
 button {
   font: inherit;
   font-weight: 600;
-  color: var(--button-text);
-  background: var(--button-bg);
-  border: 2px solid var(--button-bg);
-  border-radius: 6px;
-  padding: 0.4rem 1rem;
+  color: var(--button-bg);
+  background: var(--surface);
+  border: 1px solid var(--button-bg);
+  border-radius: var(--radius-control);
+  padding: 0.5rem 1rem;
   min-height: 2.75rem;
   cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    box-shadow 120ms ease;
 }
 
 button:hover {
-  text-decoration: underline;
+  background: var(--button-tint);
+  box-shadow: inset 0 0 0 1px var(--button-bg);
+}
+
+.calendar-download > button {
+  color: var(--button-text);
+  background: var(--button-bg);
+}
+
+/* Hover: darker fill plus an inset 2px white ring (9.9:1 on the hover fill), so the cue
+   is shape as well as color; inset, so no size change. The focus ring stays outside,
+   offset 2px onto the card. */
+.calendar-download > button:hover {
+  background: var(--button-bg-hover);
+  box-shadow: inset 0 0 0 2px var(--button-text);
 }
 
 .plant-list {
@@ -319,7 +406,7 @@ button:hover {
   background: var(--warning-bg);
   color: var(--warning-text);
   border: 1px solid var(--warning-text);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 
 .month h4 {
@@ -328,12 +415,13 @@ button:hover {
 }
 
 /* Task tables (list months, Completed, day details): Task, Dates and a narrow Done
-   column. Widths at 320px: the card's content box is about 270px (320 minus 24px layout
-   padding, 2px border and 24px card padding). Done takes about 42px (8px padding plus the
-   wider of the 0.85rem bold "Done" header, ~34px, and the 24px box). Task and Dates share
-   the remaining ~228px; their min-content widths are one word each (less, with
+   column. Widths at 320px: the card's content box is about 272px (320 minus 24px layout
+   padding and 24px card padding; cards have no border). Done takes about 39px (8px padding
+   plus the wider of the 0.8rem semi-bold "Done" header, ~31px, and the 24px box). Task and
+   Dates share the remaining ~233px; their min-content widths are one word each (less, with
    overflow-wrap: anywhere from .card), so both wrap instead of overflowing, and a long
-   range like "Dec 7, 2026 – Jan 4, 2027" breaks onto two lines. */
+   range like "Dec 7, 2026 – Jan 4, 2027" breaks onto two lines. Rows are split by hairlines
+   in --divider (decorative: the text carries the meaning). */
 .task-table {
   width: 100%;
   border-collapse: collapse;
@@ -341,17 +429,23 @@ button:hover {
 
 .task-table th,
 .task-table td {
-  padding: 0.4rem 0.5rem 0.4rem 0;
+  padding: 0.625rem 0.75rem 0.625rem 0;
   text-align: left;
   vertical-align: top;
   font-weight: 400;
   border-bottom: 1px solid var(--divider);
 }
 
+.task-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
 .task-table thead th {
   padding-top: 0;
-  font-size: 0.85rem;
-  font-weight: 700;
+  padding-bottom: 0.375rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--text-muted); /* 7.3:1 on surface */
 }
 
@@ -436,33 +530,42 @@ h5 {
   font-weight: 600;
 }
 
-/* "Marked done" bar with Undo and Close, fixed to the bottom of the viewport while shown.
-   DoneBar sets --done-bar-height to its measured height (it wraps at 320px and 200% zoom),
-   and the page pads its bottom and scrollport by that much, so the last rows can scroll
-   above the bar and a focused element is never hidden behind it (WCAG 2.4.11). No motion.
-   Text is --text on --surface (15.8:1); the top border is --border (4.5:1). */
+/* "Marked done" bar with Undo and Close, floating 0.75rem above the bottom of the viewport
+   while shown, as wide as the content column at most. DoneBar sets --done-bar-height to its
+   measured height (it wraps at 320px and 200% zoom), and the page pads its bottom and
+   scrollport by that height plus the 0.75rem gap, so the last rows can scroll above the bar
+   and a focused element is never hidden behind it (WCAG 2.4.11). While the bar is hidden
+   the variable is unset, and the -0.75rem fallback cancels the gap, so the padding is 0.
+   No motion. Text is --text on --surface (15.1:1). Unlike cards, it floats over scrolling
+   text, so besides the shadow it keeps a --border outline (4.6:1 on surface, 4.2:1 on bg)
+   to stay clearly separate from what's under it, with a 3px clay (--accent) top edge. */
 html {
-  scroll-padding-bottom: var(--done-bar-height, 0px);
+  scroll-padding-bottom: calc(var(--done-bar-height, -0.75rem) + 0.75rem);
 }
 
 body {
-  padding-bottom: var(--done-bar-height, 0px);
+  padding-bottom: calc(var(--done-bar-height, -0.75rem) + 0.75rem);
 }
 
 .done-bar {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  max-width: 42rem;
+  margin: 0 auto;
   z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.25rem 1rem;
-  padding: 0.5rem 1rem;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
   background: var(--surface);
-  border-top: 2px solid var(--border);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent); /* clay edge, 6.8:1 on surface; decorative */
+  border-radius: var(--radius-card);
+  box-shadow: 0 2px 4px rgb(74 52 30 / 0.08), 0 8px 24px rgb(74 52 30 / 0.12);
 }
 
 .done-bar p {
@@ -475,7 +578,7 @@ body {
 }
 
 /* Calendar file download. Uses existing colors only: button, --text-muted hint (7.3:1),
-   --link summary (8.0:1 on surface). */
+   --link summary (7.8:1 on surface). */
 .calendar-download {
   margin-bottom: 0.75rem;
 }
@@ -507,11 +610,47 @@ body {
   padding-left: 1.25rem;
 }
 
-/* View switch: the pressed button is filled and gets a check mark, the other is outlined,
-   so the difference is shape and text, not hue alone. */
-.view-switch button[aria-pressed='false'] {
-  color: var(--button-bg); /* 8.0:1 on surface */
+/* View switch: a segmented pill. One rounded container with a --border outline (4.6:1
+   on the card, over 3:1), the three options inside. Unpressed: transparent, --text (15.1:1
+   on surface), weight 500. Pressed: a filled green pill (--button-bg, 7.8:1 against the
+   container's white), white bold text (7.8:1) and a check mark, so it differs in filled
+   area, weight and text, not hue alone. Each segment is 44px tall and at least ~60px wide.
+   Width: "List", "Week", "Month" plus padding, gaps and the check mark come to about 240px,
+   inside the 272px card content box at 320px (and 200% zoom of a 640px+ window). If text
+   spacing or zoom pushes past that, the segments wrap instead of overflowing. A 4px gap
+   between segments keeps a focused segment's 2px-offset ring on the container's white. */
+.view-switch {
+  width: fit-content;
+  max-width: 100%;
+  gap: 0.25rem;
+  padding: 0.1875rem;
+  border: 1px solid var(--border);
+  border-radius: 1.625rem;
   background: var(--surface);
+}
+
+.view-switch button {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  color: var(--text);
+  background: transparent;
+  font-weight: 500;
+}
+
+.view-switch button:hover {
+  background: var(--button-tint); /* --text 13.3:1 on it */
+  box-shadow: none;
+}
+
+.view-switch button[aria-pressed='true'] {
+  color: var(--button-text);
+  background: var(--button-bg);
+  font-weight: 700;
+}
+
+.view-switch button[aria-pressed='true']:hover {
+  background: var(--button-bg-hover); /* button-text 9.9:1 */
 }
 
 .view-switch button[aria-pressed='true']::before {
@@ -521,20 +660,22 @@ body {
 
 /* Week view. The nav buttons wrap at 320px and 200% zoom (.button-row). A button at the
    end of the range is aria-disabled (it keeps focus, so the focus ring still shows). It
-   is told apart from available buttons by shape, not color alone: no fill and a dashed
-   border, unlike both the filled buttons and the solid outline of an unpressed view-switch
-   button. Text and border are --text-muted (7.3:1 on surface, over the 3:1 needed for the
-   border), and the cursor is not-allowed. */
+   is told apart from available buttons by shape, not color alone: a 2px dashed border,
+   unlike the 1px solid outline of the other buttons, and no hover tint. The padding is 1px
+   smaller on each side to make up for the thicker border, so the button keeps its size
+   when it becomes (un)available. Text and border are --text-muted (7.3:1 on surface, over
+   the 3:1 needed for the border), and the cursor is not-allowed. */
 .week-nav button[aria-disabled='true'] {
   color: var(--text-muted);
   background: var(--surface);
-  border-color: var(--text-muted);
-  border-style: dashed;
+  border: 2px dashed var(--text-muted);
+  padding: calc(0.5rem - 1px) calc(1rem - 1px);
   cursor: not-allowed;
 }
 
 .week-nav button[aria-disabled='true']:hover {
-  text-decoration: none;
+  background: var(--surface);
+  box-shadow: none;
 }
 
 .week-heading {
@@ -570,13 +711,16 @@ body {
 }
 
 .month-grid th {
-  font-size: 0.85rem;
-  padding: 0.25rem 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted); /* 7.3:1 on surface */
+  padding: 0.25rem 0 0.375rem;
   text-align: center;
 }
 
+/* Cell lines are decorative (each day's number names it), so they can be soft. */
 .month-grid td {
-  border: 1px solid var(--divider);
+  border: 1px solid var(--divider-soft);
   padding: 0;
   vertical-align: top;
   background: var(--surface);
@@ -600,12 +744,18 @@ body {
   background: var(--surface);
 }
 
+/* Hover on an unselected day: a soft 2px inset ring (--divider, decorative), thinner and
+   lighter than the selected ring, and inside the 7px padding, so nothing moves. */
+.month-grid button.day:not(.day-selected):hover {
+  box-shadow: inset 0 0 0 2px var(--divider);
+}
+
 /* Inset, so neighbouring cells can't paint over the ring. */
 .month-grid button.day:focus-visible {
   outline-offset: -3px;
 }
 
-/* Selected (details shown): tinted background plus a 4px ring in --text (13.4:1 on the
+/* Selected (details shown): tinted background plus a 4px ring in --text (12.9:1 on the
    tint), so it differs from the 3px blue focus ring in fill and width, not just hue. */
 .month-grid button.day-selected {
   background: var(--day-selected-bg);
@@ -634,7 +784,7 @@ body {
   border-radius: 999px;
   text-align: center;
   color: var(--button-text);
-  background: var(--button-bg); /* 8.0:1 */
+  background: var(--button-bg); /* white number 7.8:1; 7.8:1 against the cell, 6.7:1 on the selected tint */
 }
 
 .day-today-label {
@@ -701,7 +851,7 @@ body {
    so each day shows a task count instead. */
 @media (max-width: 40rem) {
   /* 6px top/bottom keeps the content clear of the rings below (they reach 6px in). The
-     sides get only 4px: at 320px a cell is ~38.6px wide, and the content is centered
+     sides get only 4px: at 320px a cell is ~38.9px wide, and the content is centered
      and narrower than the cell, so the rings don't reach it from the sides. */
   .month-grid button.day,
   .month-grid button.day-selected {
@@ -711,7 +861,7 @@ body {
     text-align: center;
   }
 
-  /* Thinner rings in ~38px cells: a 3px --text ring (13.4:1 on the tint), then a 1px gap
+  /* Thinner rings in ~38px cells: a 3px --text ring (12.9:1 on the tint), then a 1px gap
      of tint, then a 2px focus ring (6.8:1 on the tint on both sides). */
   .month-grid button.day-selected {
     box-shadow: inset 0 0 0 3px var(--text);
@@ -730,7 +880,7 @@ body {
     justify-content: center;
   }
 
-  /* ~28px wide at 0.625rem bold: fits the ~29.6px content box at 320px. Never break
+  /* ~28px wide at 0.625rem bold: fits the ~29.9px content box at 320px. Never break
      mid-word ("Toda / y"). */
   .day-today-label,
   .day-count {
@@ -753,7 +903,7 @@ body {
     min-width: 1.25rem;
     padding: 0 0.15rem;
     border-radius: 4px;
-    font-size: 0.75rem; /* "•12" is ~24px wide, inside the ~29.6px content box */
+    font-size: 0.75rem; /* "•12" is ~24px wide, inside the ~29.9px content box */
     font-weight: 700;
     line-height: 1.4;
     text-align: center;
@@ -775,13 +925,52 @@ body {
 }
 
 @media (max-width: 30rem) {
-  .site-header,
   .layout {
     padding: 0.75rem;
   }
 
+  .site-header {
+    padding: 1.25rem 0.75rem 0;
+  }
+
   .card {
     padding: 0.75rem;
+  }
+}
+
+/* Forced colors (e.g. Windows contrast themes) drop shadows and author colors: cards get a
+   real border, the pressed view segment uses the system highlight pair, and the done bar
+   keeps a full border. */
+@media (forced-colors: active) {
+  .card {
+    border: 1px solid CanvasText;
+  }
+
+  /* The sage band's fill is dropped, so keep its lower edge. */
+  .site-header {
+    border-bottom: 1px solid CanvasText;
+  }
+
+  /* forced-color-adjust: none also stops the system recoloring this button's hover and
+     focus ring, so set both here. Same specificity (0,3,1) as the normal pressed-hover rule
+     and later in the file, so this wins; the focus rule beats the global :focus-visible. */
+  .view-switch button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+  }
+
+  .view-switch button[aria-pressed='true']:hover {
+    background: Highlight;
+  }
+
+  .view-switch button[aria-pressed='true']:focus-visible {
+    outline-color: CanvasText;
+  }
+
+  /* Explicit only: the done bar's --border outline is already forced to a system color. */
+  .done-bar {
+    border: 1px solid CanvasText;
   }
 }
 

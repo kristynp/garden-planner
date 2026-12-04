@@ -93,7 +93,9 @@ function App({ storage, today: injectedToday }: Props) {
   return (
     <>
       <header className="site-header">
-        <h1>Garden planner</h1>
+        <h1>
+          <span aria-hidden="true">🌱</span>Garden planner
+        </h1>
         <p>When to start seeds, harden off and plant out, from your frost dates.</p>
         <nav aria-label="Pages" className="page-nav">
           <ul>
