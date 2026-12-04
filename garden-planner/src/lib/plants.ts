@@ -1,0 +1,133 @@
+/** Weeks relative to a frost date. Negative = before, positive = after. `from <= to`. */
+export type WeekRange = { from: number; to: number }
+
+export type Plant = {
+  id: string
+  name: string
+  /** Relative to the last spring frost. */
+  startIndoors?: WeekRange
+  /** Relative to the last spring frost. */
+  transplant?: WeekRange
+  /** Relative to the last spring frost. */
+  directSow?: WeekRange
+  /** Relative to the first fall frost. */
+  fallPlant?: WeekRange
+  /** Days of hardening off before transplant. Defaults to DEFAULT_HARDEN_OFF_DAYS. */
+  hardenOffDays?: number
+  notes?: string
+}
+
+export const DEFAULT_HARDEN_OFF_DAYS = 10
+
+// General gardening guidelines; adjust for local conditions.
+export const PLANTS: readonly Plant[] = [
+  {
+    id: 'tomato',
+    name: 'Tomato',
+    startIndoors: { from: -8, to: -6 },
+    transplant: { from: 1, to: 2 },
+  },
+  {
+    id: 'pepper',
+    name: 'Pepper',
+    startIndoors: { from: -10, to: -8 },
+    transplant: { from: 2, to: 3 },
+  },
+  {
+    id: 'eggplant',
+    name: 'Eggplant',
+    startIndoors: { from: -10, to: -8 },
+    transplant: { from: 2, to: 3 },
+  },
+  {
+    id: 'lettuce',
+    name: 'Lettuce',
+    startIndoors: { from: -6, to: -4 },
+    transplant: { from: -3, to: -1 },
+    directSow: { from: -4, to: -2 },
+  },
+  {
+    id: 'broccoli',
+    name: 'Broccoli',
+    startIndoors: { from: -8, to: -6 },
+    transplant: { from: -2, to: 0 },
+  },
+  {
+    id: 'cucumber',
+    name: 'Cucumber',
+    startIndoors: { from: -4, to: -3 },
+    transplant: { from: 1, to: 2 },
+    directSow: { from: 1, to: 2 },
+    notes: 'Dislikes root disturbance; use pots you can plant whole.',
+  },
+  {
+    id: 'zucchini',
+    name: 'Zucchini',
+    startIndoors: { from: -4, to: -3 },
+    transplant: { from: 1, to: 2 },
+    directSow: { from: 1, to: 2 },
+  },
+  {
+    id: 'bush-bean',
+    name: 'Bush bean',
+    directSow: { from: 1, to: 3 },
+  },
+  {
+    id: 'pea',
+    name: 'Pea',
+    directSow: { from: -6, to: -4 },
+  },
+  {
+    id: 'carrot',
+    name: 'Carrot',
+    directSow: { from: -3, to: -1 },
+  },
+  {
+    id: 'spinach',
+    name: 'Spinach',
+    directSow: { from: -6, to: -4 },
+  },
+  {
+    id: 'basil',
+    name: 'Basil',
+    startIndoors: { from: -8, to: -6 },
+    transplant: { from: 1, to: 2 },
+    notes: 'Very frost-tender.',
+  },
+  {
+    id: 'pumpkin',
+    name: 'Pumpkin',
+    startIndoors: { from: -4, to: -3 },
+    transplant: { from: 1, to: 2 },
+    directSow: { from: 1, to: 2 },
+  },
+  {
+    id: 'luffa-gourd',
+    name: 'Luffa gourd',
+    startIndoors: { from: -6, to: -4 },
+    transplant: { from: 2, to: 3 },
+    notes:
+      'Needs a long warm season, about 150 days; starting indoors is strongly recommended in short-season areas.',
+  },
+  {
+    id: 'bottle-gourd',
+    name: 'Bottle gourd (birdhouse/hard-shell)',
+    startIndoors: { from: -6, to: -4 },
+    transplant: { from: 2, to: 3 },
+    notes: 'Long season.',
+  },
+  {
+    id: 'ornamental-gourd',
+    name: 'Ornamental gourd',
+    startIndoors: { from: -4, to: -3 },
+    transplant: { from: 1, to: 2 },
+    directSow: { from: 1, to: 2 },
+  },
+  {
+    id: 'garlic',
+    name: 'Garlic',
+    fallPlant: { from: 0, to: 3 },
+    notes:
+      'Plant cloves in fall around the first frost, before the ground freezes; harvest next summer.',
+  },
+]
