@@ -65,6 +65,7 @@ describe('PLANTS catalog', () => {
         'bottle-gourd',
         'ornamental-gourd',
         'garlic',
+        'onion',
       ].sort(),
     )
   })

@@ -112,6 +112,14 @@ export const PLANTS: readonly Plant[] = [
       'Needs a long warm season, about 150 days; starting indoors is strongly recommended in short-season areas.',
   },
   {
+    id: 'onion',
+    name: 'Onion',
+    startIndoors: { from: -12, to: -10 },
+    transplant: { from: -4, to: -2 },
+    notes:
+      'Cold-hardy. In northern areas, grow long-day or intermediate-day varieties. Sets or purchased transplants go out on the transplant dates.',
+  },
+  {
     id: 'ornamental-gourd',
     name: 'Ornamental gourd',
     startIndoors: { from: -4, to: -3 },
