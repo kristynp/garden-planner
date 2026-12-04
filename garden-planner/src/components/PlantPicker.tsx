@@ -11,7 +11,7 @@ export function PlantPicker({ selectedPlantIds, onToggle, onSelectAll, onClear }
   const selected = new Set(selectedPlantIds)
   return (
     <section className="card" aria-labelledby="plants-heading">
-      <h2 id="plants-heading">Plants</h2>
+      <h3 id="plants-heading">Plants</h3>
       <fieldset>
         <legend>Choose what you're growing</legend>
         <div className="button-row">

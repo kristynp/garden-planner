@@ -23,7 +23,7 @@ export function SettingsForm({
   const { lastFrost, firstFrost, safetyBufferDays } = settings
   return (
     <section className="card" aria-labelledby="settings-heading">
-      <h2 id="settings-heading">Frost dates</h2>
+      <h3 id="settings-heading">Frost dates</h3>
       <p className="hint">
         Look up your average frost dates by ZIP code at the{' '}
         <a href={ALMANAC_FROST_DATES_URL} target="_blank" rel="noopener noreferrer">

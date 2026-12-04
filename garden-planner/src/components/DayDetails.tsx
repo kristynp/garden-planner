@@ -20,7 +20,7 @@ export function DayDetails({ date, events }: Props) {
         <p className="hint">Choose a day to see its planting tasks.</p>
       ) : (
         <>
-          <h3>Tasks for {formatWeekdayDate(date)}</h3>
+          <h4>Tasks for {formatWeekdayDate(date)}</h4>
           {events.length === 0 ? (
             <p>No planting tasks on this day.</p>
           ) : (

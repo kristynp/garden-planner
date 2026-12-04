@@ -1,10 +1,19 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { axeViolations, copyIndexHtmlLangAndTitle, MemoryStorage, setDate } from './test-utils'
+import { CalendarDownload } from './components/CalendarDownload'
+import {
+  axeViolations,
+  copyIndexHtmlLangAndTitle,
+  goToPage,
+  MemoryStorage,
+  resetHash,
+  scheduleEvents,
+  setDate,
+} from './test-utils'
 
 const TODAY = '2026-12-04'
 const BUTTON = 'Download calendar file (.ics)'
@@ -16,6 +25,7 @@ let clickedLinks: HTMLAnchorElement[]
 const original = { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL }
 
 beforeEach(() => {
+  resetHash()
   copyIndexHtmlLangAndTitle()
   // jsdom implements neither, so stub them for each test.
   createObjectURL = vi.fn<(blob: Blob) => string>(() => BLOB_URL)
@@ -33,6 +43,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  resetHash()
   vi.restoreAllMocks()
   Object.assign(URL, original)
 })
@@ -42,6 +53,7 @@ async function renderTomato() {
   render(<App storage={new MemoryStorage()} today={TODAY} />)
   setDate(/last spring frost/i, '2027-05-05')
   await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+  await goToPage(user, 'My plan')
   return user
 }
 
@@ -49,18 +61,25 @@ describe('calendar file download', () => {
   it('appears only when there are events', async () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} today={TODAY} />)
+    await goToPage(user, 'My plan')
     expect(screen.queryByRole('button', { name: BUTTON })).not.toBeInTheDocument()
 
+    await goToPage(user, 'Setup')
     setDate(/last spring frost/i, '2027-05-05')
+    await goToPage(user, 'My plan')
     expect(screen.queryByRole('button', { name: BUTTON })).not.toBeInTheDocument()
 
+    await goToPage(user, 'Setup')
     await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    await goToPage(user, 'My plan')
     expect(screen.getByRole('button', { name: BUTTON })).toBeEnabled()
 
     await user.click(screen.getByRole('button', { name: 'Calendar' }))
     expect(screen.getByRole('button', { name: BUTTON })).toBeInTheDocument()
 
+    await goToPage(user, 'Setup')
     await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    await goToPage(user, 'My plan')
     expect(screen.queryByRole('button', { name: BUTTON })).not.toBeInTheDocument()
   })
 
@@ -125,6 +144,7 @@ describe('calendar file download', () => {
     // Buffered last frost Feb 1, 2027: tomatoes start indoors in early December 2026.
     setDate(/last spring frost/i, '2027-01-18')
     await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    await goToPage(user, 'My plan')
     await user.click(screen.getByRole('button', { name: BUTTON }))
     expect(clickedLinks[0].download).toBe('garden-planner-2026.ics')
   })
@@ -154,13 +174,16 @@ describe('calendar file download', () => {
     expect(createObjectURL).toHaveBeenCalledTimes(2)
   })
 
-  it('clears the message when the schedule changes', async () => {
+  it('shows an empty message after a round trip to Setup changes the plants', async () => {
     const user = await renderTomato()
     const region = screen.getByTestId('download-status')
     await user.click(screen.getByRole('button', { name: BUTTON }))
     await waitFor(() => expect(region).toHaveTextContent('Calendar file downloaded'))
 
+    // Plants are picked on Setup, so the download remounts on return and starts empty.
+    await goToPage(user, 'Setup')
     await user.click(screen.getByRole('checkbox', { name: 'Pepper' }))
+    await goToPage(user, 'My plan')
     expect(screen.getByTestId('download-status')).toBeEmptyDOMElement()
   })
 
@@ -182,5 +205,45 @@ describe('calendar file download', () => {
     await user.click(screen.getByRole('button', { name: 'Calendar' }))
     expect(screen.getByRole('button', { name: BUTTON })).toBeInTheDocument()
     expect(await axeViolations()).toEqual([])
+  })
+})
+
+// Rendered on its own: through the app, events only change on Setup, which unmounts the
+// download. These cover changes while it stays mounted (e.g. future done checkboxes).
+describe('calendar file download when its events change while mounted', () => {
+  const tomato = scheduleEvents(['tomato'], '2027-05-05')
+
+  it('clears the message when the schedule changes', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<CalendarDownload events={tomato} />)
+    const region = screen.getByTestId('download-status')
+    await user.click(screen.getByRole('button', { name: BUTTON }))
+    await waitFor(() => expect(region).toHaveTextContent('Calendar file downloaded'))
+
+    rerender(<CalendarDownload events={scheduleEvents(['tomato', 'pepper'], '2027-05-05')} />)
+    expect(region).toBeEmptyDOMElement()
+  })
+
+  it('cancels a pending message when the schedule changes before it appears', () => {
+    vi.useFakeTimers()
+    try {
+      const { rerender } = render(<CalendarDownload events={tomato} />)
+      const region = screen.getByTestId('download-status')
+      fireEvent.click(screen.getByRole('button', { name: BUTTON }))
+      act(() => vi.advanceTimersByTime(50))
+      expect(region).toBeEmptyDOMElement()
+
+      // A frost date a year later: the pending message would describe the old file.
+      rerender(<CalendarDownload events={scheduleEvents(['tomato'], '2028-05-05')} />)
+      act(() => vi.advanceTimersByTime(500))
+      expect(region).toBeEmptyDOMElement()
+
+      // A new download still announces as usual.
+      fireEvent.click(screen.getByRole('button', { name: BUTTON }))
+      act(() => vi.advanceTimersByTime(100))
+      expect(region).toHaveTextContent('Calendar file downloaded')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

@@ -44,7 +44,8 @@ body {
 
 h1,
 h2,
-h3 {
+h3,
+h4 {
   line-height: 1.25;
   margin: 0 0 0.5rem;
 }
@@ -53,11 +54,17 @@ h1 {
   font-size: 1.75rem;
 }
 
+/* Page heading (Setup, My plan). */
 h2 {
+  font-size: 1.5rem;
+}
+
+/* Card headings. */
+h3 {
   font-size: 1.3rem;
 }
 
-h3 {
+h4 {
   font-size: 1.05rem;
   margin-top: 1.25rem;
 }
@@ -104,6 +111,51 @@ a {
 
 .site-header p {
   color: var(--text-muted);
+}
+
+/* Page links. Links wrap onto a new line rather than overflow at 320px or 200% zoom.
+   The current page is bold, not underlined, with a 4px bar in --text (14.5:1 on bg), so
+   it differs from the other link in weight and shape, not color alone. Each link is a
+   44px-tall target; the bar replaces 4px of bottom padding so both stay the same height. */
+.page-nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+.page-nav a {
+  display: block;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.25rem 0.75rem;
+}
+
+.page-nav a[aria-current='page'] {
+  padding-bottom: 0.5rem;
+  border-bottom: 4px solid var(--text);
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Focused by script on page change; the global :focus-visible ring applies, so keyboard
+   users see where they landed. */
+.page-heading {
+  margin: 0;
+}
+
+/* Standalone links between pages ("See my plan", "Go to Setup"): at least 24px tall. */
+.page-link a {
+  display: inline-block;
+  min-height: 1.5rem;
+  padding: 0.25rem 0;
+  font-weight: 600;
+}
+
+.page-link {
+  margin: 0;
 }
 
 .layout {
@@ -270,7 +322,7 @@ button:hover {
   border-radius: 6px;
 }
 
-.month h3 {
+.month h4 {
   border-bottom: 1px solid var(--divider);
   padding-bottom: 0.25rem;
 }
@@ -386,7 +438,9 @@ button:hover {
   gap: 0.125rem;
   width: 100%;
   min-height: 6rem;
-  padding: 0.25rem;
+  /* 7px on every day, not only the selected one, so selecting a day never moves its
+     content or changes the row height: chips stay clear of the rings, which reach 7px in. */
+  padding: 0.4375rem;
   border: 0;
   border-radius: 0;
   font-weight: 400;
@@ -403,7 +457,6 @@ button:hover {
 /* Selected (details shown): tinted background plus a 4px ring in --text (13.4:1 on the
    tint), so it differs from the 3px blue focus ring in fill and width, not just hue. */
 .month-grid button.day-selected {
-  padding: 0.4375rem; /* 7px: keeps chips clear of the focus ring, which reaches 7px in */
   background: var(--day-selected-bg);
   box-shadow: inset 0 0 0 4px var(--text);
 }
