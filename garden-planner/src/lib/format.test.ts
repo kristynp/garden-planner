@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  describeBufferedFirstFrost,
-  describeBufferedLastFrost,
   EVENT_LABELS,
   formatDateRange,
   formatMonthDay,
@@ -9,7 +7,6 @@ import {
   formatMonthYear,
   SHORT_EVENT_LABELS,
 } from './format'
-import { effectiveFirstFrost, effectiveLastFrost } from './schedule'
 
 describe('formatMonthDay', () => {
   it('uses a short month name and an unpadded day', () => {
@@ -95,70 +92,6 @@ describe('SHORT_EVENT_LABELS', () => {
     const labels = Object.values(SHORT_EVENT_LABELS)
     expect(new Set(labels).size).toBe(labels.length)
     expect(labels.every((l) => l.length <= 10)).toBe(true)
-  })
-})
-
-describe('describeBufferedLastFrost', () => {
-  it('shows the buffered date and the buffer', () => {
-    expect(describeBufferedLastFrost('2027-05-05', 14)).toBe(
-      'Planning as if last frost is May 19 (May 5 + 14-day safety buffer)',
-    )
-  })
-
-  it('crosses a month end', () => {
-    expect(describeBufferedLastFrost('2027-04-25', 14)).toBe(
-      'Planning as if last frost is May 9 (Apr 25 + 14-day safety buffer)',
-    )
-  })
-
-  it('crosses a leap day', () => {
-    expect(describeBufferedLastFrost('2028-02-20', 14)).toBe(
-      'Planning as if last frost is Mar 5 (Feb 20 + 14-day safety buffer)',
-    )
-  })
-
-  it('says so when there is no buffer', () => {
-    expect(describeBufferedLastFrost('2027-05-05', 0)).toBe(
-      'Planning as if last frost is May 5 (May 5, no safety buffer)',
-    )
-  })
-
-  it('adds years when the buffer crosses a year end', () => {
-    expect(describeBufferedLastFrost('2026-12-25', 14)).toBe(
-      'Planning as if last frost is Jan 8, 2027 (Dec 25, 2026 + 14-day safety buffer)',
-    )
-  })
-
-  it('agrees with effectiveLastFrost', () => {
-    const settings = { lastFrost: '2027-05-05', safetyBufferDays: 9 }
-    expect(effectiveLastFrost(settings)).toBe('2027-05-14')
-    expect(describeBufferedLastFrost('2027-05-05', 9)).toContain('is May 14 ')
-  })
-})
-
-describe('describeBufferedFirstFrost', () => {
-  it('moves the fall frost earlier and shows the buffer', () => {
-    expect(describeBufferedFirstFrost('2027-10-07', 14)).toBe(
-      'Planning as if first fall frost is Sep 23 (Oct 7 − 14-day safety buffer)',
-    )
-  })
-
-  it('says so when there is no buffer', () => {
-    expect(describeBufferedFirstFrost('2027-10-07', 0)).toBe(
-      'Planning as if first fall frost is Oct 7 (Oct 7, no safety buffer)',
-    )
-  })
-
-  it('adds years when the buffer crosses a year start', () => {
-    expect(describeBufferedFirstFrost('2027-01-05', 14)).toBe(
-      'Planning as if first fall frost is Dec 22, 2026 (Jan 5, 2027 − 14-day safety buffer)',
-    )
-  })
-
-  it('agrees with effectiveFirstFrost', () => {
-    const settings = { lastFrost: '2027-05-05', firstFrost: '2027-10-07', safetyBufferDays: 14 }
-    expect(effectiveFirstFrost(settings)).toBe('2027-09-23')
-    expect(describeBufferedFirstFrost('2027-10-07', 14)).toContain('is Sep 23 ')
   })
 })
 

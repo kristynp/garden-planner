@@ -3,7 +3,6 @@
 
 import { isValidIsoDate, type IsoDate } from './dates'
 import { PLANTS } from './plants'
-import { DEFAULT_SAFETY_BUFFER_DAYS, MAX_SAFETY_BUFFER_DAYS } from './schedule'
 import { isTaskKey } from './tasks'
 
 export const STORAGE_KEY = 'garden-planner:v1'
@@ -12,7 +11,6 @@ export const STORAGE_KEY = 'garden-planner:v1'
 export type StoredSettings = {
   lastFrost?: IsoDate
   firstFrost?: IsoDate
-  safetyBufferDays: number
 }
 
 /** How the planting schedule is shown. */
@@ -34,7 +32,7 @@ export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>
 
 export function defaultState(): AppState {
   return {
-    settings: { safetyBufferDays: DEFAULT_SAFETY_BUFFER_DAYS },
+    settings: {},
     selectedPlantIds: [],
     view: 'list',
     done: [],
@@ -56,15 +54,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function isValidBuffer(value: unknown): value is number {
-  return (
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= 0 &&
-    value <= MAX_SAFETY_BUFFER_DAYS
-  )
-}
-
 function isViewMode(value: unknown): value is ViewMode {
   return value === 'list' || value === 'week' || value === 'month'
 }
@@ -82,13 +71,12 @@ function sanitize(raw: unknown): AppState {
   const state = defaultState()
   if (!isRecord(raw)) return state
 
+  // Only known fields are copied, so ones the app no longer uses (such as the old
+  // safetyBufferDays) are dropped on load and gone after the next save.
   const settings = raw.settings
   if (isRecord(settings)) {
     if (isValidIsoDate(settings.lastFrost)) state.settings.lastFrost = settings.lastFrost
     if (isValidIsoDate(settings.firstFrost)) state.settings.firstFrost = settings.firstFrost
-    if (isValidBuffer(settings.safetyBufferDays)) {
-      state.settings.safetyBufferDays = settings.safetyBufferDays
-    }
   }
 
   if (Array.isArray(raw.selectedPlantIds)) {
@@ -123,9 +111,9 @@ export function saveState(
   storage: StorageLike | undefined = browserStorage(),
 ): boolean {
   if (!storage) return false
-  const { lastFrost, firstFrost, safetyBufferDays } = state.settings
+  const { lastFrost, firstFrost } = state.settings
   const data: AppState = {
-    settings: { lastFrost, firstFrost, safetyBufferDays },
+    settings: { lastFrost, firstFrost },
     selectedPlantIds: state.selectedPlantIds,
     view: state.view,
     done: state.done,

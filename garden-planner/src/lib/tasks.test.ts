@@ -34,7 +34,7 @@ const PEA_SOW: ScheduleEvent = { plantId: 'pea', kind: 'directSow', start: '2027
 
 function tomatoEvents(lastFrost: string): ScheduleEvent[] {
   const tomato = PLANTS.filter((p) => p.id === 'tomato')
-  return computeGardenSchedule(tomato, { lastFrost, safetyBufferDays: 14 }).events
+  return computeGardenSchedule(tomato, { lastFrost }).events
 }
 
 describe('taskKey', () => {
@@ -58,8 +58,8 @@ describe('taskKey', () => {
   })
 
   it('changes for a start that moves into the previous year', () => {
-    // Buffered last frost Feb 1, 2027: starting indoors 8 weeks before is Dec 7, 2026.
-    const keys = tomatoEvents('2027-01-18').map(taskKey)
+    // Last frost Feb 1, 2027: starting indoors 8 weeks before is Dec 7, 2026.
+    const keys = tomatoEvents('2027-02-01').map(taskKey)
     expect(keys).toContain('tomato-startIndoors-2026')
     expect(keys).toContain('tomato-transplant-2027')
   })

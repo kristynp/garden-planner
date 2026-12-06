@@ -105,8 +105,8 @@ export function Agenda({
       {/* Outside the live region: done changes are announced once, by the done bar. */}
       {progress !== undefined && <p className="progress">{progress}</p>}
 
-      {/* Outside the live region, so only the message is announced. Missing inputs, an
-          invalid buffer and unusable dates are all fixed on the Setup page. */}
+      {/* Outside the live region, so only the message is announced. Missing inputs and
+          unusable dates are both fixed on the Setup page. */}
       {agenda.status !== 'ready' && (
         <p className="page-link">
           <a href={pageHash('setup')}>Go to Setup</a>

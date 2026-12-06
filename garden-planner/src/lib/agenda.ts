@@ -3,20 +3,8 @@
 import { parseIsoDate } from './dates'
 import { formatMonthYear } from './format'
 import { PLANTS } from './plants'
-import { computeGardenSchedule, MAX_SAFETY_BUFFER_DAYS, type ScheduleEvent } from './schedule'
+import { computeGardenSchedule, type ScheduleEvent } from './schedule'
 import type { StoredSettings } from './storage'
-
-export type BufferParseResult = { ok: true; value: number } | { ok: false; error: string }
-
-/** Parses the safety buffer text field: a whole number of days from 0 to MAX_SAFETY_BUFFER_DAYS. */
-export function parseBufferDays(text: string): BufferParseResult {
-  const trimmed = text.trim()
-  const error = `Enter a whole number of days from 0 to ${MAX_SAFETY_BUFFER_DAYS}.`
-  if (!/^\d+$/.test(trimmed)) return { ok: false, error }
-  const value = Number(trimmed)
-  if (value > MAX_SAFETY_BUFFER_DAYS) return { ok: false, error }
-  return { ok: true, value }
-}
 
 export type MonthGroup = {
   /** "YYYY-MM", unique per group. */
@@ -47,24 +35,15 @@ export function groupEventsByMonth(events: readonly ScheduleEvent[]): MonthGroup
 
 export type Agenda =
   | { status: 'incomplete'; missingLastFrost: boolean; missingPlants: boolean }
-  | { status: 'invalidBuffer' }
   | { status: 'error'; message: string }
   | { status: 'ready'; groups: MonthGroup[]; warnings: string[]; plantCount: number }
 
-/**
- * Builds the agenda for the selected plants. `bufferValid` is false while the buffer
- * input holds text that doesn't parse; the agenda then waits instead of using a stale value.
- */
-export function buildAgenda(
-  settings: StoredSettings,
-  selectedPlantIds: readonly string[],
-  bufferValid: boolean,
-): Agenda {
-  if (!bufferValid) return { status: 'invalidBuffer' }
+/** Builds the agenda for the selected plants from the frost dates as entered. */
+export function buildAgenda(settings: StoredSettings, selectedPlantIds: readonly string[]): Agenda {
   const selected = new Set(selectedPlantIds)
   // Catalog order, so plants that share a date always list in the same order.
   const plants = PLANTS.filter((p) => selected.has(p.id))
-  const { lastFrost, firstFrost, safetyBufferDays } = settings
+  const { lastFrost, firstFrost } = settings
   if (lastFrost === undefined || plants.length === 0) {
     return {
       status: 'incomplete',
@@ -73,11 +52,7 @@ export function buildAgenda(
     }
   }
   try {
-    const { events, warnings } = computeGardenSchedule(plants, {
-      lastFrost,
-      firstFrost,
-      safetyBufferDays,
-    })
+    const { events, warnings } = computeGardenSchedule(plants, { lastFrost, firstFrost })
     return {
       status: 'ready',
       groups: groupEventsByMonth(events),
@@ -105,8 +80,6 @@ function plural(count: number, singular: string, pluralForm: string): string {
  */
 export function summarizeAgenda(agenda: Agenda): string {
   switch (agenda.status) {
-    case 'invalidBuffer':
-      return 'Fix the safety buffer to see your planting schedule.'
     case 'error':
       return `Couldn't build a schedule from these dates: ${agenda.message}`
     case 'incomplete':

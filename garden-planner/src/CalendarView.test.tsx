@@ -46,11 +46,11 @@ function caption(): string {
   return grid()?.querySelector('caption')?.textContent ?? ''
 }
 
-/** Renders the app with tomato, a 2027-05-05 last frost (14-day buffer) and the calendar view. */
+/** Renders the app with tomato, a 2027-05-19 last frost and the calendar view. */
 async function renderTomatoCalendar(today = TODAY) {
   const user = userEvent.setup()
   render(<App storage={new MemoryStorage()} today={today} />)
-  setDate(/last spring frost/i, '2027-05-05')
+  setDate(/last spring frost/i, '2027-05-19')
   await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
   await goToPage(user, 'My plan')
   await user.click(screen.getByRole('button', { name: 'Month' }))
@@ -61,7 +61,7 @@ describe('view switch', () => {
   it('defaults to the list and switches to the calendar and back', async () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} today={TODAY} />)
-    setDate(/last spring frost/i, '2027-05-05')
+    setDate(/last spring frost/i, '2027-05-19')
     await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
     await goToPage(user, 'My plan')
 
@@ -108,7 +108,7 @@ describe('view switch', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
 
     await goToPage(user, 'Setup')
-    setDate(/last spring frost/i, '2027-05-05')
+    setDate(/last spring frost/i, '2027-05-19')
     await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
     await goToPage(user, 'My plan')
     expect(screen.getByRole('button', { name: 'Month' })).toHaveAttribute('aria-pressed', 'true')
@@ -151,7 +151,7 @@ describe('month grid', () => {
     expect(PLANTS.length).toBeGreaterThan(3)
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} today={TODAY} />)
-    setDate(/last spring frost/i, '2027-05-05')
+    setDate(/last spring frost/i, '2027-05-19')
     await user.click(screen.getByRole('button', { name: 'Select all' }))
     await goToPage(user, 'My plan')
     await user.click(screen.getByRole('button', { name: 'Month' }))
@@ -228,7 +228,7 @@ describe('month grid', () => {
 
     // The frost date is on Setup, so the calendar remounts on return and starts fresh.
     await goToPage(user, 'Setup')
-    setDate(/last spring frost/i, '2028-05-05')
+    setDate(/last spring frost/i, '2028-05-19')
     await goToPage(user, 'My plan')
     expect(caption()).toBe('March 2028')
     expect(document.querySelector('.calendar > p[aria-live="polite"]')).toBeEmptyDOMElement()
@@ -237,7 +237,7 @@ describe('month grid', () => {
   it('crosses a year end with the month buttons', async () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} today={TODAY} />)
-    setDate(/last spring frost/i, '2027-05-05')
+    setDate(/last spring frost/i, '2027-05-19')
     await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
     await goToPage(user, 'My plan')
     await user.click(screen.getByRole('button', { name: 'Month' }))
@@ -330,7 +330,7 @@ describe('calendar accessibility', () => {
   it('has no axe violations with a filled calendar and day details', async () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} today="2027-04-02" />)
-    setDate(/last spring frost/i, '2027-05-05')
+    setDate(/last spring frost/i, '2027-05-19')
     await user.click(screen.getByRole('button', { name: 'Select all' }))
     await goToPage(user, 'My plan')
     await user.click(screen.getByRole('button', { name: 'Month' }))
@@ -351,7 +351,7 @@ describe('calendar when its events change while mounted', () => {
   it('resets the month and clears the announcement when the shown month leaves the range', async () => {
     const user = userEvent.setup()
     const { rerender } = render(
-      <Calendar events={scheduleEvents(['tomato'], '2027-05-05')} today={TODAY} {...DONE_PROPS} />,
+      <Calendar events={scheduleEvents(['tomato'], '2027-05-19')} today={TODAY} {...DONE_PROPS} />,
     )
     const announcement = document.querySelector('.calendar > p[aria-live="polite"]')
     await user.click(screen.getByRole('button', { name: /^Next month/ }))
@@ -359,7 +359,7 @@ describe('calendar when its events change while mounted', () => {
     expect(announcement).toHaveTextContent('Showing April 2027')
 
     // A frost date a year later moves the whole schedule, so April 2027 is out of range.
-    rerender(<Calendar events={scheduleEvents(['tomato'], '2028-05-05')} today={TODAY} {...DONE_PROPS} />)
+    rerender(<Calendar events={scheduleEvents(['tomato'], '2028-05-19')} today={TODAY} {...DONE_PROPS} />)
     expect(caption()).toBe('March 2028')
     expect(announcement).toBeEmptyDOMElement()
     expect(screen.getAllByRole('button').filter((b) => b.tabIndex === 0 && b.hasAttribute('data-date'))).toEqual([
@@ -370,12 +370,12 @@ describe('calendar when its events change while mounted', () => {
   it('keeps the shown month when it is still inside the new range', async () => {
     const user = userEvent.setup()
     const { rerender } = render(
-      <Calendar events={scheduleEvents(['tomato'], '2027-05-05')} today={TODAY} {...DONE_PROPS} />,
+      <Calendar events={scheduleEvents(['tomato'], '2027-05-19')} today={TODAY} {...DONE_PROPS} />,
     )
     await user.click(screen.getByRole('button', { name: /^Next month/ }))
     expect(caption()).toBe('April 2027')
 
-    rerender(<Calendar events={scheduleEvents(['tomato', 'pepper'], '2027-05-05')} today={TODAY} {...DONE_PROPS} />)
+    rerender(<Calendar events={scheduleEvents(['tomato', 'pepper'], '2027-05-19')} today={TODAY} {...DONE_PROPS} />)
     expect(caption()).toBe('April 2027')
   })
 })

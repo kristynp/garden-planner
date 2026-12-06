@@ -61,8 +61,8 @@ export async function goToPage(user: Clicker, name: 'Setup' | 'My plan') {
   await screen.findByRole('heading', { level: 2, name })
 }
 
-/** Schedule events for some catalog plants from a last frost date, with the default 14-day buffer. */
+/** Schedule events for some catalog plants from a last frost date, used as entered. */
 export function scheduleEvents(plantIds: readonly string[], lastFrost: string): ScheduleEvent[] {
   const plants = PLANTS.filter((p) => plantIds.includes(p.id))
-  return computeGardenSchedule(plants, { lastFrost, safetyBufferDays: 14 }).events
+  return computeGardenSchedule(plants, { lastFrost }).events
 }

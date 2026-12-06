@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Agenda } from './components/Agenda'
 import { PlantPicker } from './components/PlantPicker'
 import { SettingsForm } from './components/SettingsForm'
-import { buildAgenda, parseBufferDays } from './lib/agenda'
+import { buildAgenda } from './lib/agenda'
 import { localIsoDate } from './lib/calendar'
 import { isValidIsoDate, type IsoDate } from './lib/dates'
 import { hasPlanInputs, PAGE_NAMES, pageFromHash, pageHash, PAGES, pageTitle, type Page } from './lib/pages'
@@ -27,9 +27,6 @@ function App({ storage, today: injectedToday }: Props) {
   const [localToday] = useState(() => localIsoDate(new Date()))
   const today = injectedToday ?? localToday
   const [state, setState] = useState<AppState>(() => loadState(storage))
-  // The buffer field keeps its raw text so invalid input can be shown and corrected;
-  // only valid values reach `state` (and storage).
-  const [bufferText, setBufferText] = useState(() => String(state.settings.safetyBufferDays))
 
   useEffect(() => {
     saveState(state, storage)
@@ -69,18 +66,10 @@ function App({ storage, today: injectedToday }: Props) {
     }
   }, [page])
 
-  const bufferParse = parseBufferDays(bufferText)
-  const bufferError = bufferParse.ok ? undefined : bufferParse.error
-  const agenda = buildAgenda(state.settings, state.selectedPlantIds, bufferParse.ok)
+  const agenda = buildAgenda(state.settings, state.selectedPlantIds)
 
   function updateSettings(patch: Partial<AppState['settings']>) {
     setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }))
-  }
-
-  function handleBufferTextChange(text: string) {
-    setBufferText(text)
-    const parsed = parseBufferDays(text)
-    if (parsed.ok) updateSettings({ safetyBufferDays: parsed.value })
   }
 
   function handleToggle(id: string, checked: boolean) {
@@ -118,11 +107,8 @@ function App({ storage, today: injectedToday }: Props) {
           <>
             <SettingsForm
               settings={state.settings}
-              bufferText={bufferText}
-              bufferError={bufferError}
               onLastFrostChange={(v) => updateSettings({ lastFrost: dateOrUndefined(v) })}
               onFirstFrostChange={(v) => updateSettings({ firstFrost: dateOrUndefined(v) })}
-              onBufferTextChange={handleBufferTextChange}
             />
             <PlantPicker
               selectedPlantIds={state.selectedPlantIds}

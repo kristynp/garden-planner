@@ -77,22 +77,20 @@ describe('App', () => {
     )
   })
 
-  it('shows tomato start-indoors dates from the buffered last frost', async () => {
+  it('shows tomato start-indoors dates from the last frost as entered', async () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} />)
     setDate(/last spring frost/i, '2027-05-05')
     await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
-    expect(
-      screen.getByText('Planning as if last frost is May 19 (May 5 + 14-day safety buffer)'),
-    ).toBeInTheDocument()
 
     await goToPage(user, 'My plan')
     expect(screen.getByRole('heading', { name: 'March 2027' })).toBeInTheDocument()
-    expect(agendaRow('Tomato', 'Start seeds indoors')).toHaveTextContent('Mar 24 – Apr 7')
+    // 8 to 6 weeks before May 5.
+    expect(agendaRow('Tomato', 'Start seeds indoors')).toHaveTextContent('Mar 10 – Mar 24')
     expect(screen.getByRole('status')).toHaveTextContent('3 planting dates for 1 plant.')
   })
 
-  it('shows the fall buffer and schedule warnings', async () => {
+  it('shows fall planting from the first fall frost as entered, and schedule warnings', async () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} />)
     setDate(/last spring frost/i, '2027-05-05')
@@ -104,40 +102,21 @@ describe('App', () => {
 
     await goToPage(user, 'Setup')
     setDate(/first fall frost/i, '2027-10-07')
-    expect(
-      screen.getByText('Planning as if first fall frost is Sep 23 (Oct 7 − 14-day safety buffer)'),
-    ).toBeInTheDocument()
     await goToPage(user, 'My plan')
-    expect(agendaRow('Garlic', 'Plant in fall')).toHaveTextContent('Sep 23 – Oct 14')
+    // 0 to 3 weeks after Oct 7.
+    expect(agendaRow('Garlic', 'Plant in fall')).toHaveTextContent('Oct 7 – Oct 28')
   })
 
-  it('uses the edited buffer and shows an inline error for an invalid one', async () => {
-    const user = userEvent.setup()
+  it('shows only the two frost date fields, used as entered', () => {
     render(<App storage={new MemoryStorage()} />)
-    setDate(/last spring frost/i, '2027-05-05')
-    await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
-    let buffer = screen.getByLabelText(/safety buffer/i)
-
-    // The explanation is always tied to the field, even without an error.
-    expect(buffer).toHaveAttribute('aria-describedby', 'safety-buffer-help')
-    expect(buffer).not.toHaveAttribute('aria-invalid')
-    expect(buffer).toHaveAccessibleDescription(/adds margin toward the cold side/)
-
-    await user.clear(buffer)
-    await user.type(buffer, '0')
-    await goToPage(user, 'My plan')
-    expect(agendaRow('Tomato', 'Start seeds indoors')).toHaveTextContent('Mar 10 – Mar 24')
-
-    await goToPage(user, 'Setup')
-    buffer = screen.getByLabelText(/safety buffer/i)
-    await user.clear(buffer)
-    expect(buffer).toHaveAttribute('aria-invalid', 'true')
-    expect(buffer).toHaveAttribute('aria-describedby', 'safety-buffer-help safety-buffer-error')
-    expect(buffer).toHaveAccessibleDescription(/adds margin toward the cold side.*whole number of days/)
-
-    await goToPage(user, 'My plan')
-    expect(screen.getByRole('status')).toHaveTextContent('Fix the safety buffer')
-    expect(screen.queryByRole('heading', { name: 'March 2027' })).not.toBeInTheDocument()
+    const form = screen.getByRole('region', { name: 'Frost dates' })
+    const fields = form.querySelectorAll('input')
+    expect([...fields].map((f) => f.id)).toEqual(['last-frost', 'first-frost'])
+    // One visible label per input.
+    for (const field of fields) expect(form.querySelectorAll(`label[for="${field.id}"]`)).toHaveLength(1)
+    expect(within(form).getByLabelText('Last spring frost (required)')).toHaveAttribute('type', 'date')
+    expect(within(form).getByLabelText('First fall frost (optional)')).toHaveAttribute('type', 'date')
+    expect(form).toHaveTextContent('exactly as you enter them')
   })
 
   it('selects all and clears plants', async () => {
@@ -156,22 +135,18 @@ describe('App', () => {
     const first = render(<App storage={storage} />)
     setDate(/last spring frost/i, '2027-05-05')
     setDate(/first fall frost/i, '2027-10-07')
-    const buffer = screen.getByLabelText(/safety buffer/i)
-    await user.clear(buffer)
-    await user.type(buffer, '7')
     await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
     first.unmount()
 
     // With no hash, a returning user with a plan lands on My plan.
     render(<App storage={storage} />)
     expect(pageHeading()).toHaveTextContent('My plan')
-    // Buffered last frost is May 12, so 8 to 6 weeks before is Mar 17 to Mar 31.
-    expect(agendaRow('Tomato', 'Start seeds indoors')).toHaveTextContent('Mar 17 – Mar 31')
+    // 8 to 6 weeks before May 5.
+    expect(agendaRow('Tomato', 'Start seeds indoors')).toHaveTextContent('Mar 10 – Mar 24')
 
     await goToPage(user, 'Setup')
     expect(screen.getByLabelText(/last spring frost/i)).toHaveValue('2027-05-05')
     expect(screen.getByLabelText(/first fall frost/i)).toHaveValue('2027-10-07')
-    expect(screen.getByLabelText(/safety buffer/i)).toHaveValue(7)
     expect(screen.getByRole('checkbox', { name: 'Tomato' })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Pepper' })).not.toBeChecked()
   })
@@ -180,8 +155,8 @@ describe('App', () => {
     const storage = new MemoryStorage()
     storage.setItem(STORAGE_KEY, '{oops')
     render(<App storage={storage} />)
-    expect(screen.getByLabelText(/safety buffer/i)).toHaveValue(14)
     expect(screen.getByLabelText(/last spring frost/i)).toHaveValue('')
+    expect(screen.getByLabelText(/first fall frost/i)).toHaveValue('')
   })
 
   it('links to the Farmer’s Almanac lookup in a new tab', () => {
@@ -305,23 +280,6 @@ describe('pages', () => {
     expect(document.title).toBe('Setup – Garden planner')
   })
 
-  it('keeps invalid buffer text and its error across a trip to My plan and back', async () => {
-    const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
-    const buffer = screen.getByLabelText(/safety buffer/i)
-    await user.clear(buffer)
-    await user.type(buffer, '1.5')
-    expect(screen.getByText(/whole number of days/)).toBeInTheDocument()
-
-    await goToPage(user, 'My plan')
-    expect(screen.getByRole('status')).toHaveTextContent('Fix the safety buffer')
-    await goToPage(user, 'Setup')
-    const restored = screen.getByLabelText(/safety buffer/i)
-    // A number input reports "" for some partial text, so check the error state, not just the value.
-    expect(restored).toHaveAttribute('aria-invalid', 'true')
-    expect(restored).toHaveAccessibleDescription(/whole number of days/)
-  })
-
   it('ends Setup with a link to the plan', async () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} />)
@@ -336,7 +294,7 @@ describe('pages', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'My plan' })).toHaveFocus()
   })
 
-  it('links back to Setup while the plan is incomplete or the buffer is invalid', async () => {
+  it('links back to Setup while the plan is incomplete', async () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} />)
     await goToPage(user, 'My plan')
@@ -351,7 +309,7 @@ describe('pages', () => {
     expect(screen.queryByRole('link', { name: 'Go to Setup' })).not.toBeInTheDocument()
 
     await goToPage(user, 'Setup')
-    await user.clear(screen.getByLabelText(/safety buffer/i))
+    setDate(/last spring frost/i, '')
     await goToPage(user, 'My plan')
     expect(screen.getByRole('link', { name: 'Go to Setup' })).toBeInTheDocument()
   })
@@ -426,7 +384,7 @@ describe('accessibility', () => {
     expect(await axeViolations()).toEqual([])
   })
 
-  it('has no axe violations with a filled-in schedule, warnings and a buffer error', async () => {
+  it('has no axe violations with a filled-in schedule and warnings, on both pages', async () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} />)
     setDate(/last spring frost/i, '2027-05-05')
@@ -437,9 +395,11 @@ describe('accessibility', () => {
     expect(await axeViolations()).toEqual([])
 
     await goToPage(user, 'Setup')
-    await user.clear(screen.getByLabelText(/safety buffer/i))
+    // First fall frost before the last spring frost adds the frost-order warning.
+    setDate(/first fall frost/i, '2027-04-01')
     expect(await axeViolations()).toEqual([])
     await goToPage(user, 'My plan')
+    expect(screen.getByRole('status')).toHaveTextContent('on or before last spring frost')
     expect(await axeViolations()).toEqual([])
   })
 })

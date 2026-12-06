@@ -2,36 +2,14 @@ import { describe, expect, it } from 'vitest'
 import {
   buildAgenda,
   groupEventsByMonth,
-  parseBufferDays,
   plantName,
   summarizeAgenda,
 } from './agenda'
-import { MAX_SAFETY_BUFFER_DAYS, type ScheduleEvent } from './schedule'
+import type { ScheduleEvent } from './schedule'
 
 function event(start: string, end = start, plantId = 'tomato'): ScheduleEvent {
   return { plantId, kind: 'startIndoors', start, end }
 }
-
-describe('parseBufferDays', () => {
-  it.each([
-    ['14', 14],
-    ['0', 0],
-    [' 7 ', 7],
-    ['007', 7],
-    [String(MAX_SAFETY_BUFFER_DAYS), MAX_SAFETY_BUFFER_DAYS],
-  ])('accepts %j', (text, value) => {
-    expect(parseBufferDays(text)).toEqual({ ok: true, value })
-  })
-
-  it.each(['', '  ', '-1', '1.5', '1e2', 'abc', '14 days', String(MAX_SAFETY_BUFFER_DAYS + 1)])(
-    'rejects %j with a message',
-    (text) => {
-      const result = parseBufferDays(text)
-      expect(result.ok).toBe(false)
-      if (!result.ok) expect(result.error).toMatch(/whole number of days/)
-    },
-  )
-})
 
 describe('groupEventsByMonth', () => {
   it('returns no groups for no events', () => {
@@ -61,14 +39,10 @@ describe('groupEventsByMonth', () => {
 })
 
 describe('buildAgenda', () => {
-  const settings = { lastFrost: '2027-05-05', safetyBufferDays: 14 }
-
-  it('waits for a valid buffer', () => {
-    expect(buildAgenda(settings, ['tomato'], false)).toEqual({ status: 'invalidBuffer' })
-  })
+  const settings = { lastFrost: '2027-05-05' }
 
   it('reports a missing last frost', () => {
-    expect(buildAgenda({ safetyBufferDays: 14 }, ['tomato'], true)).toEqual({
+    expect(buildAgenda({}, ['tomato'])).toEqual({
       status: 'incomplete',
       missingLastFrost: true,
       missingPlants: false,
@@ -76,7 +50,7 @@ describe('buildAgenda', () => {
   })
 
   it('reports missing plants', () => {
-    expect(buildAgenda(settings, [], true)).toEqual({
+    expect(buildAgenda(settings, [])).toEqual({
       status: 'incomplete',
       missingLastFrost: false,
       missingPlants: true,
@@ -84,38 +58,38 @@ describe('buildAgenda', () => {
   })
 
   it('treats unknown plant ids as nothing selected', () => {
-    expect(buildAgenda(settings, ['kudzu'], true)).toMatchObject({ missingPlants: true })
+    expect(buildAgenda(settings, ['kudzu'])).toMatchObject({ missingPlants: true })
   })
 
   it('reports both missing', () => {
-    expect(buildAgenda({ safetyBufferDays: 14 }, [], true)).toEqual({
+    expect(buildAgenda({}, [])).toEqual({
       status: 'incomplete',
       missingLastFrost: true,
       missingPlants: true,
     })
   })
 
-  it('builds tomato events from the buffered last frost', () => {
-    const agenda = buildAgenda(settings, ['tomato'], true)
+  it('builds tomato events from the entered last frost', () => {
+    const agenda = buildAgenda(settings, ['tomato'])
     if (agenda.status !== 'ready') throw new Error(`unexpected ${agenda.status}`)
     expect(agenda.warnings).toEqual([])
     expect(agenda.groups.map((g) => g.label)).toEqual(['March 2027', 'May 2027'])
     expect(agenda.groups[0].events[0]).toEqual({
       plantId: 'tomato',
       kind: 'startIndoors',
-      start: '2027-03-24',
-      end: '2027-04-07',
+      start: '2027-03-10',
+      end: '2027-03-24',
     })
   })
 
   it('lists plants that share dates in catalog (alphabetical) order, not selection order', () => {
-    const agenda = buildAgenda(settings, ['tomato', 'basil'], true)
+    const agenda = buildAgenda(settings, ['tomato', 'basil'])
     if (agenda.status !== 'ready') throw new Error(`unexpected ${agenda.status}`)
     expect(agenda.groups[0].events.map((e) => e.plantId)).toEqual(['basil', 'tomato'])
   })
 
   it('passes schedule warnings through', () => {
-    const agenda = buildAgenda(settings, ['garlic'], true)
+    const agenda = buildAgenda(settings, ['garlic'])
     if (agenda.status !== 'ready') throw new Error(`unexpected ${agenda.status}`)
     expect(agenda.groups).toEqual([])
     expect(agenda.warnings).toEqual([
@@ -124,7 +98,7 @@ describe('buildAgenda', () => {
   })
 
   it('returns an error instead of throwing when dates fall out of range', () => {
-    const agenda = buildAgenda({ lastFrost: '0000-01-05', safetyBufferDays: 0 }, ['tomato'], true)
+    const agenda = buildAgenda({ lastFrost: '0000-01-05' }, ['tomato'])
     expect(agenda.status).toBe('error')
   })
 })
@@ -140,23 +114,17 @@ describe('plantName', () => {
 })
 
 describe('summarizeAgenda', () => {
-  const settings = { lastFrost: '2027-05-05', safetyBufferDays: 14 }
+  const settings = { lastFrost: '2027-05-05' }
 
   it('says what is missing', () => {
-    expect(summarizeAgenda(buildAgenda({ safetyBufferDays: 14 }, [], true))).toBe(
+    expect(summarizeAgenda(buildAgenda({}, []))).toBe(
       'Enter your last spring frost date and pick at least one plant to see your planting schedule.',
     )
-    expect(summarizeAgenda(buildAgenda({ safetyBufferDays: 14 }, ['tomato'], true))).toBe(
+    expect(summarizeAgenda(buildAgenda({}, ['tomato']))).toBe(
       'Enter your last spring frost date to see your planting schedule.',
     )
-    expect(summarizeAgenda(buildAgenda(settings, [], true))).toBe(
+    expect(summarizeAgenda(buildAgenda(settings, []))).toBe(
       'Pick at least one plant to see your planting schedule.',
-    )
-  })
-
-  it('asks to fix the buffer', () => {
-    expect(summarizeAgenda({ status: 'invalidBuffer' })).toBe(
-      'Fix the safety buffer to see your planting schedule.',
     )
   })
 
@@ -166,19 +134,19 @@ describe('summarizeAgenda', () => {
 
   it('counts dates and plants', () => {
     // Tomato: start indoors, harden off, transplant. Pea: direct sow.
-    expect(summarizeAgenda(buildAgenda(settings, ['tomato', 'pea'], true))).toBe(
+    expect(summarizeAgenda(buildAgenda(settings, ['tomato', 'pea']))).toBe(
       '4 planting dates for 2 plants.',
     )
   })
 
   it('uses singular forms', () => {
-    expect(summarizeAgenda(buildAgenda(settings, ['pea'], true))).toBe(
+    expect(summarizeAgenda(buildAgenda(settings, ['pea']))).toBe(
       '1 planting date for 1 plant.',
     )
   })
 
   it('handles a plant with no dates', () => {
-    expect(summarizeAgenda(buildAgenda(settings, ['garlic'], true))).toBe(
+    expect(summarizeAgenda(buildAgenda(settings, ['garlic']))).toBe(
       'No planting dates for 1 plant.',
     )
   })

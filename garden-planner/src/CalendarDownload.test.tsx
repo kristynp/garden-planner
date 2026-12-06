@@ -51,7 +51,7 @@ afterEach(() => {
 async function renderTomato() {
   const user = userEvent.setup()
   render(<App storage={new MemoryStorage()} today={TODAY} />)
-  setDate(/last spring frost/i, '2027-05-05')
+  setDate(/last spring frost/i, '2027-05-19')
   await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
   await goToPage(user, 'My plan')
   return user
@@ -65,7 +65,7 @@ describe('calendar file download', () => {
     expect(screen.queryByRole('button', { name: BUTTON })).not.toBeInTheDocument()
 
     await goToPage(user, 'Setup')
-    setDate(/last spring frost/i, '2027-05-05')
+    setDate(/last spring frost/i, '2027-05-19')
     await goToPage(user, 'My plan')
     expect(screen.queryByRole('button', { name: BUTTON })).not.toBeInTheDocument()
 
@@ -141,8 +141,8 @@ describe('calendar file download', () => {
   it('names the file after the year of the earliest event', async () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} today={TODAY} />)
-    // Buffered last frost Feb 1, 2027: tomatoes start indoors in early December 2026.
-    setDate(/last spring frost/i, '2027-01-18')
+    // Last frost Feb 1, 2027: tomatoes start indoors in early December 2026.
+    setDate(/last spring frost/i, '2027-02-01')
     await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
     await goToPage(user, 'My plan')
     await user.click(screen.getByRole('button', { name: BUTTON }))
@@ -236,7 +236,7 @@ describe('calendar file download', () => {
 // Rendered on its own, so the events can be swapped directly. Through the app they change
 // while it stays mounted when tasks are checked off as done.
 describe('calendar file download when its events change while mounted', () => {
-  const tomato = scheduleEvents(['tomato'], '2027-05-05')
+  const tomato = scheduleEvents(['tomato'], '2027-05-19')
 
   it('clears the message when the schedule changes', async () => {
     const user = userEvent.setup()
@@ -245,7 +245,7 @@ describe('calendar file download when its events change while mounted', () => {
     await user.click(screen.getByRole('button', { name: BUTTON }))
     await waitFor(() => expect(region).toHaveTextContent('Calendar file downloaded'))
 
-    rerender(<CalendarDownload events={scheduleEvents(['tomato', 'pepper'], '2027-05-05')} />)
+    rerender(<CalendarDownload events={scheduleEvents(['tomato', 'pepper'], '2027-05-19')} />)
     expect(region).toBeEmptyDOMElement()
   })
 
@@ -259,7 +259,7 @@ describe('calendar file download when its events change while mounted', () => {
       expect(region).toBeEmptyDOMElement()
 
       // A frost date a year later: the pending message would describe the old file.
-      rerender(<CalendarDownload events={scheduleEvents(['tomato'], '2028-05-05')} />)
+      rerender(<CalendarDownload events={scheduleEvents(['tomato'], '2028-05-19')} />)
       act(() => vi.advanceTimersByTime(500))
       expect(region).toBeEmptyDOMElement()
 

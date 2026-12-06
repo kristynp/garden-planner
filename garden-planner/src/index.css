@@ -15,7 +15,6 @@
   /* One focus color everywhere: 8.0:1 on surface, 7.2:1 on bg, 5.8:1 on header-bg, 6.8:1 on
      the selected-day tint; offset 2px so it sits on the background, not the button. */
   --focus: #0b4f9c;
-  --error: #a4201a; /* 7.5:1 on surface, 6.7:1 on bg */
   --warning-bg: #fff4d6;
   --warning-text: #4d3800; /* 10.2:1 on warning-bg */
   --button-bg: #3d5a24; /* primary fill; also secondary text and border: 7.8:1 on surface */
@@ -246,16 +245,15 @@ a {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: 0.75rem 1rem;
-  margin-bottom: 0.75rem;
 }
 
-/* Each field spans three shared rows (label, input, error) of the .fields
-   grid via subgrid, so inputs line up across fields even when one label
-   wraps to two lines. Short labels sit at the bottom of the label row,
-   right above their input. */
+/* Each field spans two shared rows (label, input) of the .fields grid via
+   subgrid, so inputs line up across fields even when one label wraps to two
+   lines. Short labels sit at the bottom of the label row, right above their
+   input. */
 .field {
   display: grid;
-  grid-row: span 3;
+  grid-row: span 2;
   grid-template-rows: subgrid;
   row-gap: 0.25rem;
   min-width: 0;
@@ -266,8 +264,7 @@ a {
   align-self: end;
 }
 
-input[type='date'],
-input[type='number'] {
+input[type='date'] {
   font: inherit;
   color: var(--text);
   background: var(--surface);
@@ -277,22 +274,6 @@ input[type='number'] {
   min-height: 2.75rem;
   width: 100%;
   max-width: 100%;
-}
-
-input[aria-invalid='true'] {
-  border: 2px solid var(--error);
-}
-
-.field-error {
-  color: var(--error);
-  font-weight: 600;
-  margin: 0;
-}
-
-.buffered-dates {
-  margin: 0;
-  padding-left: 1.25rem;
-  font-weight: 600;
 }
 
 /* Plant picker */

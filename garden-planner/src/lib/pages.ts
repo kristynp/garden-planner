@@ -21,8 +21,7 @@ export function pageHash(page: Page): string {
 
 /**
  * True once the user has made the choices a plan needs: a last spring frost date and at
- * least one plant from the catalog. The safety buffer doesn't count; an invalid buffer is
- * shown as an error on the plan page instead.
+ * least one plant from the catalog.
  */
 export function hasPlanInputs(
   settings: Pick<StoredSettings, 'lastFrost'>,

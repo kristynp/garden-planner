@@ -4,13 +4,7 @@ import { DEFAULT_HARDEN_OFF_DAYS, type Plant, type WeekRange } from './plants'
 export type Settings = {
   lastFrost: IsoDate
   firstFrost?: IsoDate
-  safetyBufferDays: number
 }
-
-export const DEFAULT_SAFETY_BUFFER_DAYS = 14
-
-/** Upper bound the UI and storage accept for the buffer: anything past a year is a typo, not a margin. */
-export const MAX_SAFETY_BUFFER_DAYS = 365
 
 export type EventKind = 'startIndoors' | 'hardenOff' | 'transplant' | 'directSow' | 'fallPlant'
 
@@ -34,10 +28,6 @@ const KIND_ORDER: Record<EventKind, number> = {
 }
 
 function validateSettings(settings: Settings): void {
-  const buffer = settings.safetyBufferDays
-  if (!Number.isInteger(buffer) || buffer < 0) {
-    throw new Error(`safetyBufferDays must be a non-negative integer, got ${buffer}`)
-  }
   assertIsoDate(settings.lastFrost)
   if (settings.firstFrost !== undefined) assertIsoDate(settings.firstFrost)
 }
@@ -55,14 +45,14 @@ function rangeEvent(
   plant: Plant,
   kind: EventKind,
   range: WeekRange,
-  effectiveFrost: IsoDate,
+  frost: IsoDate,
 ): ScheduleEvent {
   validateRange(plant, kind, range)
   return {
     plantId: plant.id,
     kind,
-    start: addWeeks(effectiveFrost, range.from),
-    end: addWeeks(effectiveFrost, range.to),
+    start: addWeeks(frost, range.from),
+    end: addWeeks(frost, range.to),
   }
 }
 
@@ -70,26 +60,13 @@ function compareEvents(a: ScheduleEvent, b: ScheduleEvent): number {
   return compareDates(a.start, b.start) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind]
 }
 
-/** Last spring frost pushed later by the safety buffer. */
-export function effectiveLastFrost(settings: Settings): IsoDate {
-  validateSettings(settings)
-  return addDays(settings.lastFrost, settings.safetyBufferDays)
-}
-
-/** First fall frost pulled earlier by the safety buffer, or undefined if not set. */
-export function effectiveFirstFrost(settings: Settings): IsoDate | undefined {
-  validateSettings(settings)
-  if (settings.firstFrost === undefined) return undefined
-  return addDays(settings.firstFrost, -settings.safetyBufferDays)
-}
-
 type Frosts = { spring: IsoDate; fall: IsoDate | undefined }
 
-/** Validates settings once and returns the buffered frost dates plus settings warnings. */
+/** Validates settings once and returns the frost dates, used exactly as entered, plus settings warnings. */
 function prepare(settings: Settings): { frosts: Frosts; warnings: string[] } {
-  const frosts = { spring: effectiveLastFrost(settings), fall: effectiveFirstFrost(settings) }
+  validateSettings(settings)
+  const frosts = { spring: settings.lastFrost, fall: settings.firstFrost }
   const warnings: string[] = []
-  // Compare the dates as entered, before the buffer.
   if (settings.firstFrost !== undefined && compareDates(settings.firstFrost, settings.lastFrost) <= 0) {
     warnings.push(
       `First fall frost (${settings.firstFrost}) is on or before last spring frost (${settings.lastFrost}); check the frost dates.`,

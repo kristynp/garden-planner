@@ -19,7 +19,7 @@ import {
 // Before the schedule, so the week view opens on the week of the earliest to-do start.
 const TODAY = '2026-12-04'
 
-// From a 2027-05-05 last frost (14-day buffer, so planning as if May 19):
+// From a 2027-05-19 last frost:
 // tomato starts indoors Mar 24 – Apr 7, hardens off May 16 – 25, transplants May 26 – Jun 2;
 // pepper starts indoors Mar 10 – 24.
 const TOMATO = 'Done Tomato: Start seeds indoors'
@@ -42,7 +42,7 @@ function planStorage(plantIds: string[] = ['tomato'], extra: Partial<AppState> =
   saveState(
     {
       ...state,
-      settings: { ...state.settings, lastFrost: '2027-05-05' },
+      settings: { ...state.settings, lastFrost: '2027-05-19' },
       selectedPlantIds: plantIds,
       view: 'week',
       ...extra,
@@ -98,7 +98,7 @@ describe('view switch', () => {
     const user = userEvent.setup()
     const storage = new MemoryStorage()
     const first = render(<App storage={storage} today={TODAY} />)
-    setDate(/last spring frost/i, '2027-05-05')
+    setDate(/last spring frost/i, '2027-05-19')
     await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
     await goToPage(user, 'My plan')
 
@@ -125,7 +125,7 @@ describe('view switch', () => {
       STORAGE_KEY,
       JSON.stringify({
         ...state,
-        settings: { ...state.settings, lastFrost: '2027-05-05' },
+        settings: { ...state.settings, lastFrost: '2027-05-19' },
         selectedPlantIds: ['tomato'],
         view: 'calendar',
       }),
@@ -435,19 +435,19 @@ describe('week view when its events change while mounted', () => {
 
   it('resets the week when the shown week leaves the range', async () => {
     const user = userEvent.setup()
-    const { rerender } = render(<WeekView events={scheduleEvents(['tomato'], '2027-05-05')} {...props} />)
+    const { rerender } = render(<WeekView events={scheduleEvents(['tomato'], '2027-05-19')} {...props} />)
     await user.click(nextButton())
     expect(weekHeading()).toHaveTextContent('Week of Mar 28 – Apr 3, 2027')
 
-    rerender(<WeekView events={scheduleEvents(['tomato'], '2028-05-05')} {...props} />)
+    rerender(<WeekView events={scheduleEvents(['tomato'], '2028-05-19')} {...props} />)
     expect(weekHeading()).toHaveTextContent('Week of Mar 19 – 25, 2028')
   })
 
   it('keeps the shown week when it is still inside the new range', async () => {
     const user = userEvent.setup()
-    const { rerender } = render(<WeekView events={scheduleEvents(['tomato'], '2027-05-05')} {...props} />)
+    const { rerender } = render(<WeekView events={scheduleEvents(['tomato'], '2027-05-19')} {...props} />)
     await user.click(nextButton())
-    rerender(<WeekView events={scheduleEvents(['tomato', 'pepper'], '2027-05-05')} {...props} />)
+    rerender(<WeekView events={scheduleEvents(['tomato', 'pepper'], '2027-05-19')} {...props} />)
     expect(weekHeading()).toHaveTextContent('Week of Mar 28 – Apr 3, 2027')
   })
 })

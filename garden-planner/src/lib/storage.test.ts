@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_SAFETY_BUFFER_DAYS } from './schedule'
 import {
   defaultState,
   loadState,
@@ -26,7 +25,7 @@ function storageWith(value: unknown): MemoryStorage {
 }
 
 const DEFAULTS: AppState = {
-  settings: { safetyBufferDays: 14 },
+  settings: {},
   selectedPlantIds: [],
   view: 'list',
   done: [],
@@ -34,7 +33,7 @@ const DEFAULTS: AppState = {
 }
 
 describe('defaultState', () => {
-  it('has a 14-day buffer, nothing selected or done, and the list view', () => {
+  it('has no frost dates, nothing selected or done, and the list view', () => {
     expect(defaultState()).toEqual(DEFAULTS)
   })
 
@@ -49,7 +48,7 @@ describe('saveState / loadState', () => {
   it('round trips a full state', () => {
     const storage = new MemoryStorage()
     const state: AppState = {
-      settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07', safetyBufferDays: 7 },
+      settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07' },
       selectedPlantIds: ['tomato', 'garlic'],
       view: 'month',
       done: ['tomato-startIndoors-2027', 'garlic-fallPlant-2027'],
@@ -59,10 +58,10 @@ describe('saveState / loadState', () => {
     expect(loadState(storage)).toEqual(state)
   })
 
-  it('round trips a state with no frost dates and a zero buffer', () => {
+  it('round trips a state with no frost dates', () => {
     const storage = new MemoryStorage()
     const state: AppState = {
-      settings: { safetyBufferDays: 0 },
+      settings: {},
       selectedPlantIds: [],
       view: 'list',
       done: [],
@@ -75,7 +74,7 @@ describe('saveState / loadState', () => {
   it('round trips a leap day', () => {
     const storage = new MemoryStorage()
     const state: AppState = {
-      settings: { lastFrost: '2028-02-29', safetyBufferDays: 14 },
+      settings: { lastFrost: '2028-02-29' },
       selectedPlantIds: [],
       view: 'list',
       done: [],
@@ -150,30 +149,15 @@ describe('loadState fallbacks', () => {
     ['non-leap Feb 29', '2027-02-29'],
     ['number', 20270505],
   ])('drops an invalid last frost (%s)', (_label, lastFrost) => {
-    const state = loadState(storageWith({ settings: { lastFrost, safetyBufferDays: 7 } }))
-    expect(state.settings).toEqual({ safetyBufferDays: 7 })
+    const state = loadState(storageWith({ settings: { lastFrost, firstFrost: '2027-10-07' } }))
+    expect(state.settings).toEqual({ firstFrost: '2027-10-07' })
   })
 
   it('drops an invalid first frost but keeps a valid last frost', () => {
     const state = loadState(
       storageWith({ settings: { lastFrost: '2027-05-05', firstFrost: '2027-13-01' } }),
     )
-    expect(state.settings).toEqual({ lastFrost: '2027-05-05', safetyBufferDays: 14 })
-  })
-
-  it.each([-1, 1.5, '14', null, Number.NaN, MAX_SAFETY_BUFFER_DAYS + 1, 1000])(
-    'uses the default buffer for an invalid value %j',
-    (safetyBufferDays) => {
-      const state = loadState(
-        storageWith({ settings: { lastFrost: '2027-05-05', safetyBufferDays } }),
-      )
-      expect(state.settings).toEqual({ lastFrost: '2027-05-05', safetyBufferDays: 14 })
-    },
-  )
-
-  it('keeps a buffer at the maximum', () => {
-    const state = loadState(storageWith({ settings: { safetyBufferDays: MAX_SAFETY_BUFFER_DAYS } }))
-    expect(state.settings.safetyBufferDays).toBe(MAX_SAFETY_BUFFER_DAYS)
+    expect(state.settings).toEqual({ lastFrost: '2027-05-05' })
   })
 
   it('drops unknown, non-string and duplicate plant ids, keeping known ones in order', () => {
@@ -185,9 +169,38 @@ describe('loadState fallbacks', () => {
 
   it('uses an empty selection when selectedPlantIds is not an array', () => {
     const state = loadState(
-      storageWith({ settings: { safetyBufferDays: 3 }, selectedPlantIds: { tomato: true } }),
+      storageWith({ settings: { lastFrost: '2027-05-05' }, selectedPlantIds: { tomato: true } }),
     )
-    expect(state).toEqual({ ...DEFAULTS, settings: { safetyBufferDays: 3 } })
+    expect(state).toEqual({ ...DEFAULTS, settings: { lastFrost: '2027-05-05' } })
+  })
+})
+
+describe('old saves with a safety buffer', () => {
+  // A real save from before the buffer was removed: every field set, buffer included.
+  const OLD_SAVE = {
+    settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07', safetyBufferDays: 14 },
+    selectedPlantIds: ['tomato', 'garlic', 'pea'],
+    view: 'week',
+    done: ['tomato-startIndoors-2027', 'garlic-fallPlant-2027'],
+    showCompleted: true,
+  }
+
+  it('loads, ignoring the buffer and keeping everything else', () => {
+    expect(loadState(storageWith(OLD_SAVE))).toEqual({
+      settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07' },
+      selectedPlantIds: ['tomato', 'garlic', 'pea'],
+      view: 'week',
+      done: ['tomato-startIndoors-2027', 'garlic-fallPlant-2027'],
+      showCompleted: true,
+    })
+  })
+
+  it('drops the buffer the next time state is saved', () => {
+    const storage = storageWith(OLD_SAVE)
+    saveState(loadState(storage), storage)
+    const saved: unknown = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')
+    expect(saved).toMatchObject({ settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07' } })
+    expect(JSON.stringify(saved)).not.toContain('safetyBufferDays')
   })
 })
 
@@ -195,12 +208,12 @@ describe('view', () => {
   it('loads data saved before the view field existed, defaulting to list', () => {
     const state = loadState(
       storageWith({
-        settings: { lastFrost: '2027-05-05', safetyBufferDays: 7 },
+        settings: { lastFrost: '2027-05-05' },
         selectedPlantIds: ['tomato'],
       }),
     )
     expect(state).toEqual({
-      settings: { lastFrost: '2027-05-05', safetyBufferDays: 7 },
+      settings: { lastFrost: '2027-05-05' },
       selectedPlantIds: ['tomato'],
       view: 'list',
       done: [],
@@ -244,13 +257,13 @@ describe('done and showCompleted', () => {
   it('loads data saved before these fields existed with nothing done and completed hidden', () => {
     const state = loadState(
       storageWith({
-        settings: { lastFrost: '2027-05-05', safetyBufferDays: 7 },
+        settings: { lastFrost: '2027-05-05' },
         selectedPlantIds: ['tomato'],
         view: 'month',
       }),
     )
     expect(state).toEqual({
-      settings: { lastFrost: '2027-05-05', safetyBufferDays: 7 },
+      settings: { lastFrost: '2027-05-05' },
       selectedPlantIds: ['tomato'],
       view: 'month',
       done: [],

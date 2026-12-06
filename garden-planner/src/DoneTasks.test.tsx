@@ -18,7 +18,7 @@ import {
 // Outside the schedule, so the calendar opens on the first event month (March 2027).
 const TODAY = '2026-12-04'
 
-// Tomato from a 2027-05-05 last frost (14-day buffer): start indoors Mar 24 – Apr 7,
+// Tomato from a 2027-05-19 last frost: start indoors Mar 24 – Apr 7,
 // harden off in May, transplant in May.
 // Each checkbox is named by the Done column header plus its row's task.
 const START = 'Done Tomato: Start seeds indoors'
@@ -42,7 +42,7 @@ function planStorage(plantIds: string[] = ['tomato'], extra: Partial<AppState> =
   saveState(
     {
       ...state,
-      settings: { ...state.settings, lastFrost: '2027-05-05' },
+      settings: { ...state.settings, lastFrost: '2027-05-19' },
       selectedPlantIds: plantIds,
       ...extra,
     },
@@ -343,7 +343,7 @@ describe('done state persistence', () => {
     const { user } = renderPlan()
     await user.click(doneBox(START))
     await goToPage(user, 'Setup')
-    setDate(/last spring frost/i, '2027-05-09')
+    setDate(/last spring frost/i, '2027-05-23')
     await goToPage(user, 'My plan')
     expect(screen.queryByRole('checkbox', { name: START })).not.toBeInTheDocument()
     expect(progress()).toHaveTextContent('1 planting date done, 2 to do.')
@@ -353,8 +353,8 @@ describe('done state persistence', () => {
     const { user } = renderPlan()
     await user.click(doneBox(START))
     await goToPage(user, 'Setup')
-    // Buffered last frost Feb 1, 2027: starting indoors moves to December 2026.
-    setDate(/last spring frost/i, '2027-01-18')
+    // Last frost Feb 1, 2027: starting indoors moves to December 2026.
+    setDate(/last spring frost/i, '2027-02-01')
     await goToPage(user, 'My plan')
     expect(doneBox(START)).not.toBeChecked()
     expect(progress()).toBeNull()

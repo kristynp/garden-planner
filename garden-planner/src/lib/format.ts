@@ -2,7 +2,7 @@
 // Works from the IsoDate parts only (never `new Date(string)` or local time),
 // so no date can shift by a day in any time zone.
 
-import { addDays, parseIsoDate, type IsoDate } from './dates'
+import { parseIsoDate, type IsoDate } from './dates'
 import type { EventKind } from './schedule'
 
 const MONTHS = [
@@ -72,35 +72,4 @@ export const SHORT_EVENT_LABELS: Record<EventKind, string> = {
   transplant: 'Plant out',
   directSow: 'Sow',
   fallPlant: 'Fall plant',
-}
-
-function bufferPhrase(enteredText: string, sign: '+' | '−', bufferDays: number): string {
-  if (bufferDays === 0) return `${enteredText}, no safety buffer`
-  return `${enteredText} ${sign} ${bufferDays}-day safety buffer`
-}
-
-/** Formats the buffered date, adding the year if the buffer moved it into another year. */
-function formatBuffered(entered: IsoDate, buffered: IsoDate): { entered: string; buffered: string } {
-  if (parseIsoDate(entered).year !== parseIsoDate(buffered).year) {
-    return { entered: formatMonthDayYear(entered), buffered: formatMonthDayYear(buffered) }
-  }
-  return { entered: formatMonthDay(entered), buffered: formatMonthDay(buffered) }
-}
-
-/**
- * "Planning as if last frost is May 19 (May 5 + 14-day safety buffer)".
- * The buffer moves the last spring frost later, matching effectiveLastFrost.
- */
-export function describeBufferedLastFrost(lastFrost: IsoDate, bufferDays: number): string {
-  const text = formatBuffered(lastFrost, addDays(lastFrost, bufferDays))
-  return `Planning as if last frost is ${text.buffered} (${bufferPhrase(text.entered, '+', bufferDays)})`
-}
-
-/**
- * "Planning as if first fall frost is Sep 23 (Oct 7 − 14-day safety buffer)".
- * The buffer moves the first fall frost earlier, matching effectiveFirstFrost.
- */
-export function describeBufferedFirstFrost(firstFrost: IsoDate, bufferDays: number): string {
-  const text = formatBuffered(firstFrost, addDays(firstFrost, -bufferDays))
-  return `Planning as if first fall frost is ${text.buffered} (${bufferPhrase(text.entered, '−', bufferDays)})`
 }
