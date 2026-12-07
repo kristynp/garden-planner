@@ -9,7 +9,9 @@ import {
   type NotesPlant,
   type PlantNote,
 } from '../lib/notes'
+import type { IsoDate } from '../lib/dates'
 import { pageHash } from '../lib/pages'
+import { NotesBackup } from './NotesBackup'
 
 type Props = {
   notes: Notes
@@ -20,6 +22,10 @@ type Props = {
   onPlantChange: (year: string, plantId: string, field: keyof PlantNote, text: string) => void
   /** True when the last save to browser storage failed. */
   saveFailed: boolean
+  /** Today's local date, for naming backup files. */
+  today: IsoDate
+  /** Swaps each of `years`, whole, for the backup's notes. */
+  onRestore: (backup: Notes, years: string[]) => void
 }
 
 export function NotesPage({
@@ -29,6 +35,8 @@ export function NotesPage({
   onGeneralChange,
   onPlantChange,
   saveFailed,
+  today,
+  onRestore,
 }: Props) {
   const [year, setYear] = useState(currentYear)
   const years = yearOptions(notes, currentYear)
@@ -116,6 +124,8 @@ export function NotesPage({
           </ul>
         )}
       </section>
+
+      <NotesBackup notes={notes} today={today} onRestore={onRestore} />
     </>
   )
 }

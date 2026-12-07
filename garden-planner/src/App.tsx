@@ -7,6 +7,7 @@ import { buildAgenda } from './lib/agenda'
 import { localIsoDate } from './lib/calendar'
 import { isValidIsoDate, type IsoDate } from './lib/dates'
 import { currentSeasonYear, setGeneralNote, setPlantNote } from './lib/notes'
+import { restoreYears } from './lib/notesBackup'
 import { hasPlanInputs, PAGE_NAMES, pageFromHash, pageHash, PAGES, pageTitle, type Page } from './lib/pages'
 import { PLANTS } from './lib/plants'
 import { loadState, saveState, type AppState, type StorageLike } from './lib/storage'
@@ -141,6 +142,10 @@ function App({ storage, today: injectedToday }: Props) {
               setState((s) => ({ ...s, notes: setPlantNote(s.notes, year, plantId, field, text) }))
             }
             saveFailed={saveFailed}
+            today={today}
+            onRestore={(backup, years) =>
+              setState((s) => ({ ...s, notes: restoreYears(s.notes, backup, years) }))
+            }
           />
         ) : (
           <Agenda

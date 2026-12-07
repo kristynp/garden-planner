@@ -1073,3 +1073,108 @@ body {
 .note-text {
   white-space: pre-wrap;
 }
+
+/* Backup card. The download is this card's one primary action, filled like the calendar
+   download. The file input stays native (its own label, keyboard and screen reader
+   behavior); only its built-in button is styled like a secondary button (--button-bg text
+   and border, 7.8:1 on surface), and the whole input gets the global focus ring. The file
+   name text next to it is --text (15.1:1). */
+.notes-backup > .hint {
+  margin-top: 0;
+}
+
+.backup-download {
+  color: var(--button-text);
+  background: var(--button-bg);
+  margin-bottom: 1rem;
+}
+
+.backup-download:hover {
+  background: var(--button-bg-hover);
+  box-shadow: inset 0 0 0 2px var(--button-text);
+}
+
+.restore-field {
+  margin-bottom: 0;
+}
+
+.restore-field .hint {
+  margin: 0;
+}
+
+.restore-field input[type='file'] {
+  font: inherit;
+  color: var(--text);
+  max-width: 100%;
+  min-height: 2.75rem;
+  border-radius: var(--radius-control);
+}
+
+.restore-field input[type='file']::file-selector-button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--button-bg);
+  background: var(--surface);
+  border: 1px solid var(--button-bg);
+  border-radius: var(--radius-control);
+  padding: 0.5rem 1rem;
+  min-height: 2.75rem;
+  margin-right: 0.75rem;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.restore-field input[type='file']:hover::file-selector-button {
+  background: var(--button-tint);
+  box-shadow: inset 0 0 0 1px var(--button-bg);
+}
+
+/* Confirmation before replacing notes: the warning tint with dark text (10.2:1) and a
+   border; its words say what will happen, so color is not the only cue. The message is
+   focused by script (tabIndex -1) and gets the global focus ring (7.3:1 on the tint). The
+   buttons keep their white fill; their --button-bg border is 7.1:1 against the tint. */
+.restore-confirm {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border: 1px solid var(--warning-text);
+  border-radius: var(--radius-control);
+}
+
+.restore-confirm-message {
+  margin: 0 0 0.75rem;
+  font-weight: 600;
+}
+
+.restore-confirm .button-row {
+  margin: 0;
+}
+
+/* On narrow screens the long Replace label would crowd Cancel: stack the buttons. */
+@media (max-width: 30rem) {
+  .restore-confirm .button-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.backup-message {
+  margin: 0.75rem 0 0;
+  font-weight: 600;
+}
+
+.backup-message:empty {
+  margin: 0;
+}
+
+/* Restore errors use the save error's look: warning tint, dark text, a border. */
+.backup-error {
+  padding: 0.75rem;
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border: 1px solid var(--warning-text);
+  border-radius: var(--radius-control);
+}
