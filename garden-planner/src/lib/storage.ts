@@ -2,6 +2,7 @@
 // through loadState/saveState, so the backing store can be swapped out later.
 
 import { isValidIsoDate, type IsoDate } from './dates'
+import { pruneNotes, sanitizeNotes, type Notes } from './notes'
 import { PLANTS } from './plants'
 import { isTaskKey } from './tasks'
 
@@ -25,6 +26,8 @@ export type AppState = {
   done: string[]
   /** Whether done tasks are shown (marked) instead of hidden. Optional in older saves. */
   showCompleted: boolean
+  /** Year-to-year notes (see lib/notes). Optional in older saves. */
+  notes: Notes
 }
 
 /** The subset of the Web Storage API this module needs. */
@@ -37,6 +40,7 @@ export function defaultState(): AppState {
     view: 'list',
     done: [],
     showCompleted: false,
+    notes: {},
   }
 }
 
@@ -90,6 +94,7 @@ function sanitize(raw: unknown): AppState {
 
   if (Array.isArray(raw.done)) state.done = [...new Set(raw.done.filter(isTaskKey))]
   if (typeof raw.showCompleted === 'boolean') state.showCompleted = raw.showCompleted
+  state.notes = sanitizeNotes(raw.notes)
   return state
 }
 
@@ -118,6 +123,8 @@ export function saveState(
     view: state.view,
     done: state.done,
     showCompleted: state.showCompleted,
+    // Empty notes (e.g. a field typed into and cleared) aren't stored.
+    notes: pruneNotes(state.notes),
   }
   try {
     storage.setItem(STORAGE_KEY, JSON.stringify(data))

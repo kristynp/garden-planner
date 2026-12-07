@@ -7,6 +7,7 @@ import {
   type AppState,
   type StorageLike,
 } from './storage'
+import { MAX_NOTE_LENGTH } from './notes'
 
 class MemoryStorage implements StorageLike {
   private data = new Map<string, string>()
@@ -30,6 +31,7 @@ const DEFAULTS: AppState = {
   view: 'list',
   done: [],
   showCompleted: false,
+  notes: {},
 }
 
 describe('defaultState', () => {
@@ -53,6 +55,10 @@ describe('saveState / loadState', () => {
       view: 'month',
       done: ['tomato-startIndoors-2027', 'garlic-fallPlant-2027'],
       showCompleted: true,
+      notes: {
+        '2026': { general: 'Wet spring.', plants: { tomato: { worked: 'Cages', change: '' } } },
+        '2027': { general: '', plants: { garlic: { worked: '', change: 'Plant\ndeeper' } } },
+      },
     }
     expect(saveState(state, storage)).toBe(true)
     expect(loadState(storage)).toEqual(state)
@@ -66,6 +72,7 @@ describe('saveState / loadState', () => {
       view: 'list',
       done: [],
       showCompleted: false,
+      notes: {},
     }
     saveState(state, storage)
     expect(loadState(storage)).toEqual(state)
@@ -79,6 +86,7 @@ describe('saveState / loadState', () => {
       view: 'list',
       done: [],
       showCompleted: false,
+      notes: {},
     }
     saveState(state, storage)
     expect(loadState(storage)).toEqual(state)
@@ -192,6 +200,7 @@ describe('old saves with a safety buffer', () => {
       view: 'week',
       done: ['tomato-startIndoors-2027', 'garlic-fallPlant-2027'],
       showCompleted: true,
+      notes: {},
     })
   })
 
@@ -218,6 +227,7 @@ describe('view', () => {
       view: 'list',
       done: [],
       showCompleted: false,
+      notes: {},
     })
   })
 
@@ -268,6 +278,7 @@ describe('done and showCompleted', () => {
       view: 'month',
       done: [],
       showCompleted: false,
+      notes: {},
     })
   })
 
@@ -327,4 +338,105 @@ describe('done and showCompleted', () => {
       expect(state.view).toBe('week')
     },
   )
+})
+
+describe('notes', () => {
+  const NOTE = { worked: 'Cages held up', change: 'Start a week later\nand thin more' }
+
+  it('loads saves from before notes existed with no notes, keeping the other fields', () => {
+    const state = loadState(
+      storageWith({ settings: { lastFrost: '2027-05-05' }, selectedPlantIds: ['tomato'] }),
+    )
+    expect(state.notes).toEqual({})
+    expect(state.selectedPlantIds).toEqual(['tomato'])
+  })
+
+  it('round trips notes, line breaks included', () => {
+    const storage = new MemoryStorage()
+    const notes = {
+      '2026': { general: 'Late frost.\nWet June.', plants: { tomato: NOTE } },
+      '2027': { general: '', plants: { garlic: { worked: '', change: 'Mulch more' } } },
+    }
+    saveState({ ...defaultState(), notes }, storage)
+    expect(loadState(storage).notes).toEqual(notes)
+  })
+
+  it('prunes empty plants and years when saving', () => {
+    const storage = new MemoryStorage()
+    saveState(
+      {
+        ...defaultState(),
+        notes: {
+          '2025': { general: '  ', plants: { pea: { worked: '', change: '' } } },
+          '2026': { general: '', plants: { tomato: NOTE, pea: { worked: '', change: ' ' } } },
+        },
+      },
+      storage,
+    )
+    const saved = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}') as { notes: unknown }
+    expect(saved.notes).toEqual({ '2026': { general: '', plants: { tomato: NOTE } } })
+  })
+
+  it('keeps notes for plant ids that are not in the catalog', () => {
+    const notes = { '2026': { general: '', plants: { kudzu: NOTE, tomato: NOTE } } }
+    expect(loadState(storageWith({ notes })).notes).toEqual(notes)
+  })
+
+  it.each(['26', '02026', 'abcd', '2026 ', '', 'year'])('drops the invalid year %j', (year) => {
+    const state = loadState(
+      storageWith({ notes: { [year]: { general: 'x', plants: {} }, '2027': { general: 'ok', plants: {} } } }),
+    )
+    expect(state.notes).toEqual({ '2027': { general: 'ok', plants: {} } })
+  })
+
+  it.each([null, 'notes', 42, ['2026'], true])('uses no notes when notes is %j', (notes) => {
+    const state = loadState(storageWith({ selectedPlantIds: ['tomato'], notes }))
+    expect(state.notes).toEqual({})
+    expect(state.selectedPlantIds).toEqual(['tomato'])
+  })
+
+  it('drops fields and entries of the wrong type, keeping the rest', () => {
+    const state = loadState(
+      storageWith({
+        notes: {
+          '2024': 'not an object',
+          '2025': ['general'],
+          '2026': {
+            general: 42,
+            plants: {
+              tomato: { worked: 'Kept', change: ['no'] },
+              pepper: 'a string',
+              pea: null,
+              bean: { worked: 7, change: false },
+            },
+          },
+          '2027': { general: 'Kept too', plants: 'not an object' },
+        },
+      }),
+    )
+    expect(state.notes).toEqual({
+      '2026': { general: '', plants: { tomato: { worked: 'Kept', change: '' } } },
+      '2027': { general: 'Kept too', plants: {} },
+    })
+  })
+
+  it('caps each text field at MAX_NOTE_LENGTH characters', () => {
+    const long = 'a'.repeat(MAX_NOTE_LENGTH + 50)
+    const state = loadState(
+      storageWith({ notes: { '2026': { general: long, plants: { tomato: { worked: long, change: 'ok' } } } } }),
+    )
+    const year = state.notes['2026']
+    expect(year.general).toHaveLength(MAX_NOTE_LENGTH)
+    expect(year.plants.tomato.worked).toHaveLength(MAX_NOTE_LENGTH)
+    expect(year.plants.tomato.change).toBe('ok')
+  })
+
+  it('keeps a "__proto__" plant id as plain data', () => {
+    const state = loadState(
+      storageWith('{"notes":{"2026":{"general":"","plants":{"__proto__":{"worked":"x","change":""}}}}}'),
+    )
+    const plants = state.notes['2026'].plants
+    expect(Object.getPrototypeOf(plants)).toBe(Object.prototype)
+    expect(Object.keys(plants)).toEqual(['__proto__'])
+  })
 })

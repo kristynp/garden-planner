@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hasPlanInputs, pageFromHash, pageHash, pageTitle } from './pages'
+import { hasPlanInputs, PAGE_NAMES, pageFromHash, pageHash, PAGES, pageTitle } from './pages'
 
 describe('pageFromHash', () => {
   it.each([
@@ -7,11 +7,13 @@ describe('pageFromHash', () => {
     ['#setup', true, 'setup'],
     ['#plan', false, 'plan'],
     ['#plan', true, 'plan'],
+    ['#notes', false, 'notes'],
+    ['#notes', true, 'notes'],
   ] as const)('%s (ready: %s) picks %s', (hash, ready, expected) => {
     expect(pageFromHash(hash, ready)).toBe(expected)
   })
 
-  it.each(['', '#', '#unknown', '#Plan', '#plan/', 'plan', '#setup#plan'])(
+  it.each(['', '#', '#unknown', '#Plan', '#plan/', 'plan', '#setup#plan', '#Notes', 'notes', '#note'])(
     'falls back to the default for %j',
     (hash) => {
       expect(pageFromHash(hash, false)).toBe('setup')
@@ -38,10 +40,20 @@ describe('pageHash and pageTitle', () => {
   it('round-trips through pageFromHash', () => {
     expect(pageFromHash(pageHash('setup'), true)).toBe('setup')
     expect(pageFromHash(pageHash('plan'), false)).toBe('plan')
+    expect(pageFromHash(pageHash('notes'), false)).toBe('notes')
+    expect(pageHash('notes')).toBe('#notes')
   })
 
   it('names the page first, then the app', () => {
     expect(pageTitle('setup')).toBe('Setup – Garden planner')
     expect(pageTitle('plan')).toBe('My plan – Garden planner')
+    expect(pageTitle('notes')).toBe('Notes – Garden planner')
+  })
+})
+
+describe('PAGES', () => {
+  it('lists Notes after My plan, each with a name', () => {
+    expect(PAGES).toEqual(['setup', 'plan', 'notes'])
+    expect(PAGES.map((p) => PAGE_NAMES[p])).toEqual(['Setup', 'My plan', 'Notes'])
   })
 })

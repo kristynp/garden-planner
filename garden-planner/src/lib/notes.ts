@@ -1,0 +1,179 @@
+// Year-to-year garden notes: what worked and what to change, per season year and plant.
+// Pure functions only; the Notes page and the storage module call these.
+
+import { isValidIsoDate, type IsoDate } from './dates'
+import { PLANTS } from './plants'
+
+/** Notes for one plant in one season. */
+export type PlantNote = { worked: string; change: string }
+
+/** Notes for one season year: general notes plus notes per plant id. */
+export type YearNotes = { general: string; plants: Record<string, PlantNote> }
+
+/** All notes, keyed by a 4-digit season year such as "2027". */
+export type Notes = Record<string, YearNotes>
+
+/** The most characters kept in one note field. Generous; it only guards against junk. */
+export const MAX_NOTE_LENGTH = 20_000
+
+const YEAR_PATTERN = /^\d{4}$/
+
+export function isSeasonYear(value: unknown): value is string {
+  return typeof value === 'string' && YEAR_PATTERN.test(value)
+}
+
+/**
+ * The season the user is planning: the year of the last spring frost if one is entered,
+ * otherwise the year of today's date.
+ */
+export function currentSeasonYear(lastFrost: IsoDate | undefined, today: IsoDate): string {
+  const date = lastFrost !== undefined && isValidIsoDate(lastFrost) ? lastFrost : today
+  return date.slice(0, 4)
+}
+
+/** Every year that has notes, plus the current season year, newest first, no duplicates. */
+export function yearOptions(notes: Notes, currentYear: string): string[] {
+  const years = new Set([currentYear, ...Object.keys(notes)])
+  // Four-digit years sort the same as strings and as numbers.
+  return [...years].sort().reverse()
+}
+
+function isBlank(text: string): boolean {
+  return text.trim() === ''
+}
+
+function isEmptyPlantNote(note: PlantNote): boolean {
+  return isBlank(note.worked) && isBlank(note.change)
+}
+
+/** A plant to show on the Notes page. Unknown ids (no longer in the catalog) use the id. */
+export type NotesPlant = { id: string; name: string }
+
+/**
+ * The plants to show for a year: the selected plants plus any plant with notes that year,
+ * in catalog order. Plants with notes that are no longer in the catalog come last, named
+ * by their id, so the user's text is never hidden.
+ */
+export function plantsForYear(
+  notes: Notes,
+  year: string,
+  selectedPlantIds: readonly string[],
+): NotesPlant[] {
+  // Every plant entry counts, even a blank one: saved data never has blank entries (they're
+  // pruned), so a blank one is being edited now, and must not vanish while the user types.
+  const noted = Object.keys(notes[year]?.plants ?? {})
+  const wanted = new Set([...selectedPlantIds, ...noted])
+  const known: NotesPlant[] = PLANTS.filter((p) => wanted.has(p.id)).map((p) => ({
+    id: p.id,
+    name: p.name,
+  }))
+  const catalogIds = new Set(PLANTS.map((p) => p.id))
+  const unknown: NotesPlant[] = noted
+    .filter((id) => !catalogIds.has(id))
+    .sort()
+    .map((id) => ({ id, name: id }))
+  return [...known, ...unknown]
+}
+
+/** Years before `year` that have notes, newest first. */
+function earlierYears(notes: Notes, year: string): string[] {
+  return Object.keys(notes)
+    .filter((y) => y < year)
+    .sort()
+    .reverse()
+}
+
+export type EarlierPlantNote = PlantNote & { year: string }
+
+/** A plant's notes from years before `year`, newest first, skipping empty ones. */
+export function earlierPlantNotes(notes: Notes, year: string, plantId: string): EarlierPlantNote[] {
+  const result: EarlierPlantNote[] = []
+  for (const y of earlierYears(notes, year)) {
+    const plants = notes[y].plants
+    const note = Object.hasOwn(plants, plantId) ? plants[plantId] : undefined
+    if (note && !isEmptyPlantNote(note)) result.push({ year: y, ...note })
+  }
+  return result
+}
+
+export type EarlierGeneralNote = { year: string; general: string }
+
+/** General season notes from years before `year`, newest first, skipping empty ones. */
+export function earlierGeneralNotes(notes: Notes, year: string): EarlierGeneralNote[] {
+  return earlierYears(notes, year)
+    .filter((y) => !isBlank(notes[y].general))
+    .map((y) => ({ year: y, general: notes[y].general }))
+}
+
+function emptyYear(): YearNotes {
+  return { general: '', plants: {} }
+}
+
+/** Returns new notes with a year's general notes set. */
+export function setGeneralNote(notes: Notes, year: string, text: string): Notes {
+  const current = notes[year] ?? emptyYear()
+  return { ...notes, [year]: { ...current, general: text } }
+}
+
+/** Returns new notes with one field of a plant's notes for a year set. */
+export function setPlantNote(
+  notes: Notes,
+  year: string,
+  plantId: string,
+  field: keyof PlantNote,
+  text: string,
+): Notes {
+  const current = notes[year] ?? emptyYear()
+  const note = Object.hasOwn(current.plants, plantId)
+    ? current.plants[plantId]
+    : { worked: '', change: '' }
+  return {
+    ...notes,
+    [year]: { ...current, plants: { ...current.plants, [plantId]: { ...note, [field]: text } } },
+  }
+}
+
+/** Drops plants with only blank notes, then years with nothing left. */
+export function pruneNotes(notes: Notes): Notes {
+  const result: Notes = {}
+  for (const [year, yearNotes] of Object.entries(notes)) {
+    // fromEntries, not assignment, so an id such as "__proto__" stays a plain key.
+    const plants: Record<string, PlantNote> = Object.fromEntries(
+      Object.entries(yearNotes.plants).filter(([, note]) => !isEmptyPlantNote(note)),
+    )
+    if (!isBlank(yearNotes.general) || Object.keys(plants).length > 0) {
+      result[year] = { general: yearNotes.general, plants }
+    }
+  }
+  return result
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** A stored text field: a string, cut to MAX_NOTE_LENGTH; anything else is empty. */
+function noteText(value: unknown): string {
+  return typeof value === 'string' ? value.slice(0, MAX_NOTE_LENGTH) : ''
+}
+
+/**
+ * Notes from stored data. Keeps 4-digit years only; keeps every plant id, even ones no
+ * longer in the catalog, so the user's text is never lost; empties fields that aren't
+ * strings; caps their length; and prunes what is left empty.
+ */
+export function sanitizeNotes(raw: unknown): Notes {
+  if (!isRecord(raw)) return {}
+  const notes: Notes = {}
+  for (const [year, rawYear] of Object.entries(raw)) {
+    if (!isSeasonYear(year) || !isRecord(rawYear)) continue
+    const rawPlants = isRecord(rawYear.plants) ? Object.entries(rawYear.plants) : []
+    const plants: Record<string, PlantNote> = Object.fromEntries(
+      rawPlants
+        .filter((entry): entry is [string, Record<string, unknown>] => entry[0] !== '' && isRecord(entry[1]))
+        .map(([id, note]) => [id, { worked: noteText(note.worked), change: noteText(note.change) }]),
+    )
+    notes[year] = { general: noteText(rawYear.general), plants }
+  }
+  return pruneNotes(notes)
+}

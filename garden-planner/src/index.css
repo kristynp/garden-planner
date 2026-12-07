@@ -577,7 +577,8 @@ body {
   margin: 0;
 }
 
-.ics-help summary {
+.ics-help summary,
+.earlier-notes summary {
   display: list-item; /* keeps the disclosure triangle in all browsers */
   padding: 0.25rem 0; /* a 32px-tall target */
   color: var(--link);
@@ -963,4 +964,112 @@ body {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Notes page. Textareas and the year select share the date input's look: --border outline
+   (4.6:1 on surface, over 3:1), --text on --surface (15.1:1). Textareas fill the card's
+   width at any size (so they fit at 320px and 200% zoom) and grow only vertically. */
+.note-field {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  min-width: 0;
+}
+
+.note-field label {
+  font-weight: 600;
+}
+
+.note-field textarea,
+.note-field select {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: 0.5rem 0.75rem;
+  min-height: 2.75rem;
+  max-width: 100%;
+}
+
+.note-field textarea {
+  width: 100%;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+/* The year select is as wide as its content, at least a comfortable 8rem. */
+.notes-year {
+  justify-items: start;
+}
+
+.notes-year select {
+  min-width: 8rem;
+}
+
+.notes-top .hint {
+  margin-bottom: 0;
+}
+
+/* Save error: dark text on the warning tint (10.2:1) with a border, and its words say what
+   happened, so color is never the only cue. Empty (nothing failed): no space taken. */
+.save-error {
+  margin: 0.75rem 0 0;
+  padding: 0.75rem;
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border: 1px solid var(--warning-text);
+  border-radius: var(--radius-control);
+  font-weight: 600;
+}
+
+.plant-notes-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.plant-notes-list > li + li {
+  border-top: 1px solid var(--divider);
+  margin-top: 1.5rem;
+}
+
+.plant-notes-list h4 {
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.plant-notes-list > li:first-child h4 {
+  margin-top: 0;
+}
+
+.earlier-notes {
+  margin-top: -0.25rem;
+}
+
+.earlier-year {
+  margin-top: 0.75rem;
+}
+
+.earlier-year h4,
+.earlier-year h5 {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+}
+
+.earlier-year dl {
+  margin: 0;
+}
+
+.earlier-year dt {
+  font-weight: 600;
+}
+
+.earlier-year dd {
+  margin: 0 0 0.5rem;
+}
+
+/* Keep the user's line breaks; long words still wrap (overflow-wrap from .card). */
+.note-text {
+  white-space: pre-wrap;
 }

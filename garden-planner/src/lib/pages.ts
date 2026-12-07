@@ -1,17 +1,18 @@
-// The app's two pages and how the URL hash picks between them. No router: the page is
+// The app's pages and how the URL hash picks between them. No router: the page is
 // just `location.hash`, so links, bookmarks and browser back/forward all work.
 
 import { PLANTS } from './plants'
 import type { StoredSettings } from './storage'
 
-export type Page = 'setup' | 'plan'
+export type Page = 'setup' | 'plan' | 'notes'
 
-export const PAGES: readonly Page[] = ['setup', 'plan']
+export const PAGES: readonly Page[] = ['setup', 'plan', 'notes']
 
 /** Visible name of each page, used for the nav link, the page heading and the title. */
 export const PAGE_NAMES: Record<Page, string> = {
   setup: 'Setup',
   plan: 'My plan',
+  notes: 'Notes',
 }
 
 /** The hash that links to a page, e.g. "#plan". */
@@ -32,8 +33,9 @@ export function hasPlanInputs(
 }
 
 /**
- * The page for a `location.hash` value. "#setup" and "#plan" pick that page; anything else
- * (empty, "#", unknown) falls back to the plan once the user has one, otherwise setup.
+ * The page for a `location.hash` value. "#setup", "#plan" and "#notes" pick that page;
+ * anything else (empty, "#", unknown) falls back to the plan once the user has one,
+ * otherwise setup. Notes is never the default.
  */
 export function pageFromHash(hash: string, ready: boolean): Page {
   for (const page of PAGES) {
