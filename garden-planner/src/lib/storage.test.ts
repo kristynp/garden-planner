@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import type { FrostLookupCache } from './frostLookup'
 import {
   defaultState,
+  FROST_LOOKUP_KEY,
+  loadFrostLookupCache,
   loadState,
+  saveFrostLookupCache,
   saveState,
   STORAGE_KEY,
   type AppState,
@@ -438,5 +442,67 @@ describe('notes', () => {
     const plants = state.notes['2026'].plants
     expect(Object.getPrototypeOf(plants)).toBe(Object.prototype)
     expect(Object.keys(plants)).toEqual(['__proto__'])
+  })
+})
+
+describe('frost lookup cache', () => {
+  const cache: FrostLookupCache = {
+    zip: '80202',
+    fetchedOn: '2026-12-07',
+    station: {
+      id: 'USC00052223',
+      name: 'DENVER WATER DEPT, CO US',
+      distanceMiles: 2,
+      lastFrost: '05/04',
+      firstFrost: '10/06',
+    },
+  }
+
+  it('round trips a lookup under its own key, apart from the app state', () => {
+    const storage = new MemoryStorage()
+    expect(saveFrostLookupCache(cache, storage)).toBe(true)
+    expect(loadFrostLookupCache(storage)).toEqual(cache)
+    expect(FROST_LOOKUP_KEY).toBe('garden-planner:frost-lookup:v1')
+    expect(storage.getItem(STORAGE_KEY)).toBeNull()
+  })
+
+  it('replaces the earlier lookup', () => {
+    const storage = new MemoryStorage()
+    saveFrostLookupCache(cache, storage)
+    saveFrostLookupCache({ ...cache, zip: '80203' }, storage)
+    expect(loadFrostLookupCache(storage)?.zip).toBe('80203')
+  })
+
+  it('is undefined when nothing is saved, or there is no storage', () => {
+    expect(loadFrostLookupCache(new MemoryStorage())).toBeUndefined()
+    expect(loadFrostLookupCache(undefined)).toBeUndefined()
+  })
+
+  it('sanitizes on load: corrupt or invalid data is dropped, unknown fields too', () => {
+    const storage = new MemoryStorage()
+    storage.setItem(FROST_LOOKUP_KEY, '{not json')
+    expect(loadFrostLookupCache(storage)).toBeUndefined()
+    storage.setItem(FROST_LOOKUP_KEY, JSON.stringify({ ...cache, zip: 'abcde' }))
+    expect(loadFrostLookupCache(storage)).toBeUndefined()
+    storage.setItem(
+      FROST_LOOKUP_KEY,
+      JSON.stringify({ ...cache, extra: true, station: { ...cache.station, firstFrost: ' -9999.0' } }),
+    )
+    const { firstFrost: _, ...noFirst } = cache.station
+    expect(loadFrostLookupCache(storage)).toEqual({ ...cache, station: noFirst })
+  })
+
+  it('does not throw when storage fails', () => {
+    const broken: StorageLike = {
+      getItem: () => {
+        throw new Error('SecurityError')
+      },
+      setItem: () => {
+        throw new Error('QuotaExceededError')
+      },
+    }
+    expect(loadFrostLookupCache(broken)).toBeUndefined()
+    expect(saveFrostLookupCache(cache, broken)).toBe(false)
+    expect(saveFrostLookupCache(cache, undefined)).toBe(false)
   })
 })

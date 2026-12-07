@@ -24,6 +24,7 @@ A change is not done until `npm test`, `npm run typecheck` and `npm run lint` al
 ## Domain rules
 
 - Every planting date is computed from frost dates the user enters: the **last spring frost** (required) and the **first fall frost** (optional, used for fall planting such as garlic). Never scrape, fetch or copy content from the Farmer's Almanac or other sites. Linking to their frost date lookup is fine.
+- Two public-domain U.S. government sources are allowed, for filling in those dates from a ZIP code: a **bundled Census ZCTA centroid list** (turns a ZIP into a location in the browser, so the ZIP never leaves the device), and **NOAA NCEI 1991–2020 climate normals**, fetched live in the browser (30% probability freeze dates, the nearest temperature station). The looked-up dates fill the same fields; the user can still change them, and manual entry always works if the lookup fails.
 - Use the frost dates **exactly as entered**: no safety buffer or other hidden adjustment. (The user decided to drop the earlier 14-day buffer; the plant timings' week ranges already give leeway.)
 - Plant timings are stored as week ranges relative to a frost date (for example, start indoors 6 to 8 weeks before last frost) in one catalog file. The user can edit them. They are general gardening guidelines, not copied from any one source.
 - Dates are calendar dates, not instants. Store them as `YYYY-MM-DD` strings and do date math without time zones, so a date never shifts by a day.

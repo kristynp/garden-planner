@@ -2,6 +2,7 @@
 // through loadState/saveState, so the backing store can be swapped out later.
 
 import { isValidIsoDate, type IsoDate } from './dates'
+import { sanitizeFrostCache, type FrostLookupCache } from './frostLookup'
 import { pruneNotes, sanitizeNotes, type Notes } from './notes'
 import { PLANTS } from './plants'
 import { isTaskKey } from './tasks'
@@ -128,6 +129,36 @@ export function saveState(
   }
   try {
     storage.setItem(STORAGE_KEY, JSON.stringify(data))
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** The last frost date lookup, kept apart from AppState since it is only a cache. */
+export const FROST_LOOKUP_KEY = 'garden-planner:frost-lookup:v1'
+
+/** Loads the saved frost date lookup. Missing, corrupt or invalid data gives undefined. */
+export function loadFrostLookupCache(
+  storage: StorageLike | undefined = browserStorage(),
+): FrostLookupCache | undefined {
+  if (!storage) return undefined
+  try {
+    const text = storage.getItem(FROST_LOOKUP_KEY)
+    return text === null ? undefined : sanitizeFrostCache(JSON.parse(text))
+  } catch {
+    return undefined
+  }
+}
+
+/** Saves a frost date lookup, replacing any earlier one. Returns false if it couldn't be saved. */
+export function saveFrostLookupCache(
+  cache: FrostLookupCache,
+  storage: StorageLike | undefined = browserStorage(),
+): boolean {
+  if (!storage) return false
+  try {
+    storage.setItem(FROST_LOOKUP_KEY, JSON.stringify(cache))
     return true
   } catch {
     return false
