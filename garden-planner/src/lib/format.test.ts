@@ -3,6 +3,7 @@ import {
   EVENT_LABELS,
   formatDateRange,
   formatMonthDay,
+  formatLongDate,
   formatMonthDayYear,
   formatMonthYear,
   SHORT_EVENT_LABELS,
@@ -41,6 +42,14 @@ describe('formatMonthDay', () => {
 describe('formatMonthDayYear', () => {
   it('appends the year', () => {
     expect(formatMonthDayYear('2027-03-24')).toBe('Mar 24, 2027')
+  })
+})
+
+describe('formatLongDate', () => {
+  it('uses the full month name, an unpadded day and the year', () => {
+    expect(formatLongDate('2027-05-04')).toBe('May 4, 2027')
+    expect(formatLongDate('2027-10-06')).toBe('October 6, 2027')
+    expect(formatLongDate('2028-02-29')).toBe('February 29, 2028')
   })
 })
 

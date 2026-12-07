@@ -39,6 +39,12 @@ export function formatMonthDayYear(date: IsoDate): string {
   return `${formatMonthDay(date)}, ${parseIsoDate(date).year}`
 }
 
+/** "March 24, 2027" */
+export function formatLongDate(date: IsoDate): string {
+  const { year, month, day } = parseIsoDate(date)
+  return `${monthName(month)} ${day}, ${year}`
+}
+
 /** "March 2027" */
 export function formatMonthYear(date: IsoDate): string {
   const { year, month } = parseIsoDate(date)

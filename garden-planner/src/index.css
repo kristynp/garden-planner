@@ -264,7 +264,8 @@ a {
   align-self: end;
 }
 
-input[type='date'] {
+input[type='date'],
+.zip-field input {
   font: inherit;
   color: var(--text);
   background: var(--surface);
@@ -274,6 +275,34 @@ input[type='date'] {
   min-height: 2.75rem;
   width: 100%;
   max-width: 100%;
+}
+
+/* ZIP code lookup: the field and button sit side by side and wrap at 320px and 200% zoom.
+   The field is about 10rem wide (room for 5 digits), shrinking if the card is narrower. */
+.zip-lookup {
+  margin: 1rem 0;
+}
+
+.zip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem 1rem;
+}
+
+.zip-field {
+  display: grid;
+  gap: 0.25rem;
+  flex: 0 1 10rem;
+  min-width: 0;
+}
+
+.zip-field label {
+  font-weight: 600;
+}
+
+.zip-lookup .hint {
+  margin: 0.5rem 0 0;
 }
 
 /* Plant picker */
@@ -641,13 +670,14 @@ body {
 }
 
 /* Week view. The nav buttons wrap at 320px and 200% zoom (.button-row). A button at the
-   end of the range is aria-disabled (it keeps focus, so the focus ring still shows). It
-   is told apart from available buttons by shape, not color alone: a 2px dashed border,
-   unlike the 1px solid outline of the other buttons, and no hover tint. The padding is 1px
+   end of the range (and the ZIP lookup button while a lookup runs) is aria-disabled (it
+   keeps focus, so the focus ring still shows). It is told apart from available buttons by
+   shape, not color alone: a 2px dashed border, unlike the 1px solid outline of the other buttons, and no hover tint. The padding is 1px
    smaller on each side to make up for the thicker border, so the button keeps its size
    when it becomes (un)available. Text and border are --text-muted (7.3:1 on surface, over
    the 3:1 needed for the border), and the cursor is not-allowed. */
-.week-nav button[aria-disabled='true'] {
+.week-nav button[aria-disabled='true'],
+.zip-lookup button[aria-disabled='true'] {
   color: var(--text-muted);
   background: var(--surface);
   border: 2px dashed var(--text-muted);
@@ -655,7 +685,8 @@ body {
   cursor: not-allowed;
 }
 
-.week-nav button[aria-disabled='true']:hover {
+.week-nav button[aria-disabled='true']:hover,
+.zip-lookup button[aria-disabled='true']:hover {
   background: var(--surface);
   box-shadow: none;
 }
@@ -1161,17 +1192,21 @@ body {
   }
 }
 
-.backup-message {
+.backup-message,
+.lookup-message {
   margin: 0.75rem 0 0;
   font-weight: 600;
 }
 
-.backup-message:empty {
+.backup-message:empty,
+.lookup-message:empty {
   margin: 0;
 }
 
-/* Restore errors use the save error's look: warning tint, dark text, a border. */
-.backup-error {
+/* Restore and ZIP lookup errors use the save error's look: warning tint, dark text, a
+   border; the words say what went wrong, so color is not the only cue. */
+.backup-error,
+.lookup-error {
   padding: 0.75rem;
   background: var(--warning-bg);
   color: var(--warning-text);

@@ -107,11 +107,11 @@ describe('App', () => {
     expect(agendaRow('Garlic', 'Plant in fall')).toHaveTextContent('Oct 7 – Oct 28')
   })
 
-  it('shows only the two frost date fields, used as entered', () => {
+  it('shows the ZIP lookup and the two frost date fields, used as entered', () => {
     render(<App storage={new MemoryStorage()} />)
     const form = screen.getByRole('region', { name: 'Frost dates' })
     const fields = form.querySelectorAll('input')
-    expect([...fields].map((f) => f.id)).toEqual(['last-frost', 'first-frost'])
+    expect([...fields].map((f) => f.id)).toEqual(['zip-code', 'last-frost', 'first-frost'])
     // One visible label per input.
     for (const field of fields) expect(form.querySelectorAll(`label[for="${field.id}"]`)).toHaveLength(1)
     expect(within(form).getByLabelText('Last spring frost (required)')).toHaveAttribute('type', 'date')

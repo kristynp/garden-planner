@@ -6,18 +6,24 @@ import { SettingsForm } from './components/SettingsForm'
 import { buildAgenda } from './lib/agenda'
 import { localIsoDate } from './lib/calendar'
 import { isValidIsoDate, type IsoDate } from './lib/dates'
+import type { FetchLike } from './lib/frostLookup'
 import { currentSeasonYear, setGeneralNote, setPlantNote } from './lib/notes'
 import { restoreYears } from './lib/notesBackup'
 import { hasPlanInputs, PAGE_NAMES, pageFromHash, pageHash, PAGES, pageTitle, type Page } from './lib/pages'
 import { PLANTS } from './lib/plants'
 import { loadState, saveState, type AppState, type StorageLike } from './lib/storage'
 import { setDone } from './lib/tasks'
+import type { ZipCentroids } from './lib/zip'
 
 type Props = {
   /** Injected in tests; defaults to the browser's localStorage. */
   storage?: StorageLike
   /** Injected in tests; defaults to the user's local calendar date. */
   today?: IsoDate
+  /** Injected in tests; defaults to the browser's fetch (used only by the ZIP lookup). */
+  fetchFn?: FetchLike
+  /** Injected in tests; defaults to loading the bundled ZIP list. */
+  loadZipCentroids?: () => Promise<ZipCentroids>
 }
 
 /** A date input's value, or undefined while it is empty or incomplete. */
@@ -25,7 +31,7 @@ function dateOrUndefined(value: string): string | undefined {
   return isValidIsoDate(value) ? value : undefined
 }
 
-function App({ storage, today: injectedToday }: Props) {
+function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props) {
   // Read the clock once per mount, not on every render.
   const [localToday] = useState(() => localIsoDate(new Date()))
   const today = injectedToday ?? localToday
@@ -117,6 +123,14 @@ function App({ storage, today: injectedToday }: Props) {
               settings={state.settings}
               onLastFrostChange={(v) => updateSettings({ lastFrost: dateOrUndefined(v) })}
               onFirstFrostChange={(v) => updateSettings({ firstFrost: dateOrUndefined(v) })}
+              onLookupFill={({ lastFrost, firstFrost }) =>
+                // Without a first frost from NOAA, the first frost field is left as it is.
+                updateSettings(firstFrost === undefined ? { lastFrost } : { lastFrost, firstFrost })
+              }
+              today={today}
+              storage={storage}
+              fetchFn={fetchFn}
+              loadCentroids={loadZipCentroids}
             />
             <PlantPicker
               selectedPlantIds={state.selectedPlantIds}
