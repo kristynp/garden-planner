@@ -75,6 +75,22 @@ describe('taskKey', () => {
     expect(taskKey({ ...TOMATO_START, start: '0099-03-01' })).toBe('tomato-startIndoors-0099')
   })
 
+  it('gives a fall crop keys and UIDs distinct from the same plant\'s spring steps', () => {
+    const broccoli = PLANTS.filter((p) => p.id === 'broccoli')
+    const settings = { lastFrost: '2027-05-05', firstFrost: '2027-10-07' }
+    const events = computeGardenSchedule(broccoli, settings, new Set(['broccoli'])).events
+    const keys = events.map(taskKey)
+    expect(keys).toEqual([
+      'broccoli-startIndoors-2027',
+      'broccoli-hardenOff-2027',
+      'broccoli-transplant-2027',
+      'broccoli-fallStartIndoors-2027',
+      'broccoli-fallHardenOff-2027',
+      'broccoli-fallTransplant-2027',
+    ])
+    expect(new Set(events.map(eventUid)).size).toBe(events.length)
+  })
+
   it('differs by plant and step', () => {
     expect(taskKey(TOMATO_TRANSPLANT)).not.toBe(taskKey(TOMATO_START))
     expect(taskKey({ ...TOMATO_START, plantId: 'pepper' })).not.toBe(taskKey(TOMATO_START))
@@ -82,7 +98,15 @@ describe('taskKey', () => {
 })
 
 describe('isTaskKey', () => {
-  it.each(['tomato-startIndoors-2027', 'bush-bean-directSow-2027', 'garlic-fallPlant-0099'])(
+  it.each([
+    'tomato-startIndoors-2027',
+    'bush-bean-directSow-2027',
+    'garlic-fallPlant-0099',
+    'broccoli-fallStartIndoors-2027',
+    'broccoli-fallHardenOff-2027',
+    'broccoli-fallTransplant-2027',
+    'lettuce-fallDirectSow-2027',
+  ])(
     'accepts %j',
     (key) => {
       expect(isTaskKey(key)).toBe(true)

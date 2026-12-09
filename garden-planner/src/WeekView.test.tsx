@@ -342,7 +342,7 @@ describe('done tasks in the week view', () => {
 
     await user.click(showCompleted())
     const completed = screen.getByRole('table', { name: 'Completed' })
-    expect(rowsOf('Completed')).toEqual(['Tomato: Start seeds indoors Completed'])
+    expect(rowsOf('Completed')).toEqual(['Tomato: Start seeds indoors'])
     expect(within(completed).getByRole('checkbox', { name: TOMATO })).toBeChecked()
     // At the bottom, after the Show completed checkbox, as in the list view.
     expect(

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  CHIP_COLOR_KIND,
   EVENT_LABELS,
   formatDateRange,
   formatMonthDay,
@@ -91,6 +92,36 @@ describe('EVENT_LABELS', () => {
       transplant: 'Transplant outdoors',
       directSow: 'Direct sow outdoors',
       fallPlant: 'Plant in fall',
+      fallStartIndoors: 'Start seeds indoors for fall crop',
+      fallHardenOff: 'Begin hardening off fall crop',
+      fallTransplant: 'Transplant fall crop outdoors',
+      fallDirectSow: 'Sow fall crop outdoors',
+    })
+  })
+
+  it('says "fall crop" in every fall-crop step', () => {
+    const fallCropKinds = [
+      'fallStartIndoors',
+      'fallHardenOff',
+      'fallTransplant',
+      'fallDirectSow',
+    ] as const
+    for (const kind of fallCropKinds) expect(EVENT_LABELS[kind]).toMatch(/fall crop/)
+  })
+})
+
+describe('CHIP_COLOR_KIND', () => {
+  it('gives fall-crop steps the colour of the matching spring step', () => {
+    expect(CHIP_COLOR_KIND).toEqual({
+      startIndoors: 'startIndoors',
+      hardenOff: 'hardenOff',
+      transplant: 'transplant',
+      directSow: 'directSow',
+      fallPlant: 'fallPlant',
+      fallStartIndoors: 'startIndoors',
+      fallHardenOff: 'hardenOff',
+      fallTransplant: 'transplant',
+      fallDirectSow: 'directSow',
     })
   })
 })
@@ -100,7 +131,7 @@ describe('SHORT_EVENT_LABELS', () => {
     expect(Object.keys(SHORT_EVENT_LABELS).sort()).toEqual(Object.keys(EVENT_LABELS).sort())
     const labels = Object.values(SHORT_EVENT_LABELS)
     expect(new Set(labels).size).toBe(labels.length)
-    expect(labels.every((l) => l.length <= 10)).toBe(true)
+    expect(labels.every((l) => l.length <= 12)).toBe(true)
   })
 })
 

@@ -98,6 +98,29 @@ describe('buildAgenda', () => {
     ])
   })
 
+  it('adds fall crops only for selected plants that opted in', () => {
+    const agenda = buildAgenda({ ...settings, firstFrost: '2027-10-07' }, ['lettuce', 'pea'], [
+      'lettuce',
+      'spinach',
+    ])
+    if (agenda.status !== 'ready') throw new Error(`unexpected ${agenda.status}`)
+    const fall = agenda.groups.flatMap((g) => g.events).filter((e) => e.kind.startsWith('fall'))
+    // Lettuce: 8 to 6 weeks before 2027-10-07. Spinach isn't selected; pea didn't opt in.
+    expect(fall).toEqual([
+      { plantId: 'lettuce', kind: 'fallDirectSow', start: '2027-08-12', end: '2027-08-26' },
+    ])
+  })
+
+  it('warns instead of adding fall crops without a first fall frost', () => {
+    const agenda = buildAgenda(settings, ['lettuce'], ['lettuce'])
+    if (agenda.status !== 'ready') throw new Error(`unexpected ${agenda.status}`)
+    const events = agenda.groups.flatMap((g) => g.events)
+    expect(events.some((e) => e.kind.startsWith('fall'))).toBe(false)
+    expect(agenda.warnings).toEqual([
+      'Lettuce: fall crop skipped because no first fall frost date is set.',
+    ])
+  })
+
   it('returns an error instead of throwing when dates fall out of range', () => {
     const agenda = buildAgenda({ lastFrost: '0000-01-05' }, ['tomato'])
     expect(agenda.status).toBe('error')

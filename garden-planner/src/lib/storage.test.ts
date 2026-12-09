@@ -32,6 +32,7 @@ function storageWith(value: unknown): MemoryStorage {
 const DEFAULTS: AppState = {
   settings: {},
   selectedPlantIds: [],
+  fallCropPlantIds: [],
   view: 'list',
   done: [],
   showCompleted: false,
@@ -55,7 +56,8 @@ describe('saveState / loadState', () => {
     const storage = new MemoryStorage()
     const state: AppState = {
       settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07' },
-      selectedPlantIds: ['tomato', 'garlic'],
+      selectedPlantIds: ['tomato', 'garlic', 'lettuce'],
+      fallCropPlantIds: ['lettuce', 'broccoli'],
       view: 'month',
       done: ['tomato-startIndoors-2027', 'garlic-fallPlant-2027'],
       showCompleted: true,
@@ -73,6 +75,7 @@ describe('saveState / loadState', () => {
     const state: AppState = {
       settings: {},
       selectedPlantIds: [],
+      fallCropPlantIds: [],
       view: 'list',
       done: [],
       showCompleted: false,
@@ -87,6 +90,7 @@ describe('saveState / loadState', () => {
     const state: AppState = {
       settings: { lastFrost: '2028-02-29' },
       selectedPlantIds: [],
+      fallCropPlantIds: [],
       view: 'list',
       done: [],
       showCompleted: false,
@@ -187,6 +191,35 @@ describe('loadState fallbacks', () => {
   })
 })
 
+describe('fall crops', () => {
+  it('loads saves from before fall crops existed with no fall crops', () => {
+    const state = loadState(
+      storageWith({ settings: { lastFrost: '2027-05-05' }, selectedPlantIds: ['lettuce'] }),
+    )
+    expect(state.fallCropPlantIds).toEqual([])
+    expect(state.selectedPlantIds).toEqual(['lettuce'])
+  })
+
+  it('drops unknown ids, plants without a fall crop, non-strings and duplicates', () => {
+    const state = loadState(
+      storageWith({
+        fallCropPlantIds: ['lettuce', 'kudzu', 'tomato', 'garlic', 7, null, 'broccoli', 'lettuce'],
+      }),
+    )
+    expect(state.fallCropPlantIds).toEqual(['lettuce', 'broccoli'])
+  })
+
+  it('uses no fall crops when the field is not an array', () => {
+    expect(loadState(storageWith({ fallCropPlantIds: 'lettuce' })).fallCropPlantIds).toEqual([])
+  })
+
+  it('keeps an opt-in for a plant that is not selected', () => {
+    const storage = new MemoryStorage()
+    saveState({ ...defaultState(), selectedPlantIds: [], fallCropPlantIds: ['pea'] }, storage)
+    expect(loadState(storage).fallCropPlantIds).toEqual(['pea'])
+  })
+})
+
 describe('old saves with a safety buffer', () => {
   // A real save from before the buffer was removed: every field set, buffer included.
   const OLD_SAVE = {
@@ -201,6 +234,7 @@ describe('old saves with a safety buffer', () => {
     expect(loadState(storageWith(OLD_SAVE))).toEqual({
       settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07' },
       selectedPlantIds: ['tomato', 'garlic', 'pea'],
+      fallCropPlantIds: [],
       view: 'week',
       done: ['tomato-startIndoors-2027', 'garlic-fallPlant-2027'],
       showCompleted: true,
@@ -228,6 +262,7 @@ describe('view', () => {
     expect(state).toEqual({
       settings: { lastFrost: '2027-05-05' },
       selectedPlantIds: ['tomato'],
+      fallCropPlantIds: [],
       view: 'list',
       done: [],
       showCompleted: false,
@@ -279,6 +314,7 @@ describe('done and showCompleted', () => {
     expect(state).toEqual({
       settings: { lastFrost: '2027-05-05' },
       selectedPlantIds: ['tomato'],
+      fallCropPlantIds: [],
       view: 'month',
       done: [],
       showCompleted: false,

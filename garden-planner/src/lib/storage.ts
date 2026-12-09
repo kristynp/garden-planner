@@ -4,7 +4,7 @@
 import { isValidIsoDate, type IsoDate } from './dates'
 import { sanitizeFrostCache, type FrostLookupCache } from './frostLookup'
 import { pruneNotes, sanitizeNotes, type Notes } from './notes'
-import { PLANTS } from './plants'
+import { hasFallCrop, PLANTS } from './plants'
 import { isTaskKey } from './tasks'
 
 export const STORAGE_KEY = 'garden-planner:v1'
@@ -21,6 +21,11 @@ export type ViewMode = 'list' | 'week' | 'month'
 export type AppState = {
   settings: StoredSettings
   selectedPlantIds: string[]
+  /**
+   * Plants the user also wants a fall crop of, without duplicates. Only selected plants
+   * get one; the opt-in is kept while a plant is unselected. Optional in older saves.
+   */
+  fallCropPlantIds: string[]
   /** Optional in stored data (older saves don't have it); always set once loaded. */
   view: ViewMode
   /** Keys (see taskKey) of tasks marked done, without duplicates. Optional in older saves. */
@@ -38,6 +43,7 @@ export function defaultState(): AppState {
   return {
     settings: {},
     selectedPlantIds: [],
+    fallCropPlantIds: [],
     view: 'list',
     done: [],
     showCompleted: false,
@@ -70,6 +76,14 @@ function storedViewMode(value: unknown): ViewMode | undefined {
 }
 
 const KNOWN_PLANT_IDS = new Set(PLANTS.map((p) => p.id))
+const FALL_CROP_PLANT_IDS = new Set(PLANTS.filter(hasFallCrop).map((p) => p.id))
+
+/** The strings in `value` that are in `allowed`, without duplicates; [] if not an array. */
+function knownIds(value: unknown, allowed: ReadonlySet<string>): string[] {
+  if (!Array.isArray(value)) return []
+  const ids = value.filter((id): id is string => typeof id === 'string' && allowed.has(id))
+  return [...new Set(ids)]
+}
 
 /** Validates each field separately, so one bad value doesn't discard the rest. */
 function sanitize(raw: unknown): AppState {
@@ -84,12 +98,9 @@ function sanitize(raw: unknown): AppState {
     if (isValidIsoDate(settings.firstFrost)) state.settings.firstFrost = settings.firstFrost
   }
 
-  if (Array.isArray(raw.selectedPlantIds)) {
-    const ids = raw.selectedPlantIds.filter(
-      (id): id is string => typeof id === 'string' && KNOWN_PLANT_IDS.has(id),
-    )
-    state.selectedPlantIds = [...new Set(ids)]
-  }
+  state.selectedPlantIds = knownIds(raw.selectedPlantIds, KNOWN_PLANT_IDS)
+  // Unknown plants and plants without fall-crop data are dropped.
+  state.fallCropPlantIds = knownIds(raw.fallCropPlantIds, FALL_CROP_PLANT_IDS)
 
   state.view = storedViewMode(raw.view) ?? state.view
 
@@ -121,6 +132,7 @@ export function saveState(
   const data: AppState = {
     settings: { lastFrost, firstFrost },
     selectedPlantIds: state.selectedPlantIds,
+    fallCropPlantIds: state.fallCropPlantIds,
     view: state.view,
     done: state.done,
     showCompleted: state.showCompleted,

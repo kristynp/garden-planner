@@ -69,6 +69,10 @@ export const EVENT_LABELS: Record<EventKind, string> = {
   transplant: 'Transplant outdoors',
   directSow: 'Direct sow outdoors',
   fallPlant: 'Plant in fall',
+  fallStartIndoors: 'Start seeds indoors for fall crop',
+  fallHardenOff: 'Begin hardening off fall crop',
+  fallTransplant: 'Transplant fall crop outdoors',
+  fallDirectSow: 'Sow fall crop outdoors',
 }
 
 /** One or two words for the compact calendar chips; the full label is in EVENT_LABELS. */
@@ -78,4 +82,24 @@ export const SHORT_EVENT_LABELS: Record<EventKind, string> = {
   transplant: 'Plant out',
   directSow: 'Sow',
   fallPlant: 'Fall plant',
+  fallStartIndoors: 'Fall start',
+  fallHardenOff: 'Fall harden',
+  fallTransplant: 'Fall set out',
+  fallDirectSow: 'Fall sow',
+}
+
+/**
+ * The step whose chip colour a kind uses. A fall crop's steps reuse the matching spring
+ * step's colour; every chip names its step in text, so colour is never the only cue.
+ */
+export const CHIP_COLOR_KIND: Record<EventKind, EventKind> = {
+  startIndoors: 'startIndoors',
+  hardenOff: 'hardenOff',
+  transplant: 'transplant',
+  directSow: 'directSow',
+  fallPlant: 'fallPlant',
+  fallStartIndoors: 'startIndoors',
+  fallHardenOff: 'hardenOff',
+  fallTransplant: 'transplant',
+  fallDirectSow: 'directSow',
 }

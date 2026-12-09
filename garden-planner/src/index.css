@@ -379,11 +379,21 @@ button:hover {
 }
 
 .plant-list li {
+  padding: 0.25rem 0;
+  min-width: 0;
+}
+
+.plant-option {
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
-  padding: 0.25rem 0;
-  min-width: 0;
+}
+
+/* A selected plant's "Also plant a fall crop" checkbox, indented to line up under the
+   plant's name. Only its own grid row grows; the other cells don't move. */
+.fall-crop-option {
+  margin: 0.25rem 0 0 2rem;
+  font-size: 0.95rem;
 }
 
 .plant-list input[type='checkbox'] {
@@ -539,11 +549,6 @@ h5 {
 
 .event-done .task-name {
   text-decoration: line-through;
-}
-
-.event-done-marker {
-  display: block;
-  font-weight: 600;
 }
 
 /* "Tips" toggle under a task, in its task cell. Small, so it doesn't crowd the dates or

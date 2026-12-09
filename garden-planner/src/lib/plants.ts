@@ -1,6 +1,16 @@
 /** Weeks relative to a frost date. Negative = before, positive = after. `from <= to`. */
 export type WeekRange = { from: number; to: number }
 
+/**
+ * A second, fall crop of a spring plant, counted back from the first fall frost
+ * (negative = before). Seeds started indoors need a transplant range too.
+ */
+export type FallCrop = {
+  startIndoors?: WeekRange
+  transplant?: WeekRange
+  directSow?: WeekRange
+}
+
 export type Plant = {
   id: string
   name: string
@@ -10,14 +20,28 @@ export type Plant = {
   transplant?: WeekRange
   /** Relative to the last spring frost. */
   directSow?: WeekRange
-  /** Relative to the first fall frost. */
+  /** Relative to the first fall frost. For fall-planted crops such as garlic and bulbs. */
   fallPlant?: WeekRange
+  /** An optional second crop the user can opt into, relative to the first fall frost. */
+  fallCrop?: FallCrop
   /** Days of hardening off before transplant. Defaults to DEFAULT_HARDEN_OFF_DAYS. */
   hardenOffDays?: number
   notes?: string
 }
 
 export const DEFAULT_HARDEN_OFF_DAYS = 10
+
+/**
+ * Days of hardening off before a fall-crop transplant. Shorter than in spring: late-summer
+ * nights are warm, so seedlings mostly need to get used to full sun and wind.
+ */
+export const FALL_HARDEN_OFF_DAYS = 7
+
+/** Whether a plant can grow a fall crop the user can opt into. */
+export function hasFallCrop(plant: Plant): boolean {
+  const crop = plant.fallCrop
+  return Boolean(crop && (crop.startIndoors || crop.transplant || crop.directSow))
+}
 
 // General gardening guidelines; adjust for local conditions.
 // Keep entries in alphabetical order by name (a test checks this).
@@ -35,6 +59,7 @@ export const PLANTS: readonly Plant[] = [
     startIndoors: { from: -6, to: -4 },
     transplant: { from: -2, to: 0 },
     directSow: { from: -4, to: -2 },
+    fallCrop: { directSow: { from: -8, to: -6 } },
     notes: 'Bolts in heat and long days; sow again in late summer for a fall crop.',
   },
   {
@@ -55,11 +80,14 @@ export const PLANTS: readonly Plant[] = [
     name: 'Broccoli',
     startIndoors: { from: -8, to: -6 },
     transplant: { from: -2, to: 0 },
+    fallCrop: { startIndoors: { from: -16, to: -14 }, transplant: { from: -12, to: -10 } },
   },
   {
     id: 'bush-bean',
     name: 'Bush bean',
     directSow: { from: 1, to: 3 },
+    // Frost-tender, so the fall crop is sown early enough to mature before the first frost.
+    fallCrop: { directSow: { from: -12, to: -10 } },
   },
   {
     id: 'cantaloupe',
@@ -74,6 +102,7 @@ export const PLANTS: readonly Plant[] = [
     id: 'carrot',
     name: 'Carrot',
     directSow: { from: -3, to: -1 },
+    fallCrop: { directSow: { from: -12, to: -10 } },
   },
   {
     id: 'cucumber',
@@ -109,6 +138,7 @@ export const PLANTS: readonly Plant[] = [
     startIndoors: { from: -6, to: -4 },
     transplant: { from: -3, to: -1 },
     directSow: { from: -4, to: -2 },
+    fallCrop: { directSow: { from: -8, to: -6 } },
   },
   {
     id: 'luffa-gourd',
@@ -137,6 +167,7 @@ export const PLANTS: readonly Plant[] = [
     id: 'pea',
     name: 'Pea',
     directSow: { from: -6, to: -4 },
+    fallCrop: { directSow: { from: -12, to: -10 } },
   },
   {
     id: 'pepper',
@@ -164,6 +195,7 @@ export const PLANTS: readonly Plant[] = [
     id: 'spinach',
     name: 'Spinach',
     directSow: { from: -6, to: -4 },
+    fallCrop: { directSow: { from: -6, to: -4 } },
   },
   {
     id: 'tomato',

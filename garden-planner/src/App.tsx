@@ -80,7 +80,7 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
     }
   }, [page])
 
-  const agenda = buildAgenda(state.settings, state.selectedPlantIds)
+  const agenda = buildAgenda(state.settings, state.selectedPlantIds, state.fallCropPlantIds)
 
   function updateSettings(patch: Partial<AppState['settings']>) {
     setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }))
@@ -90,6 +90,13 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
     setState((s) => {
       const others = s.selectedPlantIds.filter((p) => p !== id)
       return { ...s, selectedPlantIds: checked ? [...others, id] : others }
+    })
+  }
+
+  function handleFallCropToggle(id: string, checked: boolean) {
+    setState((s) => {
+      const others = s.fallCropPlantIds.filter((p) => p !== id)
+      return { ...s, fallCropPlantIds: checked ? [...others, id] : others }
     })
   }
 
@@ -134,7 +141,9 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
             />
             <PlantPicker
               selectedPlantIds={state.selectedPlantIds}
+              fallCropPlantIds={state.fallCropPlantIds}
               onToggle={handleToggle}
+              onFallCropToggle={handleFallCropToggle}
               onSelectAll={() =>
                 setState((s) => ({ ...s, selectedPlantIds: PLANTS.map((p) => p.id) }))
               }

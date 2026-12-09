@@ -4,6 +4,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
+import { PLANTS } from './lib/plants'
 import { defaultState, saveState, STORAGE_KEY } from './lib/storage'
 import {
   axeViolations,
@@ -123,7 +124,8 @@ describe('App', () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} />)
     await user.click(screen.getByRole('button', { name: 'Select all' }))
-    const boxes = screen.getAllByRole('checkbox')
+    // The plant checkboxes only; selecting all doesn't opt into fall crops.
+    const boxes = PLANTS.map((p) => screen.getByRole('checkbox', { name: p.name }))
     expect(boxes.every((b) => (b as HTMLInputElement).checked)).toBe(true)
     await user.click(screen.getByRole('button', { name: 'Clear' }))
     expect(boxes.some((b) => (b as HTMLInputElement).checked)).toBe(false)

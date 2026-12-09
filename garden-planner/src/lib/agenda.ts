@@ -38,8 +38,15 @@ export type Agenda =
   | { status: 'error'; message: string }
   | { status: 'ready'; groups: MonthGroup[]; warnings: string[]; plantCount: number }
 
-/** Builds the agenda for the selected plants from the frost dates as entered. */
-export function buildAgenda(settings: StoredSettings, selectedPlantIds: readonly string[]): Agenda {
+/**
+ * Builds the agenda for the selected plants from the frost dates as entered. Selected
+ * plants in `fallCropPlantIds` also get their fall crop; unselected ones get nothing.
+ */
+export function buildAgenda(
+  settings: StoredSettings,
+  selectedPlantIds: readonly string[],
+  fallCropPlantIds: readonly string[] = [],
+): Agenda {
   const selected = new Set(selectedPlantIds)
   // Catalog order, so plants that share a date always list in the same order.
   const plants = PLANTS.filter((p) => selected.has(p.id))
@@ -52,7 +59,11 @@ export function buildAgenda(settings: StoredSettings, selectedPlantIds: readonly
     }
   }
   try {
-    const { events, warnings } = computeGardenSchedule(plants, { lastFrost, firstFrost })
+    const { events, warnings } = computeGardenSchedule(
+      plants,
+      { lastFrost, firstFrost },
+      new Set(fallCropPlantIds),
+    )
     return {
       status: 'ready',
       groups: groupEventsByMonth(events),

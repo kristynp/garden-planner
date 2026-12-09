@@ -273,7 +273,7 @@ describe('all tasks done', () => {
 })
 
 describe('show completed', () => {
-  it('reveals done tasks in a Completed section after all months, marked in text, and is saved', async () => {
+  it('reveals done tasks in a Completed section after all months, struck through, and is saved', async () => {
     const { user, storage, unmount } = renderPlan()
     expect(showCompleted()).not.toBeChecked()
     expect(completedSection()).toBeNull()
@@ -294,15 +294,17 @@ describe('show completed', () => {
     // Done tasks are never mixed into the months; March only had a done task.
     expect(screen.queryByRole('heading', { name: 'March 2027' })).not.toBeInTheDocument()
     expect(may.parentElement).not.toContainElement(doneBox(TRANSPLANT))
-    // Ordered by date, checked, struck through and marked "Completed".
+    // Ordered by date, checked and struck through, in the table named "Completed"; the
+    // rows don't repeat the word.
     const boxes = within(section).getAllByRole('checkbox')
     expect(boxes).toEqual([doneBox(START), doneBox(TRANSPLANT)])
     for (const box of boxes) {
       expect(box).toBeChecked()
-      expect(box.closest('tr')).toHaveTextContent('Completed')
+      expect(box.closest('table')).toHaveAccessibleName('Completed')
       expect(box.closest('tr')).toHaveClass('event-done')
+      expect(box.closest('tr')).not.toHaveTextContent('Completed')
     }
-    expect(doneBox(HARDEN).closest('tr')).not.toHaveTextContent('Completed')
+    expect(doneBox(HARDEN).closest('tr')).not.toHaveClass('event-done')
 
     unmount()
     render(<App storage={storage} today={TODAY} />)
@@ -453,7 +455,8 @@ describe('done tasks in the calendar', () => {
     expect(day('2027-03-24')).toHaveAccessibleName(/1 planting task, 1 done/)
     const box = within(dayDetails()).getByRole('checkbox', { name: START })
     expect(box).toBeChecked()
-    expect(box.closest('tr')).toHaveTextContent('Completed')
+    expect(box.closest('table')).toHaveAccessibleName('Completed')
+    expect(box.closest('tr')).not.toHaveTextContent('Completed')
     expect(within(dayDetails()).getByRole('heading', { level: 5, name: 'Completed' })).toBeInTheDocument()
     expect(dayDetails()).not.toHaveTextContent('hidden')
   })
@@ -506,7 +509,7 @@ describe('table layout', () => {
     expect(row.firstElementChild).toHaveTextContent('Tomato: Start seeds indoors')
   })
 
-  it('uses the same table for the Completed section, with the marker in the task cell', async () => {
+  it('uses the same table for the Completed section, without repeating the word per row', async () => {
     renderPlan(planStorage(['tomato'], { done: ['tomato-startIndoors-2027'], showCompleted: true }))
     const table = screen.getByRole('table', { name: 'Completed' })
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
@@ -515,7 +518,7 @@ describe('table layout', () => {
       'Done',
     ])
     const rowHeader = within(table).getByRole('rowheader')
-    expect(rowHeader).toHaveTextContent('Tomato: Start seeds indoors Completed')
+    expect(rowHeader).toHaveTextContent(/^Tomato: Start seeds indoors$/)
     expect(rowHeader.querySelector('.task-name')).toBeInTheDocument()
     expect(within(table).getByRole('checkbox', { name: START })).toBeChecked()
   })
@@ -557,10 +560,10 @@ describe('day details announcements', () => {
     expect(within(todo).getAllByRole('rowheader').map((h) => h.textContent)).toEqual([
       'Tomato: Start seeds indoors',
     ])
-    // Named by the task and its marker only, not by its Tips toggle.
+    // Named by the task only.
     const completedRows = within(completed).getAllByRole('rowheader')
     expect(completedRows).toHaveLength(1)
-    expect(completedRows[0]).toHaveAccessibleName('Basil: Start seeds indoors Completed')
+    expect(completedRows[0]).toHaveAccessibleName('Basil: Start seeds indoors')
     expect(completedRows[0].querySelector('.task-name')).toHaveTextContent(
       'Basil: Start seeds indoors',
     )

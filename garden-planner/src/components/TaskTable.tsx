@@ -29,14 +29,15 @@ type Props = {
 /**
  * Tasks as a table: Task, Dates and Done columns. Each Done checkbox is named by its
  * column header plus its row's task ("Done Tomato: Start seeds indoors"), so the visible
- * header is the label and every name is unique. A done task is struck through and says
- * "Completed" in text.
+ * header is the label and every name is unique. Done tasks only appear in tables under a
+ * "Completed" heading, so a done row is just struck through; it doesn't repeat the word.
  *
- * A task whose plant has growing tips gets a "Tips" toggle in its task cell, which shows
- * the tips under the task. The row header is named by the task (and "Completed") only, via
- * aria-labelledby, so the toggle and tips should not be read again with every cell of the
- * row. Some screen readers announce row headers from their text instead, in which case they
- * may still be repeated; that is harmless.
+ * A task still to do whose plant has growing tips gets a "Tips" toggle in its task cell,
+ * which shows the tips under the task. Done tasks don't need tips, so they get no toggle.
+ * The row header is named by the task only, via aria-labelledby, so the
+ * toggle and tips should not be read again with every cell of the row. Some screen readers
+ * announce row headers from their text instead, in which case they may still be repeated;
+ * that is harmless.
  */
 export function TaskTable({
   tableId,
@@ -73,25 +74,18 @@ export function TaskTable({
         {events.map((event) => {
           const key = taskKey(event)
           const taskId = `${rowIdPrefix}-task-${key}`
-          const markerId = `${taskId}-done`
           const eventDone = isDone(event, done)
-          const tips = plantTips(event.plantId)
+          const tips = eventDone ? undefined : plantTips(event.plantId)
           return (
             <tr key={key} className={eventDone ? 'event-done' : undefined}>
               <th
                 scope="row"
                 className="task-cell"
-                aria-labelledby={eventDone ? `${taskId} ${markerId}` : taskId}
+                aria-labelledby={taskId}
               >
                 <span id={taskId} className="task-name">
                   <strong>{plantName(event.plantId)}</strong>: {EVENT_LABELS[event.kind]}
                 </span>
-                {eventDone && (
-                  <span id={markerId} className="event-done-marker">
-                    {' '}
-                    Completed
-                  </span>
-                )}
                 {tips !== undefined && (
                   <TaskTips
                     plantId={event.plantId}

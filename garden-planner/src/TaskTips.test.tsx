@@ -163,20 +163,25 @@ describe('tips in the list view', () => {
     expect(screen.getByRole('checkbox', { name: 'Done Basil: Start seeds indoors' })).toHaveFocus()
   })
 
-  it('shows the toggle on done tasks in the Completed section, closed after the move', async () => {
+  it('drops the toggle when a task moves to Completed, and brings it back on undo', async () => {
     const user = renderPlan(planStorage('list', { showCompleted: true }))
     const [toggle] = tipsToggles(tableNamed('March 2027'))
     await user.click(toggle)
     await user.click(screen.getByRole('checkbox', { name: 'Done Basil: Start seeds indoors' }))
 
     const completed = tableNamed('Completed')
-    const [doneToggle] = tipsToggles(completed)
-    expect(doneToggle).toHaveAccessibleName('Tips for Basil')
-    expect(rowHeaderOf(doneToggle)).toHaveAccessibleName('Basil: Start seeds indoors Completed')
-    expect(doneToggle).toHaveAttribute('aria-expanded', 'false')
-    await user.click(doneToggle)
-    expect(panelOf(doneToggle)).toBeVisible()
-    expect(panelOf(doneToggle)).toHaveTextContent(BASIL_TIPS)
+    const header = within(completed).getByRole('rowheader', {
+      name: 'Basil: Start seeds indoors',
+    })
+    expect(tipsToggles(completed)).toHaveLength(0)
+    expect(within(header).queryByText(BASIL_TIPS)).not.toBeInTheDocument()
+
+    await user.click(
+      within(completed).getByRole('checkbox', { name: 'Done Basil: Start seeds indoors' }),
+    )
+    const [back] = tipsToggles(tableNamed('March 2027'))
+    expect(back).toHaveAccessibleName('Tips for Basil')
+    expect(back).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('has no axe violations with the tips collapsed and expanded', async () => {
@@ -213,16 +218,22 @@ describe('tips in the week view', () => {
     expect(panelOf(toggle)).not.toBeVisible()
   })
 
-  it('shows the toggle in the week’s Completed section', async () => {
-    const user = renderPlan(planStorage('week', { done: [BASIL_START], showCompleted: true }))
-    const [toggle] = tipsToggles(tableNamed('Completed'))
-    expect(toggle).toHaveAccessibleName('Tips for Basil')
-    await user.click(toggle)
-    expect(panelOf(toggle)).toBeVisible()
+  it('shows no toggle in the week’s Completed section', () => {
+    renderPlan(planStorage('week', { done: [BASIL_START], showCompleted: true }))
+    const completed = tableNamed('Completed')
+    expect(
+      within(completed).getByRole('rowheader', { name: 'Basil: Start seeds indoors' }),
+    ).toBeInTheDocument()
+    expect(tipsToggles(completed)).toHaveLength(0)
+    expect(screen.queryByText(BASIL_TIPS)).not.toBeInTheDocument()
   })
 
   it('has no axe violations with the tips collapsed and expanded', async () => {
-    const user = renderPlan(planStorage('week', { done: [BASIL_START], showCompleted: true }))
+    // Tomato (no tips) is done, so Basil's toggle is in this week's to-do list.
+    const user = renderPlan(
+      planStorage('week', { done: ['tomato-startIndoors-2027'], showCompleted: true }),
+    )
+    expect(tableNamed('Completed')).toBeInTheDocument()
     expect(await axeViolations()).toEqual([])
     for (const toggle of tipsToggles()) await user.click(toggle)
     expect(tipsToggles().length).toBeGreaterThan(0)
@@ -244,6 +255,28 @@ describe('tips in the month view', () => {
     await user.click(toggle)
     expect(panelOf(toggle)).toBeVisible()
     expect(await axeViolations()).toEqual([])
+  })
+})
+
+describe('tips on done tasks in the month view', () => {
+  it('shows no toggle in the day’s Completed list, and brings it back when undone', async () => {
+    const user = renderPlan(planStorage('month', { done: [BASIL_START], showCompleted: true }))
+    await user.click(screen.getByRole('button', { name: (n) => n.startsWith('Wed, Mar 24, 2027') }))
+
+    const completed = tableNamed('Completed')
+    expect(
+      within(completed).getByRole('rowheader', { name: 'Basil: Start seeds indoors' }),
+    ).toBeInTheDocument()
+    expect(tipsToggles()).toHaveLength(0)
+    expect(screen.queryByText(BASIL_TIPS)).not.toBeInTheDocument()
+    expect(await axeViolations()).toEqual([])
+
+    await user.click(
+      within(completed).getByRole('checkbox', { name: 'Done Basil: Start seeds indoors' }),
+    )
+    const [toggle] = tipsToggles(tableNamed('Tasks for Wed, Mar 24, 2027'))
+    expect(toggle).toHaveAccessibleName('Tips for Basil')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
   })
 })
 

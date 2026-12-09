@@ -2,7 +2,7 @@ import type { KeyboardEvent } from 'react'
 import { plantName } from '../lib/agenda'
 import { formatWeekdayDate } from '../lib/calendar'
 import { parseIsoDate, type IsoDate } from '../lib/dates'
-import { SHORT_EVENT_LABELS } from '../lib/format'
+import { CHIP_COLOR_KIND, SHORT_EVENT_LABELS } from '../lib/format'
 import type { ScheduleEvent } from '../lib/schedule'
 import { countDone, isDone } from '../lib/tasks'
 
@@ -69,7 +69,7 @@ export function CalendarDay({ date, events, done, isToday, isActive, isSelected,
                 return (
                   <span
                     key={`${e.plantId}-${e.kind}`}
-                    className={`chip chip-${e.kind}${chipDone ? ' chip-done' : ''}`}
+                    className={`chip chip-${CHIP_COLOR_KIND[e.kind]}${chipDone ? ' chip-done' : ''}`}
                   >
                     <span className="visually-hidden">, </span>
                     {chipDone && <span aria-hidden="true">✓ </span>}

@@ -155,6 +155,123 @@ describe('garlic (fall planting)', () => {
   })
 })
 
+describe('fall crops', () => {
+  const settings: Settings = { lastFrost: '2027-05-05', firstFrost: '2027-10-07' }
+  const fallKinds = (events: ScheduleEvent[]) => events.filter((e) => e.kind.startsWith('fall'))
+
+  it('schedules broccoli started indoors, hardened off and transplanted, from the first frost', () => {
+    const { events, warnings } = computeSchedule(plant('broccoli'), settings, true)
+    expect(warnings).toEqual([])
+    // Start 16 to 14 weeks before Oct 7; transplant 12 to 10 weeks before; harden off
+    // the 7 days before the earliest transplant.
+    expect(fallKinds(events)).toEqual([
+      { plantId: 'broccoli', kind: 'fallStartIndoors', start: '2027-06-17', end: '2027-07-01' },
+      { plantId: 'broccoli', kind: 'fallHardenOff', start: '2027-07-08', end: '2027-07-14' },
+      { plantId: 'broccoli', kind: 'fallTransplant', start: '2027-07-15', end: '2027-07-29' },
+    ])
+    // The spring steps are still there, unchanged.
+    expect(events.filter((e) => !e.kind.startsWith('fall')).map((e) => e.kind)).toEqual([
+      'startIndoors',
+      'hardenOff',
+      'transplant',
+    ])
+  })
+
+  it.each([
+    ['lettuce', '2027-08-12', '2027-08-26'],
+    ['spinach', '2027-08-26', '2027-09-09'],
+    ['carrot', '2027-07-15', '2027-07-29'],
+  ])('direct sows %s from %s to %s', (id, start, end) => {
+    const { events } = computeSchedule(plant(id), settings, true)
+    expect(fallKinds(events)).toEqual([{ plantId: id, kind: 'fallDirectSow', start, end }])
+  })
+
+  it('uses the first frost exactly as entered', () => {
+    const p: Plant = { id: 'x', name: 'X', fallCrop: { directSow: { from: 0, to: 0 } } }
+    expect(computeSchedule(p, settings, true).events).toEqual([
+      { plantId: 'x', kind: 'fallDirectSow', start: '2027-10-07', end: '2027-10-07' },
+    ])
+  })
+
+  it('crosses a year boundary', () => {
+    const p: Plant = { id: 'x', name: 'X', fallCrop: { directSow: { from: -2, to: 0 } } }
+    const yearEnd: Settings = { lastFrost: '2026-04-01', firstFrost: '2027-01-10' }
+    const { events } = computeSchedule(p, yearEnd, true)
+    expect(events).toEqual([
+      { plantId: 'x', kind: 'fallDirectSow', start: '2026-12-27', end: '2027-01-10' },
+    ])
+  })
+
+  it('lands on a leap day', () => {
+    const p: Plant = { id: 'x', name: 'X', fallCrop: { directSow: { from: -1, to: 0 } } }
+    const leapYear: Settings = { lastFrost: '2027-04-01', firstFrost: '2028-03-07' }
+    const { events } = computeSchedule(p, leapYear, true)
+    expect(events[0]).toMatchObject({ start: '2028-02-29', end: '2028-03-07' })
+  })
+
+  it('hardens off across a month boundary', () => {
+    // Transplant starts 12 weeks before Oct 26, on Aug 3, so hardening off starts in July.
+    const lateFrost: Settings = { ...settings, firstFrost: '2027-10-26' }
+    const { events } = computeSchedule(plant('broccoli'), lateFrost, true)
+    expect(eventOf(events, 'fallTransplant')?.start).toBe('2027-08-03')
+    expect(eventOf(events, 'fallHardenOff')).toMatchObject({
+      start: '2027-07-27',
+      end: '2027-08-02',
+    })
+  })
+
+  it('has no harden-off step for a direct-sown fall crop', () => {
+    const { events } = computeSchedule(plant('pea'), settings, true)
+    expect(eventOf(events, 'fallHardenOff')).toBeUndefined()
+  })
+
+  it('adds nothing unless the plant opts in', () => {
+    expect(fallKinds(computeSchedule(plant('lettuce'), settings).events)).toEqual([])
+    expect(fallKinds(computeGardenSchedule([plant('lettuce')], settings).events)).toEqual([])
+  })
+
+  it('adds nothing (and no warning) for a plant without a fall crop', () => {
+    const result = computeSchedule(plant('tomato'), { lastFrost: '2027-05-05' }, true)
+    expect(fallKinds(result.events)).toEqual([])
+    expect(result.warnings).toEqual([])
+  })
+
+  it('omits the fall crop and warns when the first frost is missing', () => {
+    const result = computeGardenSchedule(
+      [plant('broccoli'), plant('lettuce')],
+      { lastFrost: '2027-05-05' },
+      new Set(['broccoli', 'lettuce']),
+    )
+    expect(fallKinds(result.events)).toEqual([])
+    expect(result.events.length).toBeGreaterThan(0)
+    expect(result.warnings).toEqual([
+      'Broccoli: fall crop skipped because no first fall frost date is set.',
+      'Lettuce: fall crop skipped because no first fall frost date is set.',
+    ])
+  })
+
+  it('rejects an inverted fall-crop range', () => {
+    const p: Plant = { id: 'bad', name: 'Bad', fallCrop: { directSow: { from: -4, to: -6 } } }
+    expect(() => computeSchedule(p, settings, true)).toThrow(/bad: fallDirectSow range/)
+  })
+
+  it('only gives fall crops to the plants in the set', () => {
+    const plants = [plant('lettuce'), plant('pea')]
+    const result = computeGardenSchedule(plants, settings, new Set(['pea']))
+    const steps = fallKinds(result.events).map((e) => `${e.plantId}/${e.kind}`)
+    expect(steps).toEqual(['pea/fallDirectSow'])
+  })
+
+  it('schedules every catalog fall crop with valid, sorted ranges', () => {
+    const all = new Set(PLANTS.map((p) => p.id))
+    const result = computeGardenSchedule(PLANTS, settings, all)
+    expect(result.warnings).toEqual([])
+    const { events } = result
+    expect(events.every((e, i) => i === 0 || events[i - 1].start <= e.start)).toBe(true)
+    for (const e of result.events) expect(e.start <= e.end).toBe(true)
+  })
+})
+
 describe('frost date order warning', () => {
   const tomato = () => plant('tomato')
 
