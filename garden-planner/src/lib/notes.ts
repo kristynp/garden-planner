@@ -50,19 +50,20 @@ function isEmptyPlantNote(note: PlantNote): boolean {
 export type NotesPlant = { id: string; name: string }
 
 /**
- * The plants to show for a year: the selected plants plus any plant with notes that year,
+ * The plants to show for a year: the plants in the garden (see gardenPlantIds: chosen for
+ * spring, fall or both) plus any plant with notes that year,
  * in catalog order. Plants with notes that are no longer in the catalog come last, named
  * by their id, so the user's text is never hidden.
  */
 export function plantsForYear(
   notes: Notes,
   year: string,
-  selectedPlantIds: readonly string[],
+  gardenPlantIds: readonly string[],
 ): NotesPlant[] {
   // Every plant entry counts, even a blank one: saved data never has blank entries (they're
   // pruned), so a blank one is being edited now, and must not vanish while the user types.
   const noted = Object.keys(notes[year]?.plants ?? {})
-  const wanted = new Set([...selectedPlantIds, ...noted])
+  const wanted = new Set([...gardenPlantIds, ...noted])
   const known: NotesPlant[] = PLANTS.filter((p) => wanted.has(p.id)).map((p) => ({
     id: p.id,
     name: p.name,

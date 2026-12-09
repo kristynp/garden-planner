@@ -99,7 +99,7 @@ describe('view switch', () => {
     const storage = new MemoryStorage()
     const first = render(<App storage={storage} today={TODAY} />)
     setDate(/last spring frost/i, '2027-05-19')
-    await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     await goToPage(user, 'My plan')
 
     const group = screen.getByRole('group', { name: 'Schedule view' })

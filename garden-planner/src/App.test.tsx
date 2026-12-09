@@ -71,7 +71,7 @@ describe('App', () => {
   it('asks for a last frost date once a plant is picked', async () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} />)
-    await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     await goToPage(user, 'My plan')
     expect(screen.getByRole('status')).toHaveTextContent(
       'Enter your last spring frost date to see your planting schedule.',
@@ -82,7 +82,7 @@ describe('App', () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} />)
     setDate(/last spring frost/i, '2027-05-05')
-    await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
 
     await goToPage(user, 'My plan')
     expect(screen.getByRole('heading', { name: 'March 2027' })).toBeInTheDocument()
@@ -95,7 +95,7 @@ describe('App', () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} />)
     setDate(/last spring frost/i, '2027-05-05')
-    await user.click(screen.getByRole('checkbox', { name: 'Garlic' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Fall Garlic' }))
     await goToPage(user, 'My plan')
     expect(screen.getByRole('status')).toHaveTextContent(
       'Garlic: fall planting skipped because no first fall frost date is set.',
@@ -116,7 +116,14 @@ describe('App', () => {
     // One visible label per input.
     for (const field of fields) expect(form.querySelectorAll(`label[for="${field.id}"]`)).toHaveLength(1)
     expect(within(form).getByLabelText('Last spring frost (required)')).toHaveAttribute('type', 'date')
-    expect(within(form).getByLabelText('First fall frost (optional)')).toHaveAttribute('type', 'date')
+    const firstFrost = within(form).getByLabelText('First fall frost (optional)')
+    expect(firstFrost).toHaveAttribute('type', 'date')
+    expect(firstFrost).toHaveAccessibleDescription(
+      'First fall frost: needed for anything ticked under Fall.',
+    )
+    expect(within(form).getByLabelText('Last spring frost (required)')).not.toHaveAttribute(
+      'aria-describedby',
+    )
     expect(form).toHaveTextContent('exactly as you enter them')
   })
 
@@ -124,8 +131,10 @@ describe('App', () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} />)
     await user.click(screen.getByRole('button', { name: 'Select all' }))
-    // The plant checkboxes only; selecting all doesn't opt into fall crops.
-    const boxes = PLANTS.map((p) => screen.getByRole('checkbox', { name: p.name }))
+    // Each plant's main planting: its Spring box, or a fall-only plant's Fall box.
+    const boxes = PLANTS.map((p) =>
+      screen.getByRole('checkbox', { name: `${p.fallPlant ? 'Fall' : 'Spring'} ${p.name}` }),
+    )
     expect(boxes.every((b) => (b as HTMLInputElement).checked)).toBe(true)
     await user.click(screen.getByRole('button', { name: 'Clear' }))
     expect(boxes.some((b) => (b as HTMLInputElement).checked)).toBe(false)
@@ -137,7 +146,7 @@ describe('App', () => {
     const first = render(<App storage={storage} />)
     setDate(/last spring frost/i, '2027-05-05')
     setDate(/first fall frost/i, '2027-10-07')
-    await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     first.unmount()
 
     // With no hash, a returning user with a plan lands on My plan.
@@ -149,8 +158,8 @@ describe('App', () => {
     await goToPage(user, 'Setup')
     expect(screen.getByLabelText(/last spring frost/i)).toHaveValue('2027-05-05')
     expect(screen.getByLabelText(/first fall frost/i)).toHaveValue('2027-10-07')
-    expect(screen.getByRole('checkbox', { name: 'Tomato' })).toBeChecked()
-    expect(screen.getByRole('checkbox', { name: 'Pepper' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Spring Tomato' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Spring Pepper' })).not.toBeChecked()
   })
 
   it('falls back to defaults when stored data is corrupt', () => {
@@ -186,7 +195,7 @@ describe('pages', () => {
     expect(pageHeading()).toHaveTextContent('My plan')
     expect(screen.getByRole('heading', { name: 'Planting schedule' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Frost dates' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: /choose what you're growing/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Plants' })).not.toBeInTheDocument()
     // The default doesn't rewrite the URL.
     expect(window.location.hash).toBe('')
   })
@@ -212,7 +221,7 @@ describe('pages', () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} />)
     setDate(/last spring frost/i, '2027-05-05')
-    await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     expect(pageHeading()).toHaveTextContent('Setup')
   })
 
@@ -249,7 +258,7 @@ describe('pages', () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} />)
     setDate(/last spring frost/i, '2027-05-05')
-    await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     await goToPage(user, 'My plan')
     // The user is now "ready", but the hash-less entry still means the page it showed: Setup.
     act(() => {
@@ -288,7 +297,7 @@ describe('pages', () => {
     const main = screen.getByRole('main')
     const seePlan = within(main).getByRole('link', { name: 'See my plan' })
     // After the plant picker, so it's where the user ends up once they've chosen.
-    const plants = screen.getByRole('group', { name: /choose what you're growing/i })
+    const plants = screen.getByRole('table', { name: 'Plants' })
     expect(plants.compareDocumentPosition(seePlan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(seePlan).toHaveAttribute('href', '#plan')
 
@@ -306,7 +315,7 @@ describe('pages', () => {
     await user.click(goToSetup)
     expect(await screen.findByRole('heading', { level: 2, name: 'Setup' })).toHaveFocus()
     setDate(/last spring frost/i, '2027-05-05')
-    await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     await goToPage(user, 'My plan')
     expect(screen.queryByRole('link', { name: 'Go to Setup' })).not.toBeInTheDocument()
 
@@ -325,7 +334,7 @@ describe('accessibility', () => {
     expect(document.title).toMatch(/garden planner/i)
   })
 
-  it('has one h1, a main landmark, a labelled nav and a labelled plant fieldset', async () => {
+  it('has one h1, a main landmark, a labelled nav and a labelled plant table', async () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} />)
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
@@ -333,7 +342,7 @@ describe('accessibility', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Garden planner' })).toBeInTheDocument()
     expect(screen.getByRole('main')).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Pages' })).toBeInTheDocument()
-    expect(screen.getByRole('group', { name: /choose what you're growing/i })).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: 'Plants' })).toBeInTheDocument()
     await goToPage(user, 'My plan')
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
   })
@@ -342,7 +351,7 @@ describe('accessibility', () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} />)
     setDate(/last spring frost/i, '2027-05-05')
-    await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     const levels = () =>
       screen.getAllByRole('heading').map((h) => Number(h.tagName.slice(1)))
     const assertInOrder = (ls: number[]) => {
@@ -367,9 +376,9 @@ describe('accessibility', () => {
     render(<App storage={new MemoryStorage()} />)
     setDate(/last spring frost/i, '2027-05-05')
     await user.click(screen.getByRole('button', { name: 'Select all' }))
+    // The plant picker is named by its table, not as a region (it would repeat "Plants").
     expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-labelledby'))).toEqual([
       'settings-heading',
-      'plants-heading',
     ])
     await goToPage(user, 'My plan')
     expect(screen.getByRole('heading', { name: 'March 2027' })).toBeInTheDocument()

@@ -135,11 +135,33 @@ function fallCropEvents(plant: Plant, fall: IsoDate): ScheduleEvent[] {
   return events
 }
 
+/** Which of a plant's plantings to schedule: its own steps (`main`) and/or its fall crop. */
+type Plantings = { main: boolean; fallCrop: boolean }
+
 function scheduleWithoutSort(
   plant: Plant,
-  { spring, fall }: Frosts,
-  withFallCrop: boolean,
+  frosts: Frosts,
+  { main, fallCrop }: Plantings,
 ): ScheduleResult {
+  const events: ScheduleEvent[] = []
+  const warnings: string[] = []
+  if (main) {
+    const result = mainEvents(plant, frosts)
+    events.push(...result.events)
+    warnings.push(...result.warnings)
+  }
+  if (fallCrop && hasFallCrop(plant)) {
+    if (frosts.fall === undefined) {
+      warnings.push(`${plant.name}: fall crop skipped because no first fall frost date is set.`)
+    } else {
+      events.push(...fallCropEvents(plant, frosts.fall))
+    }
+  }
+  return { events, warnings }
+}
+
+/** A plant's own steps: spring ones from the last frost, a fall planting from the first. */
+function mainEvents(plant: Plant, { spring, fall }: Frosts): ScheduleResult {
   const events: ScheduleEvent[] = []
   const warnings: string[] = []
   if (plant.startIndoors) {
@@ -165,13 +187,6 @@ function scheduleWithoutSort(
       events.push(rangeEvent(plant, 'fallPlant', plant.fallPlant, fall))
     }
   }
-  if (withFallCrop && hasFallCrop(plant)) {
-    if (fall === undefined) {
-      warnings.push(`${plant.name}: fall crop skipped because no first fall frost date is set.`)
-    } else {
-      events.push(...fallCropEvents(plant, fall))
-    }
-  }
   return { events, warnings }
 }
 
@@ -182,24 +197,31 @@ export function computeSchedule(
   withFallCrop = false,
 ): ScheduleResult {
   const { frosts, warnings } = prepare(settings)
-  const result = scheduleWithoutSort(plant, frosts, withFallCrop)
+  const result = scheduleWithoutSort(plant, frosts, { main: true, fallCrop: withFallCrop })
   result.events.sort(compareEvents)
   return { events: result.events, warnings: [...warnings, ...result.warnings] }
 }
 
 /**
  * Events for all plants sorted by start date, then event kind, then plant input order.
- * Plants in `fallCropPlantIds` also get their fall crop, if they have one.
+ * Plants in `fallCropPlantIds` get their fall crop, if they have one. Plants in
+ * `mainPlantIds` get their own steps (spring steps, or a fall-only plant's fall planting);
+ * when it is omitted, every plant does. So a plant only in `fallCropPlantIds` gets just
+ * its fall crop.
  */
 export function computeGardenSchedule(
   plants: readonly Plant[],
   settings: Settings,
   fallCropPlantIds: ReadonlySet<string> = new Set(),
+  mainPlantIds?: ReadonlySet<string>,
 ): ScheduleResult {
   const { frosts, warnings } = prepare(settings)
   const events: ScheduleEvent[] = []
   for (const plant of plants) {
-    const result = scheduleWithoutSort(plant, frosts, fallCropPlantIds.has(plant.id))
+    const result = scheduleWithoutSort(plant, frosts, {
+      main: mainPlantIds === undefined || mainPlantIds.has(plant.id),
+      fallCrop: fallCropPlantIds.has(plant.id),
+    })
     events.push(...result.events)
     warnings.push(...result.warnings)
   }

@@ -20,10 +20,18 @@ export type ViewMode = 'list' | 'week' | 'month'
 
 export type AppState = {
   settings: StoredSettings
+  /**
+   * Plants whose main planting the user chose, without duplicates: the Spring checkbox, or
+   * for fall-only plants such as garlic the Fall checkbox (see lib/plantSelection). Each
+   * gets its own steps. The name predates the Spring/Fall columns and is kept so old saves
+   * load unchanged.
+   */
   selectedPlantIds: string[]
   /**
-   * Plants the user also wants a fall crop of, without duplicates. Only selected plants
-   * get one; the opt-in is kept while a plant is unselected. Optional in older saves.
+   * Plants the user wants a fall crop of (the Fall checkbox of a plant with a fall crop),
+   * without duplicates. Independent of selectedPlantIds: a plant only here is grown in fall
+   * only. Older saves could keep an opt-in for an unselected plant (it was then ignored);
+   * those now load as fall-only plantings. Optional in older saves.
    */
   fallCropPlantIds: string[]
   /** Optional in stored data (older saves don't have it); always set once loaded. */

@@ -260,6 +260,10 @@ a {
   min-width: 0;
 }
 
+.fields-hint {
+  margin: 0.5rem 0 0;
+}
+
 .field label {
   font-weight: 600;
   align-self: end;
@@ -366,47 +370,50 @@ button:hover {
   box-shadow: inset 0 0 0 2px var(--button-text);
 }
 
-/* Plain labelled checkboxes in a wrapping grid: three columns in the 44rem layout, one at
-   320px or 200% zoom (11rem is wider than half the ~272px content box there). Row-major,
-   so the alphabetical order reads left to right, the same as the tab order. */
-.plant-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-  gap: 0 1rem;
+/* Plant table: Plant, Spring and Fall. Kept quiet: no borders or stripes, small muted
+   headers like the task table's, tight rows. Fixed layout: the two checkbox columns are
+   3.5rem each (room for the ~40px 0.8rem semi-bold "Spring" header), and the plant name
+   takes the rest, wrapping inside its cell (overflow-wrap: anywhere from .card). At 320px
+   the card's content box is about 272px, so the name gets about 160px and nothing scrolls
+   sideways. Each row is at least 24px (the checkbox) plus 4px padding above and below, so
+   the 24x24px boxes never crowd each other. A season with no planting is left blank, with
+   visually hidden text for screen readers. */
+.plant-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
 }
 
-.plant-list li {
-  padding: 0.25rem 0;
-  min-width: 0;
+.plant-table th,
+.plant-table td {
+  padding: 0.25rem 0.75rem 0.25rem 0;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
 }
 
-.plant-option {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
+.plant-table thead th {
+  padding-top: 0;
+  padding-bottom: 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-muted); /* 7.3:1 on surface */
 }
 
-/* A selected plant's "Also plant a fall crop" checkbox, indented to line up under the
-   plant's name. Only its own grid row grows; the other cells don't move. */
-.fall-crop-option {
-  margin: 0.25rem 0 0 2rem;
-  font-size: 0.95rem;
+.plant-table .season-col,
+.plant-table .season-cell {
+  width: 3.5rem;
+  padding-right: 0;
+  text-align: center;
 }
 
-.plant-list input[type='checkbox'] {
+.season-cell input[type='checkbox'] {
   width: 1.5rem;
   height: 1.5rem;
   margin: 0;
-  flex: none;
+  vertical-align: top;
   accent-color: var(--checkbox);
-}
-
-.plant-list label {
-  display: block;
-  min-height: 1.5rem;
   cursor: pointer;
 }
 
@@ -992,8 +999,7 @@ body {
 }
 
 /* Long words (e.g. in plant names) wrap instead of forcing horizontal scrolling. */
-.card,
-.plant-list li {
+.card {
   overflow-wrap: anywhere;
 }
 

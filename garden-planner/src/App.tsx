@@ -10,7 +10,13 @@ import type { FetchLike } from './lib/frostLookup'
 import { currentSeasonYear, setGeneralNote, setPlantNote } from './lib/notes'
 import { restoreYears } from './lib/notesBackup'
 import { hasPlanInputs, PAGE_NAMES, pageFromHash, pageHash, PAGES, pageTitle, type Page } from './lib/pages'
-import { PLANTS } from './lib/plants'
+import {
+  clearSelection,
+  gardenPlantIds,
+  selectAllMain,
+  setChosen,
+  type SelectionList,
+} from './lib/plantSelection'
 import { loadState, saveState, type AppState, type StorageLike } from './lib/storage'
 import { setDone } from './lib/tasks'
 import type { ZipCentroids } from './lib/zip'
@@ -49,7 +55,7 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
   // The page comes from the URL hash. "#setup", "#plan" or "#notes" pins it; any other hash gets
   // the default chosen at load, so finishing setup doesn't jump the user away mid-task, and
   // Back to the hash-less entry returns to the page it showed.
-  const [readyAtLoad] = useState(() => hasPlanInputs(state.settings, state.selectedPlantIds))
+  const [readyAtLoad] = useState(() => hasPlanInputs(state.settings, state))
   const [page, setPage] = useState<Page>(() => pageFromHash(window.location.hash, readyAtLoad))
   const pageHeadingRef = useRef<HTMLHeadingElement>(null)
   // Set only when the user switches pages, so focus stays put on the first load.
@@ -86,18 +92,8 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
     setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }))
   }
 
-  function handleToggle(id: string, checked: boolean) {
-    setState((s) => {
-      const others = s.selectedPlantIds.filter((p) => p !== id)
-      return { ...s, selectedPlantIds: checked ? [...others, id] : others }
-    })
-  }
-
-  function handleFallCropToggle(id: string, checked: boolean) {
-    setState((s) => {
-      const others = s.fallCropPlantIds.filter((p) => p !== id)
-      return { ...s, fallCropPlantIds: checked ? [...others, id] : others }
-    })
+  function handleToggle(list: SelectionList, id: string, checked: boolean) {
+    setState((s) => setChosen(s, list, id, checked))
   }
 
   return (
@@ -143,11 +139,8 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
               selectedPlantIds={state.selectedPlantIds}
               fallCropPlantIds={state.fallCropPlantIds}
               onToggle={handleToggle}
-              onFallCropToggle={handleFallCropToggle}
-              onSelectAll={() =>
-                setState((s) => ({ ...s, selectedPlantIds: PLANTS.map((p) => p.id) }))
-              }
-              onClear={() => setState((s) => ({ ...s, selectedPlantIds: [] }))}
+              onSelectAll={() => setState(selectAllMain)}
+              onClear={() => setState(clearSelection)}
             />
             <p className="page-link">
               <a href={pageHash('plan')}>See my plan</a>
@@ -156,7 +149,7 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
         ) : page === 'notes' ? (
           <NotesPage
             notes={state.notes}
-            selectedPlantIds={state.selectedPlantIds}
+            gardenPlantIds={gardenPlantIds(state)}
             currentYear={currentSeasonYear(state.settings.lastFrost, today)}
             onGeneralChange={(year, text) =>
               setState((s) => ({ ...s, notes: setGeneralNote(s.notes, year, text) }))

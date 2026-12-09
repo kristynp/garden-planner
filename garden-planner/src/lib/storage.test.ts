@@ -213,10 +213,24 @@ describe('fall crops', () => {
     expect(loadState(storageWith({ fallCropPlantIds: 'lettuce' })).fallCropPlantIds).toEqual([])
   })
 
-  it('keeps an opt-in for a plant that is not selected', () => {
+  it('keeps an opt-in for a plant that is not selected (a fall-only planting)', () => {
     const storage = new MemoryStorage()
     saveState({ ...defaultState(), selectedPlantIds: [], fallCropPlantIds: ['pea'] }, storage)
     expect(loadState(storage).fallCropPlantIds).toEqual(['pea'])
+  })
+
+  it('loads an older save with an opt-in kept for an unselected plant unchanged', () => {
+    // Saved before Spring and Fall were separate: lettuce unticked, its fall crop kept.
+    // The fields load as they were; that now means lettuce is grown in fall only.
+    const state = loadState(
+      storageWith({
+        settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07' },
+        selectedPlantIds: ['tomato', 'garlic'],
+        fallCropPlantIds: ['lettuce', 'broccoli'],
+      }),
+    )
+    expect(state.selectedPlantIds).toEqual(['tomato', 'garlic'])
+    expect(state.fallCropPlantIds).toEqual(['lettuce', 'broccoli'])
   })
 })
 

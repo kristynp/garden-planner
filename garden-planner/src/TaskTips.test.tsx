@@ -81,12 +81,13 @@ function rowHeaderOf(toggle: HTMLElement): HTMLElement {
 describe('Setup plant picker', () => {
   it('shows plain labelled checkboxes without the tips', () => {
     render(<App storage={new MemoryStorage()} />)
-    const basil = screen.getByRole('checkbox', { name: 'Basil' })
+    const basil = screen.getByRole('checkbox', { name: 'Spring Basil' })
     expect(basil).not.toHaveAttribute('aria-describedby')
     expect(basil).toHaveAccessibleDescription('')
-    const group = screen.getByRole('group', { name: /choose what you're growing/i })
-    expect(within(group).queryByText(BASIL_TIPS)).not.toBeInTheDocument()
-    expect(group.querySelector('.plant-notes')).toBeNull()
+    const picker = screen.getByRole('table', { name: 'Plants' })
+    expect(within(picker).queryByText(BASIL_TIPS)).not.toBeInTheDocument()
+    expect(within(picker).queryAllByRole('button')).toHaveLength(0)
+    expect(picker.querySelector('.plant-notes')).toBeNull()
   })
 })
 

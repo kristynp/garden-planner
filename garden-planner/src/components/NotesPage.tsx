@@ -16,7 +16,8 @@ import { NotesBackup } from './NotesBackup'
 
 type Props = {
   notes: Notes
-  selectedPlantIds: readonly string[]
+  /** Plants in the garden, chosen for spring, fall or both (see gardenPlantIds). */
+  gardenPlantIds: readonly string[]
   /** The season being planned (see currentSeasonYear); selected when the page opens. */
   currentYear: string
   onGeneralChange: (year: string, text: string) => void
@@ -31,7 +32,7 @@ type Props = {
 
 export function NotesPage({
   notes,
-  selectedPlantIds,
+  gardenPlantIds,
   currentYear,
   onGeneralChange,
   onPlantChange,
@@ -42,7 +43,7 @@ export function NotesPage({
   const [year, setYear] = useState(currentYear)
   const years = yearOptions(notes, currentYear)
   const yearNotes = notes[year]
-  const plants = plantsForYear(notes, year, selectedPlantIds)
+  const plants = plantsForYear(notes, year, gardenPlantIds)
   const earlierGeneral = earlierGeneralNotes(notes, year)
 
   return (

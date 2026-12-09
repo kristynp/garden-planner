@@ -255,6 +255,28 @@ describe('fall crops', () => {
     expect(() => computeSchedule(p, settings, true)).toThrow(/bad: fallDirectSow range/)
   })
 
+  it('gives main steps only to plants in mainPlantIds, when given', () => {
+    const plants = [plant('lettuce'), plant('pea'), plant('garlic')]
+    const result = computeGardenSchedule(
+      plants,
+      settings,
+      new Set(['lettuce', 'pea']),
+      new Set(['pea', 'garlic']),
+    )
+    const steps = result.events.map((e) => `${e.plantId}/${e.kind}`).sort()
+    expect(steps).toEqual([
+      'garlic/fallPlant',
+      'lettuce/fallDirectSow',
+      'pea/directSow',
+      'pea/fallDirectSow',
+    ])
+  })
+
+  it('schedules nothing for a plant in neither set', () => {
+    const result = computeGardenSchedule([plant('lettuce')], settings, new Set(), new Set())
+    expect(result).toEqual({ events: [], warnings: [] })
+  })
+
   it('only gives fall crops to the plants in the set', () => {
     const plants = [plant('lettuce'), plant('pea')]
     const result = computeGardenSchedule(plants, settings, new Set(['pea']))

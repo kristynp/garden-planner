@@ -3,6 +3,7 @@
 import { parseIsoDate } from './dates'
 import { formatMonthYear } from './format'
 import { PLANTS } from './plants'
+import { gardenPlants } from './plantSelection'
 import { computeGardenSchedule, type ScheduleEvent } from './schedule'
 import type { StoredSettings } from './storage'
 
@@ -39,17 +40,17 @@ export type Agenda =
   | { status: 'ready'; groups: MonthGroup[]; warnings: string[]; plantCount: number }
 
 /**
- * Builds the agenda for the selected plants from the frost dates as entered. Selected
- * plants in `fallCropPlantIds` also get their fall crop; unselected ones get nothing.
+ * Builds the agenda from the frost dates as entered. Plants in `selectedPlantIds` get their
+ * own steps (spring, or a fall-only plant's fall planting); plants in `fallCropPlantIds`
+ * get their fall crop. The two are independent, so a plant can have either or both.
  */
 export function buildAgenda(
   settings: StoredSettings,
   selectedPlantIds: readonly string[],
   fallCropPlantIds: readonly string[] = [],
 ): Agenda {
-  const selected = new Set(selectedPlantIds)
   // Catalog order, so plants that share a date always list in the same order.
-  const plants = PLANTS.filter((p) => selected.has(p.id))
+  const plants = gardenPlants({ selectedPlantIds, fallCropPlantIds })
   const { lastFrost, firstFrost } = settings
   if (lastFrost === undefined || plants.length === 0) {
     return {
@@ -63,6 +64,7 @@ export function buildAgenda(
       plants,
       { lastFrost, firstFrost },
       new Set(fallCropPlantIds),
+      new Set(selectedPlantIds),
     )
     return {
       status: 'ready',

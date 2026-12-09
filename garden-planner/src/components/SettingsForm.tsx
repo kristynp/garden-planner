@@ -70,10 +70,15 @@ export function SettingsForm({
             id="first-frost"
             type="date"
             value={firstFrost ?? ''}
+            aria-describedby="first-frost-hint"
             onChange={(e) => onFirstFrostChange(e.target.value)}
           />
         </div>
       </div>
+      {/* Under the grid, not in the field: each field is a two-row subgrid (label, input). */}
+      <p id="first-frost-hint" className="hint fields-hint">
+        First fall frost: needed for anything ticked under Fall.
+      </p>
     </section>
   )
 }

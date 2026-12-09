@@ -52,7 +52,7 @@ async function renderTomato() {
   const user = userEvent.setup()
   render(<App storage={new MemoryStorage()} today={TODAY} />)
   setDate(/last spring frost/i, '2027-05-19')
-  await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+  await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
   await goToPage(user, 'My plan')
   return user
 }
@@ -70,7 +70,7 @@ describe('calendar file download', () => {
     expect(screen.queryByRole('button', { name: BUTTON })).not.toBeInTheDocument()
 
     await goToPage(user, 'Setup')
-    await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     await goToPage(user, 'My plan')
     expect(screen.getByRole('button', { name: BUTTON })).toBeEnabled()
 
@@ -78,7 +78,7 @@ describe('calendar file download', () => {
     expect(screen.getByRole('button', { name: BUTTON })).toBeInTheDocument()
 
     await goToPage(user, 'Setup')
-    await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     await goToPage(user, 'My plan')
     expect(screen.queryByRole('button', { name: BUTTON })).not.toBeInTheDocument()
   })
@@ -143,7 +143,7 @@ describe('calendar file download', () => {
     render(<App storage={new MemoryStorage()} today={TODAY} />)
     // Last frost Feb 1, 2027: tomatoes start indoors in early December 2026.
     setDate(/last spring frost/i, '2027-02-01')
-    await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     await goToPage(user, 'My plan')
     await user.click(screen.getByRole('button', { name: BUTTON }))
     expect(clickedLinks[0].download).toBe('garden-planner-2026.ics')
@@ -182,7 +182,7 @@ describe('calendar file download', () => {
 
     // Plants are picked on Setup, so the download remounts on return and starts empty.
     await goToPage(user, 'Setup')
-    await user.click(screen.getByRole('checkbox', { name: 'Pepper' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Pepper' }))
     await goToPage(user, 'My plan')
     expect(screen.getByTestId('download-status')).toBeEmptyDOMElement()
   })

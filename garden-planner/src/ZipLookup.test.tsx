@@ -114,7 +114,7 @@ describe('ZIP code frost date lookup', () => {
 
   it('fills both frost dates, shows the station, saves the lookup and updates the plan', async () => {
     const { user, storage } = setup()
-    await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     await lookUp(user, '80202')
 
     await waitFor(() => expect(message()).toHaveTextContent(DENVER_MESSAGE))

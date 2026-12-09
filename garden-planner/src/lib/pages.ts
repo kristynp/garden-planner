@@ -1,7 +1,7 @@
 // The app's pages and how the URL hash picks between them. No router: the page is
 // just `location.hash`, so links, bookmarks and browser back/forward all work.
 
-import { PLANTS } from './plants'
+import { gardenPlants, type PlantSelection } from './plantSelection'
 import type { StoredSettings } from './storage'
 
 export type Page = 'setup' | 'plan' | 'notes'
@@ -22,14 +22,14 @@ export function pageHash(page: Page): string {
 
 /**
  * True once the user has made the choices a plan needs: a last spring frost date and at
- * least one plant from the catalog.
+ * least one plant from the catalog, in spring or fall (a fall crop alone counts).
  */
 export function hasPlanInputs(
   settings: Pick<StoredSettings, 'lastFrost'>,
-  selectedPlantIds: readonly string[],
+  selection: PlantSelection,
 ): boolean {
   if (settings.lastFrost === undefined) return false
-  return selectedPlantIds.some((id) => PLANTS.some((p) => p.id === id))
+  return gardenPlants(selection).length > 0
 }
 
 /**

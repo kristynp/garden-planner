@@ -40,14 +40,6 @@ function stored(storage: MemoryStorage): AppState {
   return JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}') as AppState
 }
 
-function fallCropBoxes(): HTMLElement[] {
-  return screen.queryAllByRole('checkbox', { name: /^Also plant a fall crop/ })
-}
-
-function fallCropHint(): HTMLElement | null {
-  return screen.queryByText(/count back from your first fall frost/)
-}
-
 function schedule(): HTMLElement {
   return screen.getByRole('region', { name: 'Planting schedule' })
 }
@@ -58,81 +50,64 @@ function taskRow(name: string): HTMLElement | undefined {
     .find((tr) => tr.textContent?.includes(name))
 }
 
-describe('fall crop opt-in on Setup', () => {
-  it('appears only for selected plants that can grow a fall crop', async () => {
+describe('fall crop checkboxes on Setup', () => {
+  it('are always shown, one per plant with a fall planting, independent of Spring', async () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} />)
-    expect(fallCropBoxes()).toHaveLength(0)
-    expect(fallCropHint()).toBeNull()
-
-    await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
-    expect(fallCropBoxes()).toHaveLength(0)
-    expect(fallCropHint()).toBeNull()
-
-    await user.click(screen.getByRole('checkbox', { name: 'Lettuce' }))
-    expect(fallCropBoxes()).toHaveLength(1)
-    expect(fallCropHint()).toBeInTheDocument()
-    const box = screen.getByRole('checkbox', { name: 'Also plant a fall crop for Lettuce' })
-    expect(box).not.toBeChecked()
-
-    await user.click(screen.getByRole('checkbox', { name: 'Lettuce' }))
-    expect(fallCropBoxes()).toHaveLength(0)
-    expect(fallCropHint()).toBeNull()
+    const names = screen
+      .getAllByRole('checkbox', { name: /^Fall / })
+      .map((b) => b.getAttribute('aria-labelledby'))
+    expect(names).toEqual(
+      [
+        'bok-choy',
+        'broccoli',
+        'bush-bean',
+        'carrot',
+        'foxtail-lily',
+        'garlic',
+        'lettuce',
+        'pea',
+        'spinach',
+        'tulip',
+      ].map((id) => `plants-fall-col plant-name-${id}`),
+    )
+    const fallLettuce = screen.getByRole('checkbox', { name: 'Fall Lettuce' })
+    await user.click(fallLettuce)
+    expect(fallLettuce).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Spring Lettuce' })).not.toBeChecked()
   })
 
-  it('names each checkbox for its plant and describes it with the hint', async () => {
+  it('comes right after its plant’s Spring checkbox in the tab order', async () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} />)
-    await user.click(screen.getByRole('button', { name: 'Select all' }))
-    const ids = fallCropBoxes().map((b) => b.id)
-    expect(ids).toEqual([
-      'fall-crop-bok-choy',
-      'fall-crop-broccoli',
-      'fall-crop-bush-bean',
-      'fall-crop-carrot',
-      'fall-crop-lettuce',
-      'fall-crop-pea',
-      'fall-crop-spinach',
-    ])
-    const broccoli = screen.getByRole('checkbox', { name: 'Also plant a fall crop for Broccoli' })
-    // The visible label text, with the plant name only for screen readers.
-    const label = document.querySelector(`label[for="${broccoli.id}"]`)
-    expect(label).toHaveTextContent('Also plant a fall crop for Broccoli')
-    expect(label?.querySelector('.visually-hidden')).toHaveTextContent('for Broccoli')
-    expect(broccoli).toHaveAccessibleDescription(/count back from your first fall frost/)
-  })
-
-  it('comes right after its plant in the tab order', async () => {
-    const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
-    const lettuce = screen.getByRole('checkbox', { name: 'Lettuce' })
-    await user.click(lettuce)
-    expect(lettuce).toHaveFocus()
+    const spring = screen.getByRole('checkbox', { name: 'Spring Lettuce' })
+    await user.click(spring)
+    expect(spring).toHaveFocus()
     await user.tab()
-    const fallCrop = screen.getByRole('checkbox', { name: 'Also plant a fall crop for Lettuce' })
-    expect(fallCrop).toHaveFocus()
+    expect(screen.getByRole('checkbox', { name: 'Fall Lettuce' })).toHaveFocus()
     await user.tab()
-    expect(screen.getByRole('checkbox', { name: 'Luffa gourd' })).toHaveFocus()
+    expect(screen.getByRole('checkbox', { name: 'Spring Luffa gourd' })).toHaveFocus()
   })
 
   it('saves the opt-in and restores it after a reload', async () => {
     const user = userEvent.setup()
     const storage = new MemoryStorage()
     const first = render(<App storage={storage} />)
-    await user.click(screen.getByRole('checkbox', { name: 'Pea' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Also plant a fall crop for Pea' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Fall Pea' }))
     expect(stored(storage).fallCropPlantIds).toEqual(['pea'])
+    expect(stored(storage).selectedPlantIds).toEqual([])
     first.unmount()
 
     render(<App storage={storage} />)
-    expect(screen.getByRole('checkbox', { name: 'Also plant a fall crop for Pea' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Fall Pea' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Spring Pea' })).not.toBeChecked()
   })
 
-  it('has no axe violations with fall crop checkboxes shown', async () => {
+  it('has no axe violations with fall crops ticked', async () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} />)
     await user.click(screen.getByRole('button', { name: 'Select all' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Also plant a fall crop for Broccoli' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Fall Broccoli' }))
     expect(await axeViolations()).toEqual([])
   })
 })
@@ -143,19 +118,19 @@ describe('fall crops in the plan', () => {
     render(<App storage={new MemoryStorage()} />)
     setDate(/last spring frost/i, LAST_FROST)
     setDate(/first fall frost/i, FIRST_FROST)
-    await user.click(screen.getByRole('checkbox', { name: 'Lettuce' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Lettuce' }))
 
     await goToPage(user, 'My plan')
     expect(taskRow(LETTUCE_FALL_SOW)).toBeUndefined()
 
     await goToPage(user, 'Setup')
-    await user.click(screen.getByRole('checkbox', { name: 'Also plant a fall crop for Lettuce' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Fall Lettuce' }))
     await goToPage(user, 'My plan')
     expect(taskRow(LETTUCE_FALL_SOW)).toHaveTextContent('Aug 12 – Aug 26')
     expect(screen.getByRole('table', { name: 'August 2027' })).toBeInTheDocument()
 
     await goToPage(user, 'Setup')
-    await user.click(screen.getByRole('checkbox', { name: 'Also plant a fall crop for Lettuce' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Fall Lettuce' }))
     await goToPage(user, 'My plan')
     expect(taskRow(LETTUCE_FALL_SOW)).toBeUndefined()
   })
@@ -200,7 +175,20 @@ describe('fall crops in the plan', () => {
     expect(taskRow(LETTUCE_FALL_SOW)).toBeDefined()
   })
 
-  it('does not schedule a stored opt-in for a plant that is not selected', () => {
+  it('schedules a fall-only crop: fall tasks, no spring ones', async () => {
+    const user = userEvent.setup()
+    render(<App storage={new MemoryStorage()} />)
+    setDate(/last spring frost/i, LAST_FROST)
+    setDate(/first fall frost/i, FIRST_FROST)
+    await user.click(screen.getByRole('checkbox', { name: 'Fall Lettuce' }))
+    await goToPage(user, 'My plan')
+    expect(taskRow(LETTUCE_FALL_SOW)).toHaveTextContent('Aug 12 – Aug 26')
+    expect(taskRow('Lettuce: Direct sow outdoors')).toBeUndefined()
+    expect(screen.getByRole('status')).toHaveTextContent('1 planting date for 1 plant.')
+  })
+
+  it('loads an older save’s opt-in for an unselected plant as a fall-only crop', () => {
+    // Before Spring and Fall were separate, this opt-in was kept but ignored.
     render(
       <App
         storage={storageWith({
@@ -210,7 +198,27 @@ describe('fall crops in the plan', () => {
         })}
       />,
     )
-    expect(taskRow('Lettuce')).toBeUndefined()
+    expect(taskRow(LETTUCE_FALL_SOW)).toHaveTextContent('Aug 12 – Aug 26')
+    expect(taskRow('Lettuce: Direct sow outdoors')).toBeUndefined()
+  })
+
+  it('removes the spring tasks but keeps the fall ones when Spring is unticked', async () => {
+    const user = userEvent.setup()
+    render(
+      <App
+        storage={storageWith({
+          settings: { lastFrost: LAST_FROST, firstFrost: FIRST_FROST },
+          selectedPlantIds: ['lettuce'],
+          fallCropPlantIds: ['lettuce'],
+        })}
+      />,
+    )
+    expect(taskRow('Lettuce: Direct sow outdoors')).toBeDefined()
+    await goToPage(user, 'Setup')
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Lettuce' }))
+    await goToPage(user, 'My plan')
+    expect(taskRow('Lettuce: Direct sow outdoors')).toBeUndefined()
+    expect(taskRow(LETTUCE_FALL_SOW)).toBeDefined()
   })
 
   it('marks a fall task done under its own key, apart from the spring sowing', async () => {

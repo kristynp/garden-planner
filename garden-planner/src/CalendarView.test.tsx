@@ -51,7 +51,7 @@ async function renderTomatoCalendar(today = TODAY) {
   const user = userEvent.setup()
   render(<App storage={new MemoryStorage()} today={today} />)
   setDate(/last spring frost/i, '2027-05-19')
-  await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+  await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
   await goToPage(user, 'My plan')
   await user.click(screen.getByRole('button', { name: 'Month' }))
   return user
@@ -62,7 +62,7 @@ describe('view switch', () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} today={TODAY} />)
     setDate(/last spring frost/i, '2027-05-19')
-    await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     await goToPage(user, 'My plan')
 
     const list = screen.getByRole('button', { name: 'List' })
@@ -109,7 +109,7 @@ describe('view switch', () => {
 
     await goToPage(user, 'Setup')
     setDate(/last spring frost/i, '2027-05-19')
-    await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     await goToPage(user, 'My plan')
     expect(screen.getByRole('button', { name: 'Month' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('status')).toHaveTextContent('3 planting dates for 1 plant.')
@@ -238,7 +238,7 @@ describe('month grid', () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} today={TODAY} />)
     setDate(/last spring frost/i, '2027-05-19')
-    await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     await goToPage(user, 'My plan')
     await user.click(screen.getByRole('button', { name: 'Month' }))
     for (const target of ['February 2027', 'January 2027', 'December 2026']) {

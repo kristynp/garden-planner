@@ -1,90 +1,105 @@
-import { hasFallCrop, PLANTS, type Plant } from '../lib/plants'
+import { PLANTS, type Plant } from '../lib/plants'
+import {
+  fallOption,
+  isChosen,
+  springOption,
+  type PlantSelection,
+  type SelectionList,
+} from '../lib/plantSelection'
 
-const FALL_CROP_HINT_ID = 'fall-crop-hint'
+const HEADING_ID = 'plants-heading'
+const SPRING_COL_ID = 'plants-spring-col'
+const FALL_COL_ID = 'plants-fall-col'
 
-type Props = {
-  selectedPlantIds: readonly string[]
-  /** Plants the user also wants a fall crop of. */
-  fallCropPlantIds: readonly string[]
-  onToggle: (id: string, checked: boolean) => void
-  onFallCropToggle: (id: string, checked: boolean) => void
+type Props = PlantSelection & {
+  /** A season's checkbox for a plant changed; `list` is the stored list it maps to. */
+  onToggle: (list: SelectionList, id: string, checked: boolean) => void
   onSelectAll: () => void
   onClear: () => void
 }
 
+type Season = {
+  name: string
+  headerId: string
+  option: (plant: Plant) => SelectionList | undefined
+}
+
+const SEASONS: readonly Season[] = [
+  { name: 'Spring', headerId: SPRING_COL_ID, option: springOption },
+  { name: 'Fall', headerId: FALL_COL_ID, option: fallOption },
+]
+
 /**
- * The plant checkboxes. A selected plant that can grow a fall crop also gets an "Also plant
- * a fall crop" checkbox under its name. Its visible label is the same for every plant, so a
- * visually hidden "for Lettuce" makes each accessible name unique and says which plant it
- * belongs to (a fieldset per plant would add a legend and border to every grid cell).
+ * The plants as a table: one row per plant, with a Spring and a Fall checkbox (see
+ * lib/plantSelection for what each maps to). Like the Done column in TaskTable, each
+ * checkbox is named by its column header plus its row's plant ("Spring Lettuce"), so the
+ * visible headers are the labels and every name is unique. A season the plant has no
+ * planting for is left visually blank, with "No spring planting" for screen readers, so
+ * a missing checkbox isn't mistaken for a broken one.
  */
 export function PlantPicker({
   selectedPlantIds,
   fallCropPlantIds,
   onToggle,
-  onFallCropToggle,
   onSelectAll,
   onClear,
 }: Props) {
-  const selected = new Set(selectedPlantIds)
-  const fallCrops = new Set(fallCropPlantIds)
-  const canOfferFallCrop = (plant: Plant) => selected.has(plant.id) && hasFallCrop(plant)
-  // The hint describes the fall crop checkboxes, so it is shown only alongside them.
-  const showFallCropHint = PLANTS.some(canOfferFallCrop)
+  const selection = { selectedPlantIds, fallCropPlantIds }
   return (
-    <section className="card" aria-labelledby="plants-heading">
-      <h3 id="plants-heading">Plants</h3>
-      <fieldset>
-        <legend>Choose what you're growing</legend>
-        <div className="button-row">
-          <button type="button" onClick={onSelectAll}>
-            Select all
-          </button>
-          <button type="button" onClick={onClear}>
-            Clear
-          </button>
-        </div>
-        <ul className="plant-list">
+    // Not a named region: the table carries the "Plants" name, so it isn't announced twice.
+    <section className="card">
+      <h3 id={HEADING_ID}>Plants</h3>
+      <div className="button-row">
+        <button type="button" onClick={onSelectAll}>
+          Select all
+        </button>
+        <button type="button" onClick={onClear}>
+          Clear
+        </button>
+      </div>
+      <table className="plant-table" aria-labelledby={HEADING_ID}>
+        <thead>
+          <tr>
+            <th scope="col">Plant</th>
+            {SEASONS.map((season) => (
+              <th key={season.name} scope="col" id={season.headerId} className="season-col">
+                {season.name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
           {PLANTS.map((plant) => {
-            const inputId = `plant-${plant.id}`
-            const fallCropId = `fall-crop-${plant.id}`
-            const isSelected = selected.has(plant.id)
+            const nameId = `plant-name-${plant.id}`
             return (
-              <li key={plant.id}>
-                <div className="plant-option">
-                  <input
-                    id={inputId}
-                    type="checkbox"
-                    checked={isSelected}
-                    onChange={(e) => onToggle(plant.id, e.target.checked)}
-                  />
-                  <label htmlFor={inputId}>{plant.name}</label>
-                </div>
-                {canOfferFallCrop(plant) && (
-                  <div className="plant-option fall-crop-option">
-                    <input
-                      id={fallCropId}
-                      type="checkbox"
-                      checked={fallCrops.has(plant.id)}
-                      aria-describedby={FALL_CROP_HINT_ID}
-                      onChange={(e) => onFallCropToggle(plant.id, e.target.checked)}
-                    />
-                    <label htmlFor={fallCropId}>
-                      Also plant a fall crop{' '}
-                      <span className="visually-hidden">for {plant.name}</span>
-                    </label>
-                  </div>
-                )}
-              </li>
+              <tr key={plant.id}>
+                <th scope="row" id={nameId}>
+                  {plant.name}
+                </th>
+                {SEASONS.map((season) => {
+                  const list = season.option(plant)
+                  return (
+                    <td key={season.name} className="season-cell">
+                      {list === undefined ? (
+                        <span className="visually-hidden">
+                          No {season.name.toLowerCase()} planting
+                        </span>
+                      ) : (
+                        <input
+                          type="checkbox"
+                          aria-labelledby={`${season.headerId} ${nameId}`}
+                          checked={isChosen(selection, list, plant.id)}
+                          onChange={(e) => onToggle(list, plant.id, e.currentTarget.checked)}
+                        />
+                      )}
+                    </td>
+                  )
+                })}
+              </tr>
             )
           })}
-        </ul>
-        {showFallCropHint && (
-          <p id={FALL_CROP_HINT_ID} className="hint">
-            A fall crop's dates count back from your first fall frost.
-          </p>
-        )}
-      </fieldset>
+        </tbody>
+      </table>
     </section>
   )
 }

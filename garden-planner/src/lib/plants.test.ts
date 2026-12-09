@@ -57,6 +57,15 @@ describe('PLANTS catalog', () => {
     }
   })
 
+  // Each plant's Spring and Fall checkboxes map to separate lists (see plantSelection),
+  // which needs a fall-planted plant to have no spring steps and no fall crop.
+  it('keeps fall-planted plants apart from spring plants and fall crops', () => {
+    for (const p of PLANTS.filter((p) => p.fallPlant)) {
+      expect(p.startIndoors ?? p.transplant ?? p.directSow, p.id).toBeUndefined()
+      expect(p.fallCrop, p.id).toBeUndefined()
+    }
+  })
+
   it('offers a fall crop for exactly the expected plants', () => {
     const withFallCrop = PLANTS.filter((p) => p.fallCrop).map((p) => p.id)
     expect(new Set(withFallCrop)).toEqual(FALL_CROP_IDS)

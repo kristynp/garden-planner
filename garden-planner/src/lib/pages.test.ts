@@ -23,16 +23,27 @@ describe('pageFromHash', () => {
 })
 
 describe('hasPlanInputs', () => {
+  const FROST = { lastFrost: '2027-05-05' }
+  const main = (...ids: string[]) => ({ selectedPlantIds: ids, fallCropPlantIds: [] })
+  const fallCrop = (...ids: string[]) => ({ selectedPlantIds: [], fallCropPlantIds: ids })
+
   it('needs both a last frost date and a plant', () => {
-    expect(hasPlanInputs({}, [])).toBe(false)
-    expect(hasPlanInputs({ lastFrost: '2027-05-05' }, [])).toBe(false)
-    expect(hasPlanInputs({}, ['tomato'])).toBe(false)
-    expect(hasPlanInputs({ lastFrost: '2027-05-05' }, ['tomato'])).toBe(true)
+    expect(hasPlanInputs({}, main())).toBe(false)
+    expect(hasPlanInputs(FROST, main())).toBe(false)
+    expect(hasPlanInputs({}, main('tomato'))).toBe(false)
+    expect(hasPlanInputs(FROST, main('tomato'))).toBe(true)
+  })
+
+  it('counts a fall crop on its own as a plant', () => {
+    expect(hasPlanInputs(FROST, fallCrop('lettuce'))).toBe(true)
+    expect(hasPlanInputs({}, fallCrop('lettuce'))).toBe(false)
+    // Tomato has no fall crop, so this opt-in means nothing.
+    expect(hasPlanInputs(FROST, fallCrop('tomato'))).toBe(false)
   })
 
   it('ignores plant ids that are not in the catalog', () => {
-    expect(hasPlanInputs({ lastFrost: '2027-05-05' }, ['not-a-plant'])).toBe(false)
-    expect(hasPlanInputs({ lastFrost: '2027-05-05' }, ['not-a-plant', 'tomato'])).toBe(true)
+    expect(hasPlanInputs(FROST, main('not-a-plant'))).toBe(false)
+    expect(hasPlanInputs(FROST, main('not-a-plant', 'tomato'))).toBe(true)
   })
 })
 
