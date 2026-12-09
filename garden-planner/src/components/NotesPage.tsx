@@ -3,6 +3,7 @@ import {
   earlierGeneralNotes,
   earlierPlantNotes,
   MAX_NOTE_LENGTH,
+  plantNoteStatus,
   plantsForYear,
   yearOptions,
   type Notes,
@@ -110,7 +111,8 @@ export function NotesPage({
             </p>
           </>
         ) : (
-          <ul className="plant-notes-list">
+          // Keyed by year, so switching years starts with every row collapsed again.
+          <ul key={year} className="plant-notes-list">
             {plants.map((plant) => (
               <PlantNotes
                 key={plant.id}
@@ -138,69 +140,101 @@ type PlantNotesProps = {
   onChange: (field: keyof PlantNote, text: string) => void
 }
 
-/** One plant's two note fields for the year, and its notes from earlier years. */
+/**
+ * One plant as a compact disclosure row: the name and a short status, as a button inside
+ * the plant's heading. Expanding it shows the two note fields for the year and the plant's
+ * notes from earlier years. Open or closed is kept only while the page is shown.
+ */
 function PlantNotes({ plant, year, note, notes, onChange }: PlantNotesProps) {
   // useId, not the plant id, so ids stay valid for any stored plant id.
   const id = useId()
+  const [open, setOpen] = useState(false)
   const earlier = earlierPlantNotes(notes, year, plant.id)
+  const status = plantNoteStatus(note, earlier.length)
   // The visually hidden part makes each field's name unique for assistive tech; the
   // visible text comes first, so the name contains what is shown (WCAG 2.5.3).
   const forPlant = `for ${plant.name} in ${year}`
 
   return (
     <li>
-      <h4>{plant.name}</h4>
-      <div className="note-field">
-        <label htmlFor={`${id}-worked`}>
-          What worked{' '}<span className="visually-hidden">{forPlant}</span>
-        </label>
-        <textarea
-          id={`${id}-worked`}
-          rows={3}
-          maxLength={MAX_NOTE_LENGTH}
-          value={note?.worked ?? ''}
-          onChange={(e) => onChange('worked', e.target.value)}
-        />
+      {/* The button is named by the plant name alone (so the heading is too) and described
+          by the status, so the name stays short and the status is still read. The status is
+          deliberately not a live region: the user changes it by typing, and announcing it on
+          every keystroke would be noise. */}
+      <h4 className="plant-notes-heading">
+        <button
+          type="button"
+          className="plant-notes-toggle"
+          aria-expanded={open}
+          aria-controls={`${id}-panel`}
+          aria-labelledby={`${id}-name`}
+          aria-describedby={`${id}-status`}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <span className="plant-notes-icon" aria-hidden="true">
+            {open ? '▾' : '▸'}
+          </span>
+          <span id={`${id}-name`} className="plant-notes-name">
+            {plant.name}
+          </span>
+          <span id={`${id}-status`} className="plant-notes-status">
+            {status}
+          </span>
+        </button>
+      </h4>
+      <div id={`${id}-panel`} className="plant-notes-panel" hidden={!open}>
+        <div className="note-field">
+          <label htmlFor={`${id}-worked`}>
+            What worked{' '}<span className="visually-hidden">{forPlant}</span>
+          </label>
+          <textarea
+            id={`${id}-worked`}
+            rows={3}
+            maxLength={MAX_NOTE_LENGTH}
+            value={note?.worked ?? ''}
+            onChange={(e) => onChange('worked', e.target.value)}
+          />
+        </div>
+        <div className="note-field">
+          <label htmlFor={`${id}-change`}>
+            What I'd do differently{' '}<span className="visually-hidden">{forPlant}</span>
+          </label>
+          <textarea
+            id={`${id}-change`}
+            rows={3}
+            maxLength={MAX_NOTE_LENGTH}
+            value={note?.change ?? ''}
+            onChange={(e) => onChange('change', e.target.value)}
+          />
+        </div>
+        {earlier.length > 0 && (
+          <details className="earlier-notes">
+            <summary>
+              Notes from earlier years ({earlier.length})
+              <span className="visually-hidden">: {plant.name}</span>
+            </summary>
+            {earlier.map((entry) => (
+              <div key={entry.year} className="earlier-year">
+                <h5>{entry.year}</h5>
+                <dl>
+                  {entry.worked.trim() !== '' && (
+                    <>
+                      <dt>What worked</dt>
+                      <dd className="note-text">{entry.worked}</dd>
+                    </>
+                  )}
+                  {entry.change.trim() !== '' && (
+                    <>
+                      <dt>What I'd do differently</dt>
+                      <dd className="note-text">{entry.change}</dd>
+                    </>
+                  )}
+                </dl>
+              </div>
+            ))}
+          </details>
+        )}
       </div>
-      <div className="note-field">
-        <label htmlFor={`${id}-change`}>
-          What I'd do differently{' '}<span className="visually-hidden">{forPlant}</span>
-        </label>
-        <textarea
-          id={`${id}-change`}
-          rows={3}
-          maxLength={MAX_NOTE_LENGTH}
-          value={note?.change ?? ''}
-          onChange={(e) => onChange('change', e.target.value)}
-        />
-      </div>
-      {earlier.length > 0 && (
-        <details className="earlier-notes">
-          <summary>
-            Notes from earlier years ({earlier.length})
-            <span className="visually-hidden">: {plant.name}</span>
-          </summary>
-          {earlier.map((entry) => (
-            <div key={entry.year} className="earlier-year">
-              <h5>{entry.year}</h5>
-              <dl>
-                {entry.worked.trim() !== '' && (
-                  <>
-                    <dt>What worked</dt>
-                    <dd className="note-text">{entry.worked}</dd>
-                  </>
-                )}
-                {entry.change.trim() !== '' && (
-                  <>
-                    <dt>What I'd do differently</dt>
-                    <dd className="note-text">{entry.change}</dd>
-                  </>
-                )}
-              </dl>
-            </div>
-          ))}
-        </details>
-      )}
     </li>
   )
 }

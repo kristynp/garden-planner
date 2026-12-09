@@ -3,6 +3,7 @@ import {
   buildAgenda,
   groupEventsByMonth,
   plantName,
+  plantTips,
   summarizeAgenda,
 } from './agenda'
 import type { ScheduleEvent } from './schedule'
@@ -110,6 +111,20 @@ describe('plantName', () => {
 
   it('falls back to the id', () => {
     expect(plantName('kudzu')).toBe('kudzu')
+  })
+})
+
+describe('plantTips', () => {
+  it('returns the catalog notes for a plant that has them', () => {
+    expect(plantTips('basil')).toBe('Very frost-tender.')
+  })
+
+  it('returns undefined for a plant without notes', () => {
+    expect(plantTips('tomato')).toBeUndefined()
+  })
+
+  it('returns undefined for an unknown plant', () => {
+    expect(plantTips('kudzu')).toBeUndefined()
   })
 })
 

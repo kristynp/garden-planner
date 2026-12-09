@@ -557,9 +557,13 @@ describe('day details announcements', () => {
     expect(within(todo).getAllByRole('rowheader').map((h) => h.textContent)).toEqual([
       'Tomato: Start seeds indoors',
     ])
-    expect(within(completed).getAllByRole('rowheader').map((h) => h.textContent)).toEqual([
-      'Basil: Start seeds indoors Completed',
-    ])
+    // Named by the task and its marker only, not by its Tips toggle.
+    const completedRows = within(completed).getAllByRole('rowheader')
+    expect(completedRows).toHaveLength(1)
+    expect(completedRows[0]).toHaveAccessibleName('Basil: Start seeds indoors Completed')
+    expect(completedRows[0].querySelector('.task-name')).toHaveTextContent(
+      'Basil: Start seeds indoors',
+    )
     // To do first, then the Completed subheading and its table.
     expect(todo.compareDocumentPosition(completed) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     const sub = within(dayDetails()).getByRole('heading', { level: 5, name: 'Completed' })

@@ -70,6 +70,12 @@ export function plantName(id: string): string {
   return PLANTS.find((p) => p.id === id)?.name ?? id
 }
 
+/** A plant's growing tips (its catalog notes), or undefined if it has none or is unknown. */
+export function plantTips(id: string): string | undefined {
+  const notes = PLANTS.find((p) => p.id === id)?.notes?.trim()
+  return notes ? notes : undefined
+}
+
 function plural(count: number, singular: string, pluralForm: string): string {
   return `${count} ${count === 1 ? singular : pluralForm}`
 }

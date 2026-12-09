@@ -47,6 +47,21 @@ function yearSelect(): HTMLSelectElement {
   return screen.getByRole('combobox', { name: 'Year' })
 }
 
+type User = ReturnType<typeof userEvent.setup>
+
+/** A plant's row button on the Notes page. */
+function plantButton(name: string): HTMLElement {
+  return screen.getByRole('button', { name })
+}
+
+/** Expands a plant's row (it must be collapsed) so its note fields show. */
+async function expandPlant(user: User, name: string) {
+  const button = plantButton(name)
+  expect(button).toHaveAttribute('aria-expanded', 'false')
+  await user.click(button)
+  expect(button).toHaveAttribute('aria-expanded', 'true')
+}
+
 function headingLevels(): number[] {
   return screen.getAllByRole('heading').map((h) => Number(h.tagName.slice(1)))
 }
@@ -125,6 +140,7 @@ describe('Notes page', () => {
     const storage = notesStorage()
     const first = renderNotes(storage)
     await user.type(screen.getByRole('textbox', { name: 'General notes for 2027' }), 'Hot July')
+    await expandPlant(user, 'Tomato')
     await user.type(
       screen.getByRole('textbox', { name: 'What worked for Tomato in 2027' }),
       'Cages{Enter}Mulch',
@@ -143,6 +159,7 @@ describe('Notes page', () => {
     })
     renderNotes(storage)
     expect(screen.getByRole('textbox', { name: 'General notes for 2027' })).toHaveValue('Hot July')
+    await expandPlant(user, 'Tomato')
     expect(screen.getByRole('textbox', { name: 'What worked for Tomato in 2027' })).toHaveValue(
       'Cages\nMulch',
     )
@@ -155,6 +172,7 @@ describe('Notes page', () => {
     const user = userEvent.setup()
     const storage = notesStorage()
     renderNotes(storage)
+    await expandPlant(user, 'Tomato')
     const worked = screen.getByRole('textbox', { name: 'What worked for Tomato in 2027' })
     await user.type(worked, 'x')
     await user.clear(worked)
@@ -172,9 +190,11 @@ describe('Notes page', () => {
       '2026',
       '2025',
     ])
+    await expandPlant(user, 'Tomato')
     expect(screen.getByRole('textbox', { name: 'What worked for Tomato in 2027' })).toHaveValue('')
 
     await user.selectOptions(yearSelect(), '2026')
+    await expandPlant(user, 'Tomato')
     expect(screen.getByRole('textbox', { name: 'General notes for 2026' })).toHaveValue(
       'Wet spring.\nLate frost.',
     )
@@ -189,6 +209,7 @@ describe('Notes page', () => {
   it('shows earlier years in a closed details element that opens to show the text', async () => {
     const user = userEvent.setup()
     renderNotes(notesStorage(['tomato'], HISTORY))
+    await expandPlant(user, 'Tomato')
     const plants = screen.getByRole('region', { name: 'Plants' })
     const summary = within(plants).getByText(/^Notes from earlier years \(2\)/)
     expect(summary.tagName).toBe('SUMMARY')
@@ -224,15 +245,18 @@ describe('Notes page', () => {
     expect(screen.queryByText(/Notes from earlier years/)).not.toBeInTheDocument()
   })
 
-  it('shows a plant that has notes that year even when it is no longer selected', () => {
+  it('shows a plant that has notes that year even when it is no longer selected', async () => {
+    const user = userEvent.setup()
     renderNotes(
       notesStorage(['tomato'], {
         '2027': { general: '', plants: { pea: { worked: 'Early sowing', change: '' } } },
       }),
     )
-    expect(
-      screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent),
-    ).toEqual(['Pea', 'Tomato'])
+    const plantHeadings = screen.getAllByRole('heading', { level: 4 })
+    expect(plantHeadings).toHaveLength(2)
+    expect(plantHeadings[0]).toHaveAccessibleName('Pea')
+    expect(plantHeadings[1]).toHaveAccessibleName('Tomato')
+    await expandPlant(user, 'Pea')
     expect(screen.getByRole('textbox', { name: 'What worked for Pea in 2027' })).toHaveValue(
       'Early sowing',
     )
@@ -250,8 +274,10 @@ describe('Notes page', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Setup' })).toHaveFocus()
   })
 
-  it('gives every textarea a unique accessible name that starts with its visible label', () => {
+  it('gives every textarea a unique accessible name that starts with its visible label', async () => {
+    const user = userEvent.setup()
     renderNotes(notesStorage(['tomato', 'pepper', 'garlic']))
+    for (const name of ['Tomato', 'Pepper', 'Garlic']) await expandPlant(user, name)
     const boxes = screen.getAllByRole('textbox')
     expect(boxes).toHaveLength(7)
     const names = boxes.map((b) => {
@@ -294,11 +320,29 @@ describe('Notes page', () => {
     const user = userEvent.setup()
     renderNotes(notesStorage(['tomato', 'pea'], HISTORY))
     expectHeadingsInOrder()
-    const outline = screen
-      .getAllByRole('heading')
-      .map((h) => `${h.tagName} ${h.textContent ?? ''}`)
-    // Earlier years sit under their card (h4) or plant (h5), inside the closed details.
-    expect(outline.slice(1)).toEqual([
+    const expectOutline = (expected: string[]) => {
+      const headings = screen.getAllByRole('heading').slice(1)
+      expect(headings.map((h) => h.tagName)).toEqual(expected.map((e) => e.split(' ')[0]))
+      // Accessible names, not text: a plant heading's name is the plant name alone.
+      for (const [i, h] of headings.entries()) {
+        expect(h).toHaveAccessibleName(expected[i].slice(expected[i].indexOf(' ') + 1))
+      }
+    }
+    // Earlier years sit under their card (h4) or plant (h5), inside closed details; a
+    // plant's are in its collapsed panel, so they're hidden until it's expanded.
+    expectOutline([
+      'H2 Notes',
+      'H3 Season notes',
+      'H4 2026',
+      'H4 2025',
+      'H3 Plants',
+      'H4 Pea',
+      'H4 Tomato',
+      'H3 Back up and restore',
+    ])
+    await expandPlant(user, 'Pea')
+    await expandPlant(user, 'Tomato')
+    expectOutline([
       'H2 Notes',
       'H3 Season notes',
       'H4 2026',
@@ -316,15 +360,128 @@ describe('Notes page', () => {
   })
 })
 
+describe('Notes page plant rows', () => {
+  it('start collapsed, with the note fields hidden and the panel tied to the button', () => {
+    renderNotes(notesStorage(['tomato', 'pea']))
+    for (const name of ['Pea', 'Tomato']) {
+      const button = plantButton(name)
+      expect(button).toHaveAttribute('aria-expanded', 'false')
+      const panel = document.getElementById(button.getAttribute('aria-controls') ?? '')
+      if (!panel) throw new Error(`no panel for ${name}`)
+      expect(panel).not.toBeVisible()
+      // The button sits inside the plant's heading.
+      expect(button.closest('h4')).toHaveAccessibleName(name)
+    }
+    expect(screen.getAllByRole('textbox')).toHaveLength(1) // just the season notes
+  })
+
+  it('expand and collapse on click, keeping focus on the button', async () => {
+    const user = userEvent.setup()
+    renderNotes()
+    const button = plantButton('Tomato')
+    await user.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(button).toHaveFocus()
+    const worked = screen.getByRole('textbox', { name: 'What worked for Tomato in 2027' })
+    expect(worked).toBeVisible()
+    expect(
+      screen.getByRole('textbox', { name: "What I'd do differently for Tomato in 2027" }),
+    ).toBeVisible()
+
+    await user.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(button).toHaveFocus()
+    expect(worked).not.toBeVisible()
+  })
+
+  it('toggle with Enter and Space from the keyboard', async () => {
+    const user = userEvent.setup()
+    renderNotes()
+    const button = plantButton('Tomato')
+    button.focus()
+    await user.keyboard('{Enter}')
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('textbox', { name: 'What worked for Tomato in 2027' })).toBeVisible()
+    await user.keyboard(' ')
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    await user.keyboard(' ')
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    await user.keyboard('{Enter}')
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(button).toHaveFocus()
+  })
+
+  it('can be open several at once', async () => {
+    const user = userEvent.setup()
+    renderNotes(notesStorage(['tomato', 'pea', 'garlic']))
+    await expandPlant(user, 'Tomato')
+    await expandPlant(user, 'Garlic')
+    expect(plantButton('Tomato')).toHaveAttribute('aria-expanded', 'true')
+    expect(plantButton('Pea')).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('textbox', { name: 'What worked for Tomato in 2027' })).toBeVisible()
+    expect(screen.getByRole('textbox', { name: 'What worked for Garlic in 2027' })).toBeVisible()
+    expect(
+      screen.queryByRole('textbox', { name: 'What worked for Pea in 2027' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('show "No notes yet" or a snippet of the note, as the button description', async () => {
+    const user = userEvent.setup()
+    renderNotes(notesStorage(['tomato', 'pea'], HISTORY))
+    expect(plantButton('Pea')).toHaveAccessibleDescription('No notes yet')
+    expect(plantButton('Tomato')).toHaveAccessibleDescription('No notes yet, 2 earlier years')
+
+    await user.selectOptions(yearSelect(), '2026')
+    const tomato = plantButton('Tomato')
+    expect(tomato).toHaveAccessibleDescription('Notes: Cages held up, 1 earlier year')
+    // The status is shown, not only read out.
+    expect(within(tomato).getByText('Notes: Cages held up, 1 earlier year')).toBeVisible()
+  })
+
+  it('update the snippet as you type', async () => {
+    const user = userEvent.setup()
+    renderNotes()
+    await expandPlant(user, 'Tomato')
+    const button = plantButton('Tomato')
+    const change = screen.getByRole('textbox', {
+      name: "What I'd do differently for Tomato in 2027",
+    })
+    await user.type(change, 'Stake')
+    expect(button).toHaveAccessibleDescription('Notes: Stake')
+    await user.type(
+      screen.getByRole('textbox', { name: 'What worked for Tomato in 2027' }),
+      'Mulch{Enter}early',
+    )
+    expect(button).toHaveAccessibleDescription('Notes: Mulch early')
+    await user.clear(change)
+    await user.clear(screen.getByRole('textbox', { name: 'What worked for Tomato in 2027' }))
+    expect(button).toHaveAccessibleDescription('No notes yet')
+  })
+
+  it('collapse when the year changes', async () => {
+    const user = userEvent.setup()
+    renderNotes(notesStorage(['tomato', 'pea'], HISTORY))
+    await expandPlant(user, 'Tomato')
+    await expandPlant(user, 'Pea')
+    await user.selectOptions(yearSelect(), '2026')
+    expect(plantButton('Tomato')).toHaveAttribute('aria-expanded', 'false')
+    expect(plantButton('Pea')).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getAllByRole('textbox')).toHaveLength(1)
+  })
+})
+
 describe('Notes page accessibility', () => {
   it('has no axe violations when empty', async () => {
     renderNotes(new MemoryStorage())
     expect(await axeViolations()).toEqual([])
   })
 
-  it('has no axe violations with notes, with details closed and open', async () => {
+  it('has no axe violations with notes, with rows collapsed and expanded and details open', async () => {
     const user = userEvent.setup()
     renderNotes(notesStorage(['tomato', 'pea'], HISTORY))
+    expect(await axeViolations()).toEqual([])
+    await expandPlant(user, 'Pea')
+    await expandPlant(user, 'Tomato')
     expect(await axeViolations()).toEqual([])
     for (const summary of screen.getAllByText(/^Notes from earlier years/)) await user.click(summary)
     expect(await axeViolations()).toEqual([])

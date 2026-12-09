@@ -177,3 +177,32 @@ export function sanitizeNotes(raw: unknown): Notes {
   }
   return pruneNotes(notes)
 }
+
+/** The most characters (code points) in a plant row's note snippet, ellipsis included. */
+export const SNIPPET_LENGTH = 40
+
+/**
+ * A one-line plain-text preview of a plant's note: the first non-blank field (what worked,
+ * then what to change), with runs of whitespace and line breaks joined into single spaces,
+ * cut to `maxLength` code points with an ellipsis when longer. Empty when there's no note.
+ */
+export function noteSnippet(note: PlantNote | undefined, maxLength = SNIPPET_LENGTH): string {
+  if (!note) return ''
+  const text = [note.worked, note.change].find((field) => !isBlank(field)) ?? ''
+  // Array.from splits by code point, so an emoji or other astral character is never halved.
+  const chars = Array.from(text.trim().replace(/\s+/g, ' '))
+  if (chars.length <= maxLength) return chars.join('')
+  return `${chars.slice(0, Math.max(maxLength - 1, 0)).join('').trimEnd()}…`
+}
+
+/**
+ * The short status shown on a plant's collapsed row, for example "No notes yet",
+ * "Notes: Cages held up" or "Notes: Mulch early, 2 earlier years".
+ */
+export function plantNoteStatus(note: PlantNote | undefined, earlierYearCount: number): string {
+  const snippet = noteSnippet(note)
+  const current = snippet === '' ? 'No notes yet' : `Notes: ${snippet}`
+  if (earlierYearCount <= 0) return current
+  const years = earlierYearCount === 1 ? '1 earlier year' : `${earlierYearCount} earlier years`
+  return `${current}, ${years}`
+}

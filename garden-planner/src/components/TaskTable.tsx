@@ -1,7 +1,8 @@
-import { plantName } from '../lib/agenda'
+import { plantName, plantTips } from '../lib/agenda'
 import { EVENT_LABELS, formatDateRange } from '../lib/format'
 import type { ScheduleEvent } from '../lib/schedule'
 import { isDone, taskKey } from '../lib/tasks'
+import { TaskTips } from './TaskTips'
 
 export type DoneChangeHandler = (
   event: ScheduleEvent,
@@ -30,6 +31,12 @@ type Props = {
  * column header plus its row's task ("Done Tomato: Start seeds indoors"), so the visible
  * header is the label and every name is unique. A done task is struck through and says
  * "Completed" in text.
+ *
+ * A task whose plant has growing tips gets a "Tips" toggle in its task cell, which shows
+ * the tips under the task. The row header is named by the task (and "Completed") only, via
+ * aria-labelledby, so the toggle and tips should not be read again with every cell of the
+ * row. Some screen readers announce row headers from their text instead, in which case they
+ * may still be repeated; that is harmless.
  */
 export function TaskTable({
   tableId,
@@ -66,14 +73,32 @@ export function TaskTable({
         {events.map((event) => {
           const key = taskKey(event)
           const taskId = `${rowIdPrefix}-task-${key}`
+          const markerId = `${taskId}-done`
           const eventDone = isDone(event, done)
+          const tips = plantTips(event.plantId)
           return (
             <tr key={key} className={eventDone ? 'event-done' : undefined}>
-              <th scope="row" className="task-cell">
+              <th
+                scope="row"
+                className="task-cell"
+                aria-labelledby={eventDone ? `${taskId} ${markerId}` : taskId}
+              >
                 <span id={taskId} className="task-name">
                   <strong>{plantName(event.plantId)}</strong>: {EVENT_LABELS[event.kind]}
                 </span>
-                {eventDone && <span className="event-done-marker"> Completed</span>}
+                {eventDone && (
+                  <span id={markerId} className="event-done-marker">
+                    {' '}
+                    Completed
+                  </span>
+                )}
+                {tips !== undefined && (
+                  <TaskTips
+                    plantId={event.plantId}
+                    tips={tips}
+                    panelId={`${rowIdPrefix}-tips-${key}`}
+                  />
+                )}
               </th>
               <td className="dates-cell">{formatDateRange(event.start, event.end)}</td>
               <td className="done-cell">

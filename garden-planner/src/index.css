@@ -7,7 +7,8 @@
   --header-bg: #d3dfc5; /* sage header band */
   --text: #2b2520; /* warm brown-charcoal: 15.1:1 on surface, 13.6:1 on bg, 10.9:1 on header-bg */
   --text-muted: #5e554b; /* warm gray-brown: 7.3:1 on surface, 6.5:1 on bg, 5.3:1 on header-bg */
-  --link: #3d5a24; /* olive green: 7.8:1 on surface, 7.0:1 on bg */
+  --link: #4a7530; /* leaf green: 5.4:1 on surface, 4.9:1 on bg */
+  --checkbox: #b5562f; /* terracotta, checked checkboxes: 4.8:1 on surface, 4.3:1 on bg (UI, needs 3:1) */
   --accent: #9a3f1c; /* clay, decorative touches only (nav bar, done-bar edge): 6.8:1 on surface, 4.9:1 on header-bg */
   --border: #7d7368; /* warm gray: 4.6:1 on surface, 4.2:1 on bg, 4.2:1 on warning-bg: input, button-group and done-bar borders (UI, needs 3:1) */
   --divider: #ddd4c6; /* decorative separators only */
@@ -17,10 +18,10 @@
   --focus: #0b4f9c;
   --warning-bg: #fff4d6;
   --warning-text: #4d3800; /* 10.2:1 on warning-bg */
-  --button-bg: #3d5a24; /* primary fill; also secondary text and border: 7.8:1 on surface */
-  --button-text: #ffffff; /* 7.8:1 on button-bg */
-  --button-bg-hover: #304a1b; /* primary hover: button-text 9.9:1 on it */
-  --button-tint: #eef2e4; /* secondary and segment hover: button-bg 6.9:1, --text 13.3:1 on it */
+  --button-bg: #4a7530; /* leaf green primary fill; also secondary text and border: 5.4:1 on surface, 4.9:1 on bg */
+  --button-text: #ffffff; /* 5.4:1 on button-bg */
+  --button-bg-hover: #365622; /* primary hover: button-text 8.4:1 on it */
+  --button-tint: #eef2e4; /* secondary and segment hover: button-bg 4.8:1, --text 13.3:1 on it */
 
   /* Cards stand out from the page by a soft, warm-tinted shadow (decorative, no contrast
      rule applies); in forced colors, where shadows vanish, they get a CanvasText border. */
@@ -38,7 +39,7 @@
   --chip-directSow: #0b5c8a; /* blue: 7.2:1 for chip-text, 7.2:1 against the cell */
   --chip-fallPlant: #9b1c3d; /* red: 8.0:1 for chip-text, 8.0:1 against the cell */
   /* Selected day background (unchanged). Everything on it still passes: --text 12.9:1;
-     chips 5.6:1 (transplant) to 7.4:1 (startIndoors); today's number pill 6.7:1; count
+     chips 5.6:1 (transplant) to 7.4:1 (startIndoors); today's number pill 4.6:1; count
      badge 6.2:1; focus ring 6.8:1. */
   --day-selected-bg: #e3eef9;
 
@@ -327,7 +328,7 @@ legend {
 }
 
 /* Buttons are secondary by default (Select all, Clear, Previous/Next, Undo, Close...):
-   outlined, with --button-bg text and border (7.8:1 on surface). The one primary action
+   outlined, with --button-bg text and border (5.4:1 on surface). The one primary action
    (Download calendar file) is filled. All are 44px tall with an 8px radius. Hover adds a
    tint (--button-tint) and, on secondary buttons, thickens the border to 2px with an inset
    shadow, so hover isn't color alone and nothing changes size. The global focus ring
@@ -357,7 +358,7 @@ button:hover {
   background: var(--button-bg);
 }
 
-/* Hover: darker fill plus an inset 2px white ring (9.9:1 on the hover fill), so the cue
+/* Hover: darker fill plus an inset 2px white ring (8.4:1 on the hover fill), so the cue
    is shape as well as color; inset, so no size change. The focus ring stays outside,
    offset 2px onto the card. */
 .calendar-download > button:hover {
@@ -365,13 +366,16 @@ button:hover {
   box-shadow: inset 0 0 0 2px var(--button-text);
 }
 
+/* Plain labelled checkboxes in a wrapping grid: three columns in the 44rem layout, one at
+   320px or 200% zoom (11rem is wider than half the ~272px content box there). Row-major,
+   so the alphabetical order reads left to right, the same as the tab order. */
 .plant-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 0.25rem 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0 1rem;
 }
 
 .plant-list li {
@@ -387,19 +391,13 @@ button:hover {
   height: 1.5rem;
   margin: 0;
   flex: none;
-  accent-color: var(--button-bg);
+  accent-color: var(--checkbox);
 }
 
 .plant-list label {
   display: block;
   min-height: 1.5rem;
   cursor: pointer;
-}
-
-.plant-notes {
-  color: var(--text-muted);
-  font-size: 0.9rem;
-  margin: 0;
 }
 
 /* Agenda */
@@ -431,10 +429,20 @@ button:hover {
    Dates share the remaining ~233px; their min-content widths are one word each (less, with
    overflow-wrap: anywhere from .card), so both wrap instead of overflowing, and a long
    range like "Dec 7, 2026 – Jan 4, 2027" breaks onto two lines. Rows are split by hairlines
-   in --divider (decorative: the text carries the meaning). */
+   in --divider (decorative: the text carries the meaning).
+   Fixed layout: the column widths come from the header row (Done 2.75rem, Dates 40%, Task
+   the rest), not from the cell contents, so opening a task's Tips never widens the Task
+   column or moves the Dates and Done columns sideways; the opened row only grows taller.
+   At 320px that is about 44px Done, 91px Dates and 137px Task; text wraps inside each cell
+   (overflow-wrap: anywhere from .card), so nothing scrolls sideways. */
 .task-table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.task-table .dates-col {
+  width: 40%;
 }
 
 .task-table th,
@@ -463,19 +471,22 @@ button:hover {
   font-variant-numeric: tabular-nums;
 }
 
-/* As narrow as its content (width: 1% with nowrap), so the dates get the room. The
-   checkbox is centered under the header and is a 24x24px target. */
+/* Narrow and fixed (2.75rem: 8px padding plus room for the ~31px "Done" header), so the
+   dates get the room. The checkbox is centered under the header and is a 24x24px target. */
 .task-table .done-col,
 .task-table .done-cell {
-  width: 1%;
+  width: 2.75rem;
   padding-right: 0;
   padding-left: 0.5rem;
   text-align: center;
   white-space: nowrap;
 }
 
+/* Top-aligned like the other cells (not middle), so the checkbox stays level with the task
+   name and doesn't slide down when the row grows taller as its Tips open. The 24px box
+   matches the 1.5 line height of the first line. */
 .task-table .done-cell {
-  vertical-align: middle;
+  vertical-align: top;
 }
 
 /* 24px boxes; the Show completed label is at least 24px tall too. */
@@ -485,7 +496,7 @@ button:hover {
   height: 1.5rem;
   margin: 0;
   vertical-align: middle;
-  accent-color: var(--button-bg);
+  accent-color: var(--checkbox);
   cursor: pointer;
 }
 
@@ -533,6 +544,50 @@ h5 {
 .event-done-marker {
   display: block;
   font-weight: 600;
+}
+
+/* "Tips" toggle under a task, in its task cell. Small, so it doesn't crowd the dates or
+   Done columns, but still a 24px target. Text is --button-bg (5.4:1 on surface, 4.8:1 on
+   the hover tint); in the Completed section it keeps that color, not the muted one. Closed
+   it shows ▸, open ▾ (aria-hidden), so the state is shown by shape as well as by
+   aria-expanded. Hover adds the --button-tint fill, an inset --button-bg edge and an
+   underline, so it isn't color alone. The transparent border becomes a real one in forced
+   colors, so the button's edges show there. Focus uses the global ring. */
+.task-tips {
+  margin-top: 0.25rem;
+}
+
+.task-tips-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0 0.5rem 0 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  color: var(--button-bg);
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+.task-tips-toggle:hover .task-tips-label {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* A fixed-width box, so the toggle is the same size open (▾) or closed (▸). */
+.task-tips-icon {
+  flex: none;
+  width: 1em;
+  text-align: center;
+}
+
+/* --text-muted, 7.3:1 on surface; wraps within the task cell at 320px and 200% zoom. */
+.task-tips-text {
+  margin: 0.25rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
 }
 
 .progress,
@@ -588,7 +643,7 @@ body {
 }
 
 /* Calendar file download. Uses existing colors only: button, --text-muted hint (7.3:1),
-   --link summary (7.8:1 on surface). */
+   --link summary (5.4:1 on surface). */
 .calendar-download {
   margin-bottom: 0.75rem;
 }
@@ -623,8 +678,8 @@ body {
 
 /* View switch: a segmented pill. One rounded container with a --border outline (4.6:1
    on the card, over 3:1), the three options inside. Unpressed: transparent, --text (15.1:1
-   on surface), weight 500. Pressed: a filled green pill (--button-bg, 7.8:1 against the
-   container's white), white bold text (7.8:1) and a check mark, so it differs in filled
+   on surface), weight 500. Pressed: a filled green pill (--button-bg, 5.4:1 against the
+   container's white), white bold text (5.4:1) and a check mark, so it differs in filled
    area, weight and text, not hue alone. Each segment is 44px tall and at least ~60px wide.
    Width: "List", "Week", "Month" plus padding, gaps and the check mark come to about 240px,
    inside the 272px card content box at 320px (and 200% zoom of a 640px+ window). If text
@@ -661,7 +716,7 @@ body {
 }
 
 .view-switch button[aria-pressed='true']:hover {
-  background: var(--button-bg-hover); /* button-text 9.9:1 */
+  background: var(--button-bg-hover); /* button-text 8.4:1 */
 }
 
 .view-switch button[aria-pressed='true']::before {
@@ -797,7 +852,7 @@ body {
   border-radius: 999px;
   text-align: center;
   color: var(--button-text);
-  background: var(--button-bg); /* white number 7.8:1; 7.8:1 against the cell, 6.7:1 on the selected tint */
+  background: var(--button-bg); /* white number 5.4:1; 5.4:1 against the cell, 4.6:1 on the selected tint */
 }
 
 .day-today-label {
@@ -1060,18 +1115,64 @@ body {
   padding: 0;
 }
 
+/* Plant rows: one compact disclosure button per plant, separated by --divider lines.
+   The whole row is the button (at least 44px tall). Closed it shows a ▸, open a ▾, so the
+   state is shown by shape, not color, and aria-expanded tells assistive tech. Text: the
+   name in --text (15.1:1 on surface, 13.3:1 on the hover tint), the status in --text-muted
+   (7.3:1 on surface, 6.5:1 on the hover tint). Hover: the --button-tint fill plus an
+   underlined name, so it isn't color alone. The transparent border becomes a real one in
+   forced colors, so the button's edges show there. Name and status share one line when
+   there's room and wrap onto the next at 320px or 200% zoom. */
 .plant-notes-list > li + li {
   border-top: 1px solid var(--divider);
-  margin-top: 1.5rem;
 }
 
-.plant-notes-list h4 {
-  margin-top: 1rem;
-  margin-bottom: 0.5rem;
+.plant-notes-heading {
+  margin: 0;
+  font-size: 1.125rem;
 }
 
-.plant-notes-list > li:first-child h4 {
-  margin-top: 0;
+.plant-notes-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  width: 100%;
+  margin: 0.25rem 0;
+  padding: 0.5rem;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  font-size: inherit;
+}
+
+.plant-notes-toggle:hover {
+  background: var(--button-tint);
+  box-shadow: none;
+}
+
+.plant-notes-toggle:hover .plant-notes-name {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.plant-notes-icon {
+  flex: none;
+  width: 1em;
+}
+
+.plant-notes-status {
+  flex: 1 1 12rem;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.plant-notes-panel {
+  padding: 0.25rem 0 0.5rem;
 }
 
 .earlier-notes {
@@ -1108,7 +1209,7 @@ body {
 /* Backup card. The download is this card's one primary action, filled like the calendar
    download. The file input stays native (its own label, keyboard and screen reader
    behavior); only its built-in button is styled like a secondary button (--button-bg text
-   and border, 7.8:1 on surface), and the whole input gets the global focus ring. The file
+   and border, 5.4:1 on surface), and the whole input gets the global focus ring. The file
    name text next to it is --text (15.1:1). */
 .notes-backup > .hint {
   margin-top: 0;

@@ -25,24 +25,15 @@ export function PlantPicker({ selectedPlantIds, onToggle, onSelectAll, onClear }
         <ul className="plant-list">
           {PLANTS.map((plant) => {
             const inputId = `plant-${plant.id}`
-            const notesId = `${inputId}-notes`
             return (
               <li key={plant.id}>
                 <input
                   id={inputId}
                   type="checkbox"
                   checked={selected.has(plant.id)}
-                  aria-describedby={plant.notes ? notesId : undefined}
                   onChange={(e) => onToggle(plant.id, e.target.checked)}
                 />
-                <div>
-                  <label htmlFor={inputId}>{plant.name}</label>
-                  {plant.notes && (
-                    <p id={notesId} className="plant-notes">
-                      {plant.notes}
-                    </p>
-                  )}
-                </div>
+                <label htmlFor={inputId}>{plant.name}</label>
               </li>
             )
           })}

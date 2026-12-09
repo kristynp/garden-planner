@@ -5,11 +5,14 @@ import {
   earlierPlantNotes,
   isSeasonYear,
   MAX_NOTE_LENGTH,
+  noteSnippet,
+  plantNoteStatus,
   plantsForYear,
   pruneNotes,
   sanitizeNotes,
   setGeneralNote,
   setPlantNote,
+  SNIPPET_LENGTH,
   yearOptions,
   type Notes,
 } from './notes'
@@ -218,5 +221,61 @@ describe('sanitizeNotes', () => {
       '2025': { general: 'a'.repeat(MAX_NOTE_LENGTH), plants: {} },
       '2026': { general: '', plants: { pea: { worked: 'ok', change: '' } } },
     })
+  })
+})
+
+describe('noteSnippet', () => {
+  it('is empty without a note or with only blank fields', () => {
+    expect(noteSnippet(undefined)).toBe('')
+    expect(noteSnippet(empty)).toBe('')
+    expect(noteSnippet({ worked: ' \n\t', change: '  ' })).toBe('')
+  })
+
+  it('uses what worked first, else what to change', () => {
+    expect(noteSnippet({ worked: 'Cages', change: 'Fewer' })).toBe('Cages')
+    expect(noteSnippet({ worked: '  \n', change: 'Fewer' })).toBe('Fewer')
+  })
+
+  it('joins lines and whitespace runs into single spaces and trims', () => {
+    expect(noteSnippet({ worked: '  Cages\nheld   up\r\n\tall summer \n', change: '' })).toBe(
+      'Cages held up all summer',
+    )
+  })
+
+  it('keeps text exactly at the limit, and cuts longer text with an ellipsis', () => {
+    const exact = 'a'.repeat(SNIPPET_LENGTH)
+    expect(noteSnippet({ worked: exact, change: '' })).toBe(exact)
+    const long = noteSnippet({ worked: 'a'.repeat(SNIPPET_LENGTH + 1), change: '' })
+    expect(long).toBe(`${'a'.repeat(SNIPPET_LENGTH - 1)}…`)
+    expect(Array.from(long)).toHaveLength(SNIPPET_LENGTH)
+  })
+
+  it('drops a trailing space before the ellipsis', () => {
+    expect(noteSnippet({ worked: 'abc def ghi', change: '' }, 5)).toBe('abc…')
+  })
+
+  it('counts code points, so it never splits an emoji', () => {
+    expect(noteSnippet({ worked: '🍅🍅🍅🍅', change: '' }, 3)).toBe('🍅🍅…')
+    expect(noteSnippet({ worked: '🍅🍅🍅', change: '' }, 3)).toBe('🍅🍅🍅')
+  })
+})
+
+describe('plantNoteStatus', () => {
+  it('says there are no notes yet', () => {
+    expect(plantNoteStatus(undefined, 0)).toBe('No notes yet')
+    expect(plantNoteStatus(empty, 0)).toBe('No notes yet')
+  })
+
+  it('shows a snippet of the note', () => {
+    expect(plantNoteStatus({ worked: 'Cages\nheld up', change: '' }, 0)).toBe(
+      'Notes: Cages held up',
+    )
+  })
+
+  it('counts earlier years, singular and plural', () => {
+    expect(plantNoteStatus(undefined, 1)).toBe('No notes yet, 1 earlier year')
+    expect(plantNoteStatus({ worked: '', change: 'Later' }, 2)).toBe(
+      'Notes: Later, 2 earlier years',
+    )
   })
 })
