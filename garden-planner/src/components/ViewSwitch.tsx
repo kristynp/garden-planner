@@ -7,10 +7,11 @@ type Props = {
 
 const OPTIONS: { value: ViewMode; label: string }[] = [
   { value: 'list', label: 'List' },
-  { value: 'calendar', label: 'Calendar' },
+  { value: 'week', label: 'Week' },
+  { value: 'month', label: 'Month' },
 ]
 
-/** Two toggle buttons (aria-pressed), not the tabs pattern: each just picks a view. */
+/** Toggle buttons (aria-pressed), not the tabs pattern: each just picks a view. */
 export function ViewSwitch({ view, onChange }: Props) {
   return (
     <div role="group" aria-label="Schedule view" className="button-row view-switch">

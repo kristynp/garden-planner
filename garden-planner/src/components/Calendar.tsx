@@ -18,13 +18,22 @@ import {
 import type { IsoDate } from '../lib/dates'
 import { formatMonthYear } from '../lib/format'
 import type { ScheduleEvent } from '../lib/schedule'
+import { summarizeDay, visibleEvents } from '../lib/tasks'
 import { CalendarDay } from './CalendarDay'
 import { DayDetails } from './DayDetails'
+import type { DoneChangeHandler } from './TaskTable'
 
 type Props = {
+  /** All events, done or not. The month range comes from these, so checking off a task
+      never moves the calendar to another month. */
   events: readonly ScheduleEvent[]
   /** The user's local calendar date, passed in so tests can fix it. */
   today: IsoDate
+  done: ReadonlySet<string>
+  showCompleted: boolean
+  onDoneChange: DoneChangeHandler
+  /** Called when the user moves to another month (buttons or arrow keys). */
+  onMonthChange?: () => void
 }
 
 /** Changes when the first or last month with events changes. */
@@ -33,13 +42,26 @@ function rangeKey(events: readonly ScheduleEvent[]): string {
   return range ? `${monthKey(range.first)}/${monthKey(range.last)}` : ''
 }
 
-export function Calendar({ events, today }: Props) {
+export function Calendar({
+  events,
+  today,
+  done,
+  showCompleted,
+  onDoneChange,
+  onMonthChange,
+}: Props) {
+  // Chips, counts and the default tab stop use the shown events (done ones only when
+  // Show completed is on). The month range always uses all events.
+  const shownEvents = visibleEvents(events, done, showCompleted)
   const [month, setMonth] = useState<YearMonth>(() => initialMonth(events, today))
   // The one day in the tab order (roving tabindex); always inside the shown month.
   const [activeDate, setActiveDate] = useState<IsoDate>(() =>
-    defaultActiveDate(initialMonth(events, today), events, today),
+    defaultActiveDate(initialMonth(events, today), shownEvents, today),
   )
   const [selectedDate, setSelectedDate] = useState<IsoDate | undefined>(undefined)
+  // Announced when a day is chosen; fixed at that moment, so checking off a task in the
+  // day's details doesn't announce it again (the done bar announces the change).
+  const [dayAnnouncement, setDayAnnouncement] = useState('')
   // Announced after the Previous/Next buttons change the month, since focus stays on the
   // button. Arrow-key month changes don't need it: the newly focused day names its month.
   const [monthAnnouncement, setMonthAnnouncement] = useState('')
@@ -56,7 +78,7 @@ export function Calendar({ events, today }: Props) {
     if (!isMonthInRange(month, events)) {
       const start = initialMonth(events, today)
       setMonth(start)
-      setActiveDate(defaultActiveDate(start, events, today))
+      setActiveDate(defaultActiveDate(start, shownEvents, today))
       // Clear it, so the next button press always changes the text and is announced.
       setMonthAnnouncement('')
     }
@@ -73,13 +95,15 @@ export function Calendar({ events, today }: Props) {
 
   function showMonth(next: YearMonth) {
     setMonth(next)
-    setActiveDate(defaultActiveDate(next, events, today))
+    setActiveDate(defaultActiveDate(next, shownEvents, today))
     setMonthAnnouncement(`Showing ${formatMonthYear(firstOfMonth(next))}`)
+    onMonthChange?.()
   }
 
   function handleSelect(date: IsoDate) {
     setActiveDate(date)
     setSelectedDate(date)
+    setDayAnnouncement(summarizeDay(date, eventsOnDate(events, date), done))
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, date: IsoDate) {
@@ -91,6 +115,7 @@ export function Calendar({ events, today }: Props) {
       // Not announced (focus lands on a day that names its month), but cleared, so the
       // next button press always changes the text and is announced.
       setMonthAnnouncement('')
+      onMonthChange?.()
     }
     setActiveDate(target)
     focusPending.current = true
@@ -148,7 +173,8 @@ export function Calendar({ events, today }: Props) {
                   <CalendarDay
                     key={date}
                     date={date}
-                    events={eventsOnDate(events, date)}
+                    events={eventsOnDate(shownEvents, date)}
+                    done={done}
                     isToday={date === today}
                     isActive={date === activeDate}
                     isSelected={date === selectedDate}
@@ -165,6 +191,10 @@ export function Calendar({ events, today }: Props) {
       <DayDetails
         date={selectedDate}
         events={selectedDate === undefined ? [] : eventsOnDate(events, selectedDate)}
+        done={done}
+        showCompleted={showCompleted}
+        onDoneChange={onDoneChange}
+        announcement={dayAnnouncement}
       />
     </div>
   )

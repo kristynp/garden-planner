@@ -1,7 +1,9 @@
 // Shared helpers for component tests (jsdom). Not part of the app bundle.
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import axe from 'axe-core'
 import indexHtml from '../index.html?raw'
+import { PLANTS } from './lib/plants'
+import { computeGardenSchedule, type ScheduleEvent } from './lib/schedule'
 import type { StorageLike } from './lib/storage'
 
 /** In-memory stand-in for localStorage. */
@@ -40,4 +42,27 @@ export async function axeViolations(): Promise<string[]> {
   return results.violations.map(
     (v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`,
   )
+}
+
+/** Clears the URL hash without firing hashchange, so each test starts on the default page. */
+export function resetHash() {
+  window.history.replaceState(null, '', window.location.pathname + window.location.search)
+}
+
+type Clicker = { click: (element: Element) => Promise<void> }
+
+/**
+ * Clicks a page link in the "Pages" nav and waits for that page's heading. jsdom fires
+ * hashchange asynchronously, like a browser.
+ */
+export async function goToPage(user: Clicker, name: 'Setup' | 'My plan' | 'Notes') {
+  const nav = screen.getByRole('navigation', { name: 'Pages' })
+  await user.click(within(nav).getByRole('link', { name }))
+  await screen.findByRole('heading', { level: 2, name })
+}
+
+/** Schedule events for some catalog plants from a last frost date, used as entered. */
+export function scheduleEvents(plantIds: readonly string[], lastFrost: string): ScheduleEvent[] {
+  const plants = PLANTS.filter((p) => plantIds.includes(p.id))
+  return computeGardenSchedule(plants, { lastFrost }).events
 }

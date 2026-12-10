@@ -7,6 +7,7 @@ import {
   dayOfWeek,
   daysInMonth,
   defaultActiveDate,
+  eventDateRange,
   eventMonthRange,
   eventsOnDate,
   firstOfMonth,
@@ -313,3 +314,31 @@ describe.each(ZONES)(
     })
   },
 )
+
+describe('eventDateRange', () => {
+  it('is undefined for no events', () => {
+    expect(eventDateRange([])).toBeUndefined()
+  })
+
+  it('uses the one event of a one-event list, including a one-day event', () => {
+    expect(eventDateRange([event('2027-03-24', '2027-03-24')])).toEqual({
+      first: '2027-03-24',
+      last: '2027-03-24',
+    })
+  })
+
+  it('takes the earliest start and the latest end from different events, in any order', () => {
+    const events = [
+      event('2027-03-24', '2027-04-07'),
+      event('2026-12-30', '2027-01-05', 'hardenOff'),
+      event('2027-05-01', '2028-02-29', 'transplant'),
+      event('2027-02-01', '2027-02-02', 'directSow'),
+    ]
+    expect(eventDateRange(events)).toEqual({ first: '2026-12-30', last: '2028-02-29' })
+  })
+
+  it('takes the latest end even when it belongs to an earlier-starting event', () => {
+    const events = [event('2027-03-01', '2027-06-30'), event('2027-04-01', '2027-04-10')]
+    expect(eventDateRange(events)).toEqual({ first: '2027-03-01', last: '2027-06-30' })
+  })
+})

@@ -1,18 +1,29 @@
 import { addDays, addWeeks, assertIsoDate, compareDates, type IsoDate } from './dates'
-import { DEFAULT_HARDEN_OFF_DAYS, type Plant, type WeekRange } from './plants'
+import {
+  DEFAULT_HARDEN_OFF_DAYS,
+  FALL_HARDEN_OFF_DAYS,
+  hasFallCrop,
+  type Plant,
+  type WeekRange,
+} from './plants'
 
 export type Settings = {
   lastFrost: IsoDate
   firstFrost?: IsoDate
-  safetyBufferDays: number
 }
 
-export const DEFAULT_SAFETY_BUFFER_DAYS = 14
-
-/** Upper bound the UI and storage accept for the buffer: anything past a year is a typo, not a margin. */
-export const MAX_SAFETY_BUFFER_DAYS = 365
-
-export type EventKind = 'startIndoors' | 'hardenOff' | 'transplant' | 'directSow' | 'fallPlant'
+export type EventKind =
+  | 'startIndoors'
+  | 'hardenOff'
+  | 'transplant'
+  | 'directSow'
+  | 'fallPlant'
+  // A plant's optional second, fall crop (see Plant.fallCrop). Separate kinds, so task
+  // keys and calendar UIDs never collide with the same plant's spring steps.
+  | 'fallStartIndoors'
+  | 'fallHardenOff'
+  | 'fallTransplant'
+  | 'fallDirectSow'
 
 /** Inclusive date range; start <= end. */
 export type ScheduleEvent = {
@@ -31,13 +42,13 @@ const KIND_ORDER: Record<EventKind, number> = {
   transplant: 2,
   directSow: 3,
   fallPlant: 4,
+  fallStartIndoors: 5,
+  fallHardenOff: 6,
+  fallTransplant: 7,
+  fallDirectSow: 8,
 }
 
 function validateSettings(settings: Settings): void {
-  const buffer = settings.safetyBufferDays
-  if (!Number.isInteger(buffer) || buffer < 0) {
-    throw new Error(`safetyBufferDays must be a non-negative integer, got ${buffer}`)
-  }
   assertIsoDate(settings.lastFrost)
   if (settings.firstFrost !== undefined) assertIsoDate(settings.firstFrost)
 }
@@ -55,14 +66,14 @@ function rangeEvent(
   plant: Plant,
   kind: EventKind,
   range: WeekRange,
-  effectiveFrost: IsoDate,
+  frost: IsoDate,
 ): ScheduleEvent {
   validateRange(plant, kind, range)
   return {
     plantId: plant.id,
     kind,
-    start: addWeeks(effectiveFrost, range.from),
-    end: addWeeks(effectiveFrost, range.to),
+    start: addWeeks(frost, range.from),
+    end: addWeeks(frost, range.to),
   }
 }
 
@@ -70,26 +81,13 @@ function compareEvents(a: ScheduleEvent, b: ScheduleEvent): number {
   return compareDates(a.start, b.start) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind]
 }
 
-/** Last spring frost pushed later by the safety buffer. */
-export function effectiveLastFrost(settings: Settings): IsoDate {
-  validateSettings(settings)
-  return addDays(settings.lastFrost, settings.safetyBufferDays)
-}
-
-/** First fall frost pulled earlier by the safety buffer, or undefined if not set. */
-export function effectiveFirstFrost(settings: Settings): IsoDate | undefined {
-  validateSettings(settings)
-  if (settings.firstFrost === undefined) return undefined
-  return addDays(settings.firstFrost, -settings.safetyBufferDays)
-}
-
 type Frosts = { spring: IsoDate; fall: IsoDate | undefined }
 
-/** Validates settings once and returns the buffered frost dates plus settings warnings. */
+/** Validates settings once and returns the frost dates, used exactly as entered, plus settings warnings. */
 function prepare(settings: Settings): { frosts: Frosts; warnings: string[] } {
-  const frosts = { spring: effectiveLastFrost(settings), fall: effectiveFirstFrost(settings) }
+  validateSettings(settings)
+  const frosts = { spring: settings.lastFrost, fall: settings.firstFrost }
   const warnings: string[] = []
-  // Compare the dates as entered, before the buffer.
   if (settings.firstFrost !== undefined && compareDates(settings.firstFrost, settings.lastFrost) <= 0) {
     warnings.push(
       `First fall frost (${settings.firstFrost}) is on or before last spring frost (${settings.lastFrost}); check the frost dates.`,
@@ -98,7 +96,72 @@ function prepare(settings: Settings): { frosts: Frosts; warnings: string[] } {
   return { frosts, warnings }
 }
 
-function scheduleWithoutSort(plant: Plant, { spring, fall }: Frosts): ScheduleResult {
+/** Hardening off for `days` days, ending the day before the transplant window opens. */
+function hardenOffEvent(
+  plant: Plant,
+  kind: EventKind,
+  transplantStart: IsoDate,
+  days: number,
+): ScheduleEvent {
+  if (!Number.isInteger(days) || days < 1) {
+    throw new Error(`${plant.id}: hardenOffDays must be a positive integer, got ${days}`)
+  }
+  return {
+    plantId: plant.id,
+    kind,
+    start: addDays(transplantStart, -days),
+    end: addDays(transplantStart, -1),
+  }
+}
+
+/** The fall crop's steps, counted from the first fall frost; none if the plant has no fall crop. */
+function fallCropEvents(plant: Plant, fall: IsoDate): ScheduleEvent[] {
+  const crop = plant.fallCrop
+  if (!crop) return []
+  const events: ScheduleEvent[] = []
+  if (crop.startIndoors) {
+    events.push(rangeEvent(plant, 'fallStartIndoors', crop.startIndoors, fall))
+  }
+  if (crop.transplant) {
+    const transplant = rangeEvent(plant, 'fallTransplant', crop.transplant, fall)
+    if (crop.startIndoors) {
+      events.push(hardenOffEvent(plant, 'fallHardenOff', transplant.start, FALL_HARDEN_OFF_DAYS))
+    }
+    events.push(transplant)
+  }
+  if (crop.directSow) {
+    events.push(rangeEvent(plant, 'fallDirectSow', crop.directSow, fall))
+  }
+  return events
+}
+
+/** Which of a plant's plantings to schedule: its own steps (`main`) and/or its fall crop. */
+type Plantings = { main: boolean; fallCrop: boolean }
+
+function scheduleWithoutSort(
+  plant: Plant,
+  frosts: Frosts,
+  { main, fallCrop }: Plantings,
+): ScheduleResult {
+  const events: ScheduleEvent[] = []
+  const warnings: string[] = []
+  if (main) {
+    const result = mainEvents(plant, frosts)
+    events.push(...result.events)
+    warnings.push(...result.warnings)
+  }
+  if (fallCrop && hasFallCrop(plant)) {
+    if (frosts.fall === undefined) {
+      warnings.push(`${plant.name}: fall crop skipped because no first fall frost date is set.`)
+    } else {
+      events.push(...fallCropEvents(plant, frosts.fall))
+    }
+  }
+  return { events, warnings }
+}
+
+/** A plant's own steps: spring ones from the last frost, a fall planting from the first. */
+function mainEvents(plant: Plant, { spring, fall }: Frosts): ScheduleResult {
   const events: ScheduleEvent[] = []
   const warnings: string[] = []
   if (plant.startIndoors) {
@@ -108,15 +171,7 @@ function scheduleWithoutSort(plant: Plant, { spring, fall }: Frosts): ScheduleRe
     const transplant = rangeEvent(plant, 'transplant', plant.transplant, spring)
     if (plant.startIndoors) {
       const days = plant.hardenOffDays ?? DEFAULT_HARDEN_OFF_DAYS
-      if (!Number.isInteger(days) || days < 1) {
-        throw new Error(`${plant.id}: hardenOffDays must be a positive integer, got ${days}`)
-      }
-      events.push({
-        plantId: plant.id,
-        kind: 'hardenOff',
-        start: addDays(transplant.start, -days),
-        end: addDays(transplant.start, -1),
-      })
+      events.push(hardenOffEvent(plant, 'hardenOff', transplant.start, days))
     }
     events.push(transplant)
   }
@@ -135,22 +190,38 @@ function scheduleWithoutSort(plant: Plant, { spring, fall }: Frosts): ScheduleRe
   return { events, warnings }
 }
 
-export function computeSchedule(plant: Plant, settings: Settings): ScheduleResult {
+/** `withFallCrop`: also schedule the plant's fall crop, if it has one. */
+export function computeSchedule(
+  plant: Plant,
+  settings: Settings,
+  withFallCrop = false,
+): ScheduleResult {
   const { frosts, warnings } = prepare(settings)
-  const result = scheduleWithoutSort(plant, frosts)
+  const result = scheduleWithoutSort(plant, frosts, { main: true, fallCrop: withFallCrop })
   result.events.sort(compareEvents)
   return { events: result.events, warnings: [...warnings, ...result.warnings] }
 }
 
-/** Events for all plants sorted by start date, then event kind, then plant input order. */
+/**
+ * Events for all plants sorted by start date, then event kind, then plant input order.
+ * Plants in `fallCropPlantIds` get their fall crop, if they have one. Plants in
+ * `mainPlantIds` get their own steps (spring steps, or a fall-only plant's fall planting);
+ * when it is omitted, every plant does. So a plant only in `fallCropPlantIds` gets just
+ * its fall crop.
+ */
 export function computeGardenSchedule(
   plants: readonly Plant[],
   settings: Settings,
+  fallCropPlantIds: ReadonlySet<string> = new Set(),
+  mainPlantIds?: ReadonlySet<string>,
 ): ScheduleResult {
   const { frosts, warnings } = prepare(settings)
   const events: ScheduleEvent[] = []
   for (const plant of plants) {
-    const result = scheduleWithoutSort(plant, frosts)
+    const result = scheduleWithoutSort(plant, frosts, {
+      main: mainPlantIds === undefined || mainPlantIds.has(plant.id),
+      fallCrop: fallCropPlantIds.has(plant.id),
+    })
     events.push(...result.events)
     warnings.push(...result.warnings)
   }

@@ -2,8 +2,10 @@
 // through loadState/saveState, so the backing store can be swapped out later.
 
 import { isValidIsoDate, type IsoDate } from './dates'
-import { PLANTS } from './plants'
-import { DEFAULT_SAFETY_BUFFER_DAYS, MAX_SAFETY_BUFFER_DAYS } from './schedule'
+import { sanitizeFrostCache, type FrostLookupCache } from './frostLookup'
+import { pruneNotes, sanitizeNotes, type Notes } from './notes'
+import { hasFallCrop, PLANTS } from './plants'
+import { isTaskKey } from './tasks'
 
 export const STORAGE_KEY = 'garden-planner:v1'
 
@@ -11,17 +13,35 @@ export const STORAGE_KEY = 'garden-planner:v1'
 export type StoredSettings = {
   lastFrost?: IsoDate
   firstFrost?: IsoDate
-  safetyBufferDays: number
 }
 
 /** How the planting schedule is shown. */
-export type ViewMode = 'list' | 'calendar'
+export type ViewMode = 'list' | 'week' | 'month'
 
 export type AppState = {
   settings: StoredSettings
+  /**
+   * Plants whose main planting the user chose, without duplicates: the Spring checkbox, or
+   * for fall-only plants such as garlic the Fall checkbox (see lib/plantSelection). Each
+   * gets its own steps. The name predates the Spring/Fall columns and is kept so old saves
+   * load unchanged.
+   */
   selectedPlantIds: string[]
+  /**
+   * Plants the user wants a fall crop of (the Fall checkbox of a plant with a fall crop),
+   * without duplicates. Independent of selectedPlantIds: a plant only here is grown in fall
+   * only. Older saves could keep an opt-in for an unselected plant (it was then ignored);
+   * those now load as fall-only plantings. Optional in older saves.
+   */
+  fallCropPlantIds: string[]
   /** Optional in stored data (older saves don't have it); always set once loaded. */
   view: ViewMode
+  /** Keys (see taskKey) of tasks marked done, without duplicates. Optional in older saves. */
+  done: string[]
+  /** Whether done tasks are shown (marked) instead of hidden. Optional in older saves. */
+  showCompleted: boolean
+  /** Year-to-year notes (see lib/notes). Optional in older saves. */
+  notes: Notes
 }
 
 /** The subset of the Web Storage API this module needs. */
@@ -29,9 +49,13 @@ export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>
 
 export function defaultState(): AppState {
   return {
-    settings: { safetyBufferDays: DEFAULT_SAFETY_BUFFER_DAYS },
+    settings: {},
     selectedPlantIds: [],
+    fallCropPlantIds: [],
     view: 'list',
+    done: [],
+    showCompleted: false,
+    notes: {},
   }
 }
 
@@ -49,43 +73,48 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function isValidBuffer(value: unknown): value is number {
-  return (
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= 0 &&
-    value <= MAX_SAFETY_BUFFER_DAYS
-  )
+function isViewMode(value: unknown): value is ViewMode {
+  return value === 'list' || value === 'week' || value === 'month'
 }
 
-function isViewMode(value: unknown): value is ViewMode {
-  return value === 'list' || value === 'calendar'
+/** The stored view, migrating 'calendar' (the month grid's old name) to 'month'. */
+function storedViewMode(value: unknown): ViewMode | undefined {
+  if (value === 'calendar') return 'month'
+  return isViewMode(value) ? value : undefined
 }
 
 const KNOWN_PLANT_IDS = new Set(PLANTS.map((p) => p.id))
+const FALL_CROP_PLANT_IDS = new Set(PLANTS.filter(hasFallCrop).map((p) => p.id))
+
+/** The strings in `value` that are in `allowed`, without duplicates; [] if not an array. */
+function knownIds(value: unknown, allowed: ReadonlySet<string>): string[] {
+  if (!Array.isArray(value)) return []
+  const ids = value.filter((id): id is string => typeof id === 'string' && allowed.has(id))
+  return [...new Set(ids)]
+}
 
 /** Validates each field separately, so one bad value doesn't discard the rest. */
 function sanitize(raw: unknown): AppState {
   const state = defaultState()
   if (!isRecord(raw)) return state
 
+  // Only known fields are copied, so ones the app no longer uses (such as the old
+  // safetyBufferDays) are dropped on load and gone after the next save.
   const settings = raw.settings
   if (isRecord(settings)) {
     if (isValidIsoDate(settings.lastFrost)) state.settings.lastFrost = settings.lastFrost
     if (isValidIsoDate(settings.firstFrost)) state.settings.firstFrost = settings.firstFrost
-    if (isValidBuffer(settings.safetyBufferDays)) {
-      state.settings.safetyBufferDays = settings.safetyBufferDays
-    }
   }
 
-  if (Array.isArray(raw.selectedPlantIds)) {
-    const ids = raw.selectedPlantIds.filter(
-      (id): id is string => typeof id === 'string' && KNOWN_PLANT_IDS.has(id),
-    )
-    state.selectedPlantIds = [...new Set(ids)]
-  }
+  state.selectedPlantIds = knownIds(raw.selectedPlantIds, KNOWN_PLANT_IDS)
+  // Unknown plants and plants without fall-crop data are dropped.
+  state.fallCropPlantIds = knownIds(raw.fallCropPlantIds, FALL_CROP_PLANT_IDS)
 
-  if (isViewMode(raw.view)) state.view = raw.view
+  state.view = storedViewMode(raw.view) ?? state.view
+
+  if (Array.isArray(raw.done)) state.done = [...new Set(raw.done.filter(isTaskKey))]
+  if (typeof raw.showCompleted === 'boolean') state.showCompleted = raw.showCompleted
+  state.notes = sanitizeNotes(raw.notes)
   return state
 }
 
@@ -107,14 +136,49 @@ export function saveState(
   storage: StorageLike | undefined = browserStorage(),
 ): boolean {
   if (!storage) return false
-  const { lastFrost, firstFrost, safetyBufferDays } = state.settings
+  const { lastFrost, firstFrost } = state.settings
   const data: AppState = {
-    settings: { lastFrost, firstFrost, safetyBufferDays },
+    settings: { lastFrost, firstFrost },
     selectedPlantIds: state.selectedPlantIds,
+    fallCropPlantIds: state.fallCropPlantIds,
     view: state.view,
+    done: state.done,
+    showCompleted: state.showCompleted,
+    // Empty notes (e.g. a field typed into and cleared) aren't stored.
+    notes: pruneNotes(state.notes),
   }
   try {
     storage.setItem(STORAGE_KEY, JSON.stringify(data))
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** The last frost date lookup, kept apart from AppState since it is only a cache. */
+export const FROST_LOOKUP_KEY = 'garden-planner:frost-lookup:v1'
+
+/** Loads the saved frost date lookup. Missing, corrupt or invalid data gives undefined. */
+export function loadFrostLookupCache(
+  storage: StorageLike | undefined = browserStorage(),
+): FrostLookupCache | undefined {
+  if (!storage) return undefined
+  try {
+    const text = storage.getItem(FROST_LOOKUP_KEY)
+    return text === null ? undefined : sanitizeFrostCache(JSON.parse(text))
+  } catch {
+    return undefined
+  }
+}
+
+/** Saves a frost date lookup, replacing any earlier one. Returns false if it couldn't be saved. */
+export function saveFrostLookupCache(
+  cache: FrostLookupCache,
+  storage: StorageLike | undefined = browserStorage(),
+): boolean {
+  if (!storage) return false
+  try {
+    storage.setItem(FROST_LOOKUP_KEY, JSON.stringify(cache))
     return true
   } catch {
     return false

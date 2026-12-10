@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_SAFETY_BUFFER_DAYS } from './schedule'
+import type { FrostLookupCache } from './frostLookup'
 import {
   defaultState,
+  FROST_LOOKUP_KEY,
+  loadFrostLookupCache,
   loadState,
+  saveFrostLookupCache,
   saveState,
   STORAGE_KEY,
   type AppState,
   type StorageLike,
 } from './storage'
+import { MAX_NOTE_LENGTH } from './notes'
 
 class MemoryStorage implements StorageLike {
   private data = new Map<string, string>()
@@ -26,13 +30,17 @@ function storageWith(value: unknown): MemoryStorage {
 }
 
 const DEFAULTS: AppState = {
-  settings: { safetyBufferDays: 14 },
+  settings: {},
   selectedPlantIds: [],
+  fallCropPlantIds: [],
   view: 'list',
+  done: [],
+  showCompleted: false,
+  notes: {},
 }
 
 describe('defaultState', () => {
-  it('has a 14-day buffer, nothing selected and the list view', () => {
+  it('has no frost dates, nothing selected or done, and the list view', () => {
     expect(defaultState()).toEqual(DEFAULTS)
   })
 
@@ -47,20 +55,31 @@ describe('saveState / loadState', () => {
   it('round trips a full state', () => {
     const storage = new MemoryStorage()
     const state: AppState = {
-      settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07', safetyBufferDays: 7 },
-      selectedPlantIds: ['tomato', 'garlic'],
-      view: 'calendar',
+      settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07' },
+      selectedPlantIds: ['tomato', 'garlic', 'lettuce'],
+      fallCropPlantIds: ['lettuce', 'broccoli'],
+      view: 'month',
+      done: ['tomato-startIndoors-2027', 'garlic-fallPlant-2027'],
+      showCompleted: true,
+      notes: {
+        '2026': { general: 'Wet spring.', plants: { tomato: { worked: 'Cages', change: '' } } },
+        '2027': { general: '', plants: { garlic: { worked: '', change: 'Plant\ndeeper' } } },
+      },
     }
     expect(saveState(state, storage)).toBe(true)
     expect(loadState(storage)).toEqual(state)
   })
 
-  it('round trips a state with no frost dates and a zero buffer', () => {
+  it('round trips a state with no frost dates', () => {
     const storage = new MemoryStorage()
     const state: AppState = {
-      settings: { safetyBufferDays: 0 },
+      settings: {},
       selectedPlantIds: [],
+      fallCropPlantIds: [],
       view: 'list',
+      done: [],
+      showCompleted: false,
+      notes: {},
     }
     saveState(state, storage)
     expect(loadState(storage)).toEqual(state)
@@ -69,9 +88,13 @@ describe('saveState / loadState', () => {
   it('round trips a leap day', () => {
     const storage = new MemoryStorage()
     const state: AppState = {
-      settings: { lastFrost: '2028-02-29', safetyBufferDays: 14 },
+      settings: { lastFrost: '2028-02-29' },
       selectedPlantIds: [],
+      fallCropPlantIds: [],
       view: 'list',
+      done: [],
+      showCompleted: false,
+      notes: {},
     }
     saveState(state, storage)
     expect(loadState(storage)).toEqual(state)
@@ -142,30 +165,15 @@ describe('loadState fallbacks', () => {
     ['non-leap Feb 29', '2027-02-29'],
     ['number', 20270505],
   ])('drops an invalid last frost (%s)', (_label, lastFrost) => {
-    const state = loadState(storageWith({ settings: { lastFrost, safetyBufferDays: 7 } }))
-    expect(state.settings).toEqual({ safetyBufferDays: 7 })
+    const state = loadState(storageWith({ settings: { lastFrost, firstFrost: '2027-10-07' } }))
+    expect(state.settings).toEqual({ firstFrost: '2027-10-07' })
   })
 
   it('drops an invalid first frost but keeps a valid last frost', () => {
     const state = loadState(
       storageWith({ settings: { lastFrost: '2027-05-05', firstFrost: '2027-13-01' } }),
     )
-    expect(state.settings).toEqual({ lastFrost: '2027-05-05', safetyBufferDays: 14 })
-  })
-
-  it.each([-1, 1.5, '14', null, Number.NaN, MAX_SAFETY_BUFFER_DAYS + 1, 1000])(
-    'uses the default buffer for an invalid value %j',
-    (safetyBufferDays) => {
-      const state = loadState(
-        storageWith({ settings: { lastFrost: '2027-05-05', safetyBufferDays } }),
-      )
-      expect(state.settings).toEqual({ lastFrost: '2027-05-05', safetyBufferDays: 14 })
-    },
-  )
-
-  it('keeps a buffer at the maximum', () => {
-    const state = loadState(storageWith({ settings: { safetyBufferDays: MAX_SAFETY_BUFFER_DAYS } }))
-    expect(state.settings.safetyBufferDays).toBe(MAX_SAFETY_BUFFER_DAYS)
+    expect(state.settings).toEqual({ lastFrost: '2027-05-05' })
   })
 
   it('drops unknown, non-string and duplicate plant ids, keeping known ones in order', () => {
@@ -177,9 +185,83 @@ describe('loadState fallbacks', () => {
 
   it('uses an empty selection when selectedPlantIds is not an array', () => {
     const state = loadState(
-      storageWith({ settings: { safetyBufferDays: 3 }, selectedPlantIds: { tomato: true } }),
+      storageWith({ settings: { lastFrost: '2027-05-05' }, selectedPlantIds: { tomato: true } }),
     )
-    expect(state).toEqual({ settings: { safetyBufferDays: 3 }, selectedPlantIds: [], view: 'list' })
+    expect(state).toEqual({ ...DEFAULTS, settings: { lastFrost: '2027-05-05' } })
+  })
+})
+
+describe('fall crops', () => {
+  it('loads saves from before fall crops existed with no fall crops', () => {
+    const state = loadState(
+      storageWith({ settings: { lastFrost: '2027-05-05' }, selectedPlantIds: ['lettuce'] }),
+    )
+    expect(state.fallCropPlantIds).toEqual([])
+    expect(state.selectedPlantIds).toEqual(['lettuce'])
+  })
+
+  it('drops unknown ids, plants without a fall crop, non-strings and duplicates', () => {
+    const state = loadState(
+      storageWith({
+        fallCropPlantIds: ['lettuce', 'kudzu', 'tomato', 'garlic', 7, null, 'broccoli', 'lettuce'],
+      }),
+    )
+    expect(state.fallCropPlantIds).toEqual(['lettuce', 'broccoli'])
+  })
+
+  it('uses no fall crops when the field is not an array', () => {
+    expect(loadState(storageWith({ fallCropPlantIds: 'lettuce' })).fallCropPlantIds).toEqual([])
+  })
+
+  it('keeps an opt-in for a plant that is not selected (a fall-only planting)', () => {
+    const storage = new MemoryStorage()
+    saveState({ ...defaultState(), selectedPlantIds: [], fallCropPlantIds: ['pea'] }, storage)
+    expect(loadState(storage).fallCropPlantIds).toEqual(['pea'])
+  })
+
+  it('loads an older save with an opt-in kept for an unselected plant unchanged', () => {
+    // Saved before Spring and Fall were separate: lettuce unticked, its fall crop kept.
+    // The fields load as they were; that now means lettuce is grown in fall only.
+    const state = loadState(
+      storageWith({
+        settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07' },
+        selectedPlantIds: ['tomato', 'garlic'],
+        fallCropPlantIds: ['lettuce', 'broccoli'],
+      }),
+    )
+    expect(state.selectedPlantIds).toEqual(['tomato', 'garlic'])
+    expect(state.fallCropPlantIds).toEqual(['lettuce', 'broccoli'])
+  })
+})
+
+describe('old saves with a safety buffer', () => {
+  // A real save from before the buffer was removed: every field set, buffer included.
+  const OLD_SAVE = {
+    settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07', safetyBufferDays: 14 },
+    selectedPlantIds: ['tomato', 'garlic', 'pea'],
+    view: 'week',
+    done: ['tomato-startIndoors-2027', 'garlic-fallPlant-2027'],
+    showCompleted: true,
+  }
+
+  it('loads, ignoring the buffer and keeping everything else', () => {
+    expect(loadState(storageWith(OLD_SAVE))).toEqual({
+      settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07' },
+      selectedPlantIds: ['tomato', 'garlic', 'pea'],
+      fallCropPlantIds: [],
+      view: 'week',
+      done: ['tomato-startIndoors-2027', 'garlic-fallPlant-2027'],
+      showCompleted: true,
+      notes: {},
+    })
+  })
+
+  it('drops the buffer the next time state is saved', () => {
+    const storage = storageWith(OLD_SAVE)
+    saveState(loadState(storage), storage)
+    const saved: unknown = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')
+    expect(saved).toMatchObject({ settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07' } })
+    expect(JSON.stringify(saved)).not.toContain('safetyBufferDays')
   })
 })
 
@@ -187,22 +269,38 @@ describe('view', () => {
   it('loads data saved before the view field existed, defaulting to list', () => {
     const state = loadState(
       storageWith({
-        settings: { lastFrost: '2027-05-05', safetyBufferDays: 7 },
+        settings: { lastFrost: '2027-05-05' },
         selectedPlantIds: ['tomato'],
       }),
     )
     expect(state).toEqual({
-      settings: { lastFrost: '2027-05-05', safetyBufferDays: 7 },
+      settings: { lastFrost: '2027-05-05' },
       selectedPlantIds: ['tomato'],
+      fallCropPlantIds: [],
       view: 'list',
+      done: [],
+      showCompleted: false,
+      notes: {},
     })
   })
 
-  it.each(['list', 'calendar'] as const)('keeps a stored %j view', (view) => {
+  it.each(['list', 'week', 'month'] as const)('keeps a stored %j view', (view) => {
     expect(loadState(storageWith({ view })).view).toBe(view)
   })
 
-  it.each(['grid', 'Calendar', '', null, 1, ['calendar'], { calendar: true }])(
+  it.each(['week', 'month'] as const)('round trips the %j view', (view) => {
+    const storage = new MemoryStorage()
+    saveState({ ...defaultState(), view }, storage)
+    expect(loadState(storage).view).toBe(view)
+  })
+
+  it('migrates the old "calendar" view to "month", keeping the other fields', () => {
+    const state = loadState(storageWith({ selectedPlantIds: ['garlic'], view: 'calendar' }))
+    expect(state.view).toBe('month')
+    expect(state.selectedPlantIds).toEqual(['garlic'])
+  })
+
+  it.each(['grid', 'Calendar', 'Week', 'MONTH', '', null, 1, ['calendar'], ['week'], { calendar: true }])(
     'falls back to list for an invalid view %j, keeping the other fields',
     (view) => {
       const state = loadState(storageWith({ selectedPlantIds: ['garlic'], view }))
@@ -213,7 +311,248 @@ describe('view', () => {
 
   it('saves the view', () => {
     const storage = new MemoryStorage()
-    saveState({ ...defaultState(), view: 'calendar' }, storage)
-    expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')).toMatchObject({ view: 'calendar' })
+    saveState({ ...defaultState(), view: 'week' }, storage)
+    expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')).toMatchObject({ view: 'week' })
+  })
+})
+
+describe('done and showCompleted', () => {
+  it('loads data saved before these fields existed with nothing done and completed hidden', () => {
+    const state = loadState(
+      storageWith({
+        settings: { lastFrost: '2027-05-05' },
+        selectedPlantIds: ['tomato'],
+        view: 'month',
+      }),
+    )
+    expect(state).toEqual({
+      settings: { lastFrost: '2027-05-05' },
+      selectedPlantIds: ['tomato'],
+      fallCropPlantIds: [],
+      view: 'month',
+      done: [],
+      showCompleted: false,
+      notes: {},
+    })
+  })
+
+  it('round trips done keys and showCompleted', () => {
+    const storage = new MemoryStorage()
+    const state: AppState = {
+      ...defaultState(),
+      done: ['tomato-startIndoors-2027', 'tomato-hardenOff-2026'],
+      showCompleted: true,
+    }
+    saveState(state, storage)
+    expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')).toMatchObject({
+      done: ['tomato-startIndoors-2027', 'tomato-hardenOff-2026'],
+      showCompleted: true,
+    })
+    expect(loadState(storage)).toEqual(state)
+  })
+
+  it('drops invalid and duplicate done entries, keeping valid ones in order', () => {
+    const state = loadState(
+      storageWith({
+        selectedPlantIds: ['tomato'],
+        done: [
+          'tomato-startIndoors-2027',
+          7,
+          null,
+          '',
+          'tomato-sprout-2027',
+          { key: 'pea-directSow-2027' },
+          'pea-directSow-2027',
+          'tomato-startIndoors-2027',
+        ],
+      }),
+    )
+    expect(state.done).toEqual(['tomato-startIndoors-2027', 'pea-directSow-2027'])
+    expect(state.selectedPlantIds).toEqual(['tomato'])
+  })
+
+  it.each(['tomato-startIndoors-2027', { a: 1 }, null, 3])(
+    'uses no done tasks when done is not an array (%j), keeping the other fields',
+    (done) => {
+      const state = loadState(storageWith({ selectedPlantIds: ['garlic'], showCompleted: true, done }))
+      expect(state.done).toEqual([])
+      expect(state.selectedPlantIds).toEqual(['garlic'])
+      expect(state.showCompleted).toBe(true)
+    },
+  )
+
+  it.each(['true', 1, 0, null, [true], { on: true }])(
+    'ignores a non-boolean showCompleted %j, keeping the other fields',
+    (showCompleted) => {
+      const state = loadState(
+        storageWith({ done: ['tomato-startIndoors-2027'], view: 'week', showCompleted }),
+      )
+      expect(state.showCompleted).toBe(false)
+      expect(state.done).toEqual(['tomato-startIndoors-2027'])
+      expect(state.view).toBe('week')
+    },
+  )
+})
+
+describe('notes', () => {
+  const NOTE = { worked: 'Cages held up', change: 'Start a week later\nand thin more' }
+
+  it('loads saves from before notes existed with no notes, keeping the other fields', () => {
+    const state = loadState(
+      storageWith({ settings: { lastFrost: '2027-05-05' }, selectedPlantIds: ['tomato'] }),
+    )
+    expect(state.notes).toEqual({})
+    expect(state.selectedPlantIds).toEqual(['tomato'])
+  })
+
+  it('round trips notes, line breaks included', () => {
+    const storage = new MemoryStorage()
+    const notes = {
+      '2026': { general: 'Late frost.\nWet June.', plants: { tomato: NOTE } },
+      '2027': { general: '', plants: { garlic: { worked: '', change: 'Mulch more' } } },
+    }
+    saveState({ ...defaultState(), notes }, storage)
+    expect(loadState(storage).notes).toEqual(notes)
+  })
+
+  it('prunes empty plants and years when saving', () => {
+    const storage = new MemoryStorage()
+    saveState(
+      {
+        ...defaultState(),
+        notes: {
+          '2025': { general: '  ', plants: { pea: { worked: '', change: '' } } },
+          '2026': { general: '', plants: { tomato: NOTE, pea: { worked: '', change: ' ' } } },
+        },
+      },
+      storage,
+    )
+    const saved = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}') as { notes: unknown }
+    expect(saved.notes).toEqual({ '2026': { general: '', plants: { tomato: NOTE } } })
+  })
+
+  it('keeps notes for plant ids that are not in the catalog', () => {
+    const notes = { '2026': { general: '', plants: { kudzu: NOTE, tomato: NOTE } } }
+    expect(loadState(storageWith({ notes })).notes).toEqual(notes)
+  })
+
+  it.each(['26', '02026', 'abcd', '2026 ', '', 'year'])('drops the invalid year %j', (year) => {
+    const state = loadState(
+      storageWith({ notes: { [year]: { general: 'x', plants: {} }, '2027': { general: 'ok', plants: {} } } }),
+    )
+    expect(state.notes).toEqual({ '2027': { general: 'ok', plants: {} } })
+  })
+
+  it.each([null, 'notes', 42, ['2026'], true])('uses no notes when notes is %j', (notes) => {
+    const state = loadState(storageWith({ selectedPlantIds: ['tomato'], notes }))
+    expect(state.notes).toEqual({})
+    expect(state.selectedPlantIds).toEqual(['tomato'])
+  })
+
+  it('drops fields and entries of the wrong type, keeping the rest', () => {
+    const state = loadState(
+      storageWith({
+        notes: {
+          '2024': 'not an object',
+          '2025': ['general'],
+          '2026': {
+            general: 42,
+            plants: {
+              tomato: { worked: 'Kept', change: ['no'] },
+              pepper: 'a string',
+              pea: null,
+              bean: { worked: 7, change: false },
+            },
+          },
+          '2027': { general: 'Kept too', plants: 'not an object' },
+        },
+      }),
+    )
+    expect(state.notes).toEqual({
+      '2026': { general: '', plants: { tomato: { worked: 'Kept', change: '' } } },
+      '2027': { general: 'Kept too', plants: {} },
+    })
+  })
+
+  it('caps each text field at MAX_NOTE_LENGTH characters', () => {
+    const long = 'a'.repeat(MAX_NOTE_LENGTH + 50)
+    const state = loadState(
+      storageWith({ notes: { '2026': { general: long, plants: { tomato: { worked: long, change: 'ok' } } } } }),
+    )
+    const year = state.notes['2026']
+    expect(year.general).toHaveLength(MAX_NOTE_LENGTH)
+    expect(year.plants.tomato.worked).toHaveLength(MAX_NOTE_LENGTH)
+    expect(year.plants.tomato.change).toBe('ok')
+  })
+
+  it('keeps a "__proto__" plant id as plain data', () => {
+    const state = loadState(
+      storageWith('{"notes":{"2026":{"general":"","plants":{"__proto__":{"worked":"x","change":""}}}}}'),
+    )
+    const plants = state.notes['2026'].plants
+    expect(Object.getPrototypeOf(plants)).toBe(Object.prototype)
+    expect(Object.keys(plants)).toEqual(['__proto__'])
+  })
+})
+
+describe('frost lookup cache', () => {
+  const cache: FrostLookupCache = {
+    zip: '80202',
+    fetchedOn: '2026-12-07',
+    station: {
+      id: 'USC00052223',
+      name: 'DENVER WATER DEPT, CO US',
+      distanceMiles: 2,
+      lastFrost: '05/04',
+      firstFrost: '10/06',
+    },
+  }
+
+  it('round trips a lookup under its own key, apart from the app state', () => {
+    const storage = new MemoryStorage()
+    expect(saveFrostLookupCache(cache, storage)).toBe(true)
+    expect(loadFrostLookupCache(storage)).toEqual(cache)
+    expect(FROST_LOOKUP_KEY).toBe('garden-planner:frost-lookup:v1')
+    expect(storage.getItem(STORAGE_KEY)).toBeNull()
+  })
+
+  it('replaces the earlier lookup', () => {
+    const storage = new MemoryStorage()
+    saveFrostLookupCache(cache, storage)
+    saveFrostLookupCache({ ...cache, zip: '80203' }, storage)
+    expect(loadFrostLookupCache(storage)?.zip).toBe('80203')
+  })
+
+  it('is undefined when nothing is saved, or there is no storage', () => {
+    expect(loadFrostLookupCache(new MemoryStorage())).toBeUndefined()
+    expect(loadFrostLookupCache(undefined)).toBeUndefined()
+  })
+
+  it('sanitizes on load: corrupt or invalid data is dropped, unknown fields too', () => {
+    const storage = new MemoryStorage()
+    storage.setItem(FROST_LOOKUP_KEY, '{not json')
+    expect(loadFrostLookupCache(storage)).toBeUndefined()
+    storage.setItem(FROST_LOOKUP_KEY, JSON.stringify({ ...cache, zip: 'abcde' }))
+    expect(loadFrostLookupCache(storage)).toBeUndefined()
+    storage.setItem(
+      FROST_LOOKUP_KEY,
+      JSON.stringify({ ...cache, extra: true, station: { ...cache.station, firstFrost: ' -9999.0' } }),
+    )
+    const { firstFrost: _, ...noFirst } = cache.station
+    expect(loadFrostLookupCache(storage)).toEqual({ ...cache, station: noFirst })
+  })
+
+  it('does not throw when storage fails', () => {
+    const broken: StorageLike = {
+      getItem: () => {
+        throw new Error('SecurityError')
+      },
+      setItem: () => {
+        throw new Error('QuotaExceededError')
+      },
+    }
+    expect(loadFrostLookupCache(broken)).toBeUndefined()
+    expect(saveFrostLookupCache(cache, broken)).toBe(false)
+    expect(saveFrostLookupCache(cache, undefined)).toBe(false)
   })
 })

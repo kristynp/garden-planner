@@ -1,15 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  describeBufferedFirstFrost,
-  describeBufferedLastFrost,
+  CHIP_COLOR_KIND,
   EVENT_LABELS,
   formatDateRange,
   formatMonthDay,
+  formatLongDate,
   formatMonthDayYear,
   formatMonthYear,
   SHORT_EVENT_LABELS,
 } from './format'
-import { effectiveFirstFrost, effectiveLastFrost } from './schedule'
 
 describe('formatMonthDay', () => {
   it('uses a short month name and an unpadded day', () => {
@@ -44,6 +43,14 @@ describe('formatMonthDay', () => {
 describe('formatMonthDayYear', () => {
   it('appends the year', () => {
     expect(formatMonthDayYear('2027-03-24')).toBe('Mar 24, 2027')
+  })
+})
+
+describe('formatLongDate', () => {
+  it('uses the full month name, an unpadded day and the year', () => {
+    expect(formatLongDate('2027-05-04')).toBe('May 4, 2027')
+    expect(formatLongDate('2027-10-06')).toBe('October 6, 2027')
+    expect(formatLongDate('2028-02-29')).toBe('February 29, 2028')
   })
 })
 
@@ -85,6 +92,36 @@ describe('EVENT_LABELS', () => {
       transplant: 'Transplant outdoors',
       directSow: 'Direct sow outdoors',
       fallPlant: 'Plant in fall',
+      fallStartIndoors: 'Start seeds indoors for fall crop',
+      fallHardenOff: 'Begin hardening off fall crop',
+      fallTransplant: 'Transplant fall crop outdoors',
+      fallDirectSow: 'Sow fall crop outdoors',
+    })
+  })
+
+  it('says "fall crop" in every fall-crop step', () => {
+    const fallCropKinds = [
+      'fallStartIndoors',
+      'fallHardenOff',
+      'fallTransplant',
+      'fallDirectSow',
+    ] as const
+    for (const kind of fallCropKinds) expect(EVENT_LABELS[kind]).toMatch(/fall crop/)
+  })
+})
+
+describe('CHIP_COLOR_KIND', () => {
+  it('gives fall-crop steps the colour of the matching spring step', () => {
+    expect(CHIP_COLOR_KIND).toEqual({
+      startIndoors: 'startIndoors',
+      hardenOff: 'hardenOff',
+      transplant: 'transplant',
+      directSow: 'directSow',
+      fallPlant: 'fallPlant',
+      fallStartIndoors: 'startIndoors',
+      fallHardenOff: 'hardenOff',
+      fallTransplant: 'transplant',
+      fallDirectSow: 'directSow',
     })
   })
 })
@@ -94,71 +131,7 @@ describe('SHORT_EVENT_LABELS', () => {
     expect(Object.keys(SHORT_EVENT_LABELS).sort()).toEqual(Object.keys(EVENT_LABELS).sort())
     const labels = Object.values(SHORT_EVENT_LABELS)
     expect(new Set(labels).size).toBe(labels.length)
-    expect(labels.every((l) => l.length <= 10)).toBe(true)
-  })
-})
-
-describe('describeBufferedLastFrost', () => {
-  it('shows the buffered date and the buffer', () => {
-    expect(describeBufferedLastFrost('2027-05-05', 14)).toBe(
-      'Planning as if last frost is May 19 (May 5 + 14-day safety buffer)',
-    )
-  })
-
-  it('crosses a month end', () => {
-    expect(describeBufferedLastFrost('2027-04-25', 14)).toBe(
-      'Planning as if last frost is May 9 (Apr 25 + 14-day safety buffer)',
-    )
-  })
-
-  it('crosses a leap day', () => {
-    expect(describeBufferedLastFrost('2028-02-20', 14)).toBe(
-      'Planning as if last frost is Mar 5 (Feb 20 + 14-day safety buffer)',
-    )
-  })
-
-  it('says so when there is no buffer', () => {
-    expect(describeBufferedLastFrost('2027-05-05', 0)).toBe(
-      'Planning as if last frost is May 5 (May 5, no safety buffer)',
-    )
-  })
-
-  it('adds years when the buffer crosses a year end', () => {
-    expect(describeBufferedLastFrost('2026-12-25', 14)).toBe(
-      'Planning as if last frost is Jan 8, 2027 (Dec 25, 2026 + 14-day safety buffer)',
-    )
-  })
-
-  it('agrees with effectiveLastFrost', () => {
-    const settings = { lastFrost: '2027-05-05', safetyBufferDays: 9 }
-    expect(effectiveLastFrost(settings)).toBe('2027-05-14')
-    expect(describeBufferedLastFrost('2027-05-05', 9)).toContain('is May 14 ')
-  })
-})
-
-describe('describeBufferedFirstFrost', () => {
-  it('moves the fall frost earlier and shows the buffer', () => {
-    expect(describeBufferedFirstFrost('2027-10-07', 14)).toBe(
-      'Planning as if first fall frost is Sep 23 (Oct 7 − 14-day safety buffer)',
-    )
-  })
-
-  it('says so when there is no buffer', () => {
-    expect(describeBufferedFirstFrost('2027-10-07', 0)).toBe(
-      'Planning as if first fall frost is Oct 7 (Oct 7, no safety buffer)',
-    )
-  })
-
-  it('adds years when the buffer crosses a year start', () => {
-    expect(describeBufferedFirstFrost('2027-01-05', 14)).toBe(
-      'Planning as if first fall frost is Dec 22, 2026 (Jan 5, 2027 − 14-day safety buffer)',
-    )
-  })
-
-  it('agrees with effectiveFirstFrost', () => {
-    const settings = { lastFrost: '2027-05-05', firstFrost: '2027-10-07', safetyBufferDays: 14 }
-    expect(effectiveFirstFrost(settings)).toBe('2027-09-23')
-    expect(describeBufferedFirstFrost('2027-10-07', 14)).toContain('is Sep 23 ')
+    expect(labels.every((l) => l.length <= 12)).toBe(true)
   })
 })
 

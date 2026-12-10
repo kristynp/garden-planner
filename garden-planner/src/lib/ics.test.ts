@@ -164,7 +164,7 @@ describe('buildIcs', () => {
       'BEGIN:VALARM',
       'ACTION:DISPLAY',
       'DESCRIPTION:Tomato: Start seeds indoors',
-      'TRIGGER:PT9H',
+      'TRIGGER:PT9H30M',
       'END:VALARM',
       'END:VEVENT',
     ])
@@ -183,6 +183,27 @@ describe('buildIcs', () => {
       'SUMMARY:Tomato: Begin hardening off',
       'SUMMARY:Tomato: Transplant outdoors',
     ])
+  })
+
+  it('writes a fall crop as its own events, with fall-crop summaries and distinct UIDs', () => {
+    const events: ScheduleEvent[] = [
+      TOMATO_START,
+      { plantId: 'tomato', kind: 'fallStartIndoors', start: '2027-06-17', end: '2027-07-01' },
+      { plantId: 'tomato', kind: 'fallHardenOff', start: '2027-07-08', end: '2027-07-14' },
+      { plantId: 'tomato', kind: 'fallTransplant', start: '2027-07-15', end: '2027-07-29' },
+      { plantId: 'tomato', kind: 'fallDirectSow', start: '2027-08-12', end: '2027-08-26' },
+    ]
+    const lines = unfold(buildIcs(events, PLANTS, { now: NOW }))
+    expect(lines.filter((l) => l.startsWith('SUMMARY:'))).toEqual([
+      'SUMMARY:Tomato: Start seeds indoors',
+      'SUMMARY:Tomato: Start seeds indoors for fall crop',
+      'SUMMARY:Tomato: Begin hardening off fall crop',
+      'SUMMARY:Tomato: Transplant fall crop outdoors',
+      'SUMMARY:Tomato: Sow fall crop outdoors',
+    ])
+    const uids = lines.filter((l) => l.startsWith('UID:'))
+    expect(new Set(uids).size).toBe(5)
+    expect(uids[1]).toBe('UID:tomato-fallStartIndoors-2027@garden-planner')
   })
 
   it('writes an empty calendar when there are no events', () => {

@@ -1,10 +1,19 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { axeViolations, copyIndexHtmlLangAndTitle, MemoryStorage, setDate } from './test-utils'
+import { CalendarDownload } from './components/CalendarDownload'
+import {
+  axeViolations,
+  copyIndexHtmlLangAndTitle,
+  goToPage,
+  MemoryStorage,
+  resetHash,
+  scheduleEvents,
+  setDate,
+} from './test-utils'
 
 const TODAY = '2026-12-04'
 const BUTTON = 'Download calendar file (.ics)'
@@ -16,6 +25,7 @@ let clickedLinks: HTMLAnchorElement[]
 const original = { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL }
 
 beforeEach(() => {
+  resetHash()
   copyIndexHtmlLangAndTitle()
   // jsdom implements neither, so stub them for each test.
   createObjectURL = vi.fn<(blob: Blob) => string>(() => BLOB_URL)
@@ -33,6 +43,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  resetHash()
   vi.restoreAllMocks()
   Object.assign(URL, original)
 })
@@ -40,8 +51,9 @@ afterEach(() => {
 async function renderTomato() {
   const user = userEvent.setup()
   render(<App storage={new MemoryStorage()} today={TODAY} />)
-  setDate(/last spring frost/i, '2027-05-05')
-  await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+  setDate(/last spring frost/i, '2027-05-19')
+  await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
+  await goToPage(user, 'My plan')
   return user
 }
 
@@ -49,25 +61,32 @@ describe('calendar file download', () => {
   it('appears only when there are events', async () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} today={TODAY} />)
+    await goToPage(user, 'My plan')
     expect(screen.queryByRole('button', { name: BUTTON })).not.toBeInTheDocument()
 
-    setDate(/last spring frost/i, '2027-05-05')
+    await goToPage(user, 'Setup')
+    setDate(/last spring frost/i, '2027-05-19')
+    await goToPage(user, 'My plan')
     expect(screen.queryByRole('button', { name: BUTTON })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    await goToPage(user, 'Setup')
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
+    await goToPage(user, 'My plan')
     expect(screen.getByRole('button', { name: BUTTON })).toBeEnabled()
 
-    await user.click(screen.getByRole('button', { name: 'Calendar' }))
+    await user.click(screen.getByRole('button', { name: 'Month' }))
     expect(screen.getByRole('button', { name: BUTTON })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    await goToPage(user, 'Setup')
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
+    await goToPage(user, 'My plan')
     expect(screen.queryByRole('button', { name: BUTTON })).not.toBeInTheDocument()
   })
 
   it('describes the button with a visible hint and offers import help', async () => {
     await renderTomato()
     expect(screen.getByRole('button', { name: BUTTON })).toHaveAccessibleDescription(
-      /reminder at 9:00 on the day each task’s window opens/,
+      /reminder at 9:30 on the day each task’s window opens/,
     )
     const help = screen.getByText('How to import the calendar file').closest('details')
     expect(help).toHaveTextContent('File > Import')
@@ -77,7 +96,7 @@ describe('calendar file download', () => {
     expect(help).toHaveTextContent(
       'it never removes events. If you see duplicates, or tasks for plants you removed, delete the Garden calendar and import the new file.',
     )
-    expect(help).toHaveTextContent(/Google Calendar may ignore the file’s 9:00 reminders/)
+    expect(help).toHaveTextContent(/Google Calendar may ignore the file’s 9:30 reminders/)
     expect(help).toHaveTextContent(/may not update events when you re-import/)
   })
 
@@ -107,7 +126,7 @@ describe('calendar file download', () => {
       'BEGIN:VALARM',
       'ACTION:DISPLAY',
       'DESCRIPTION:Tomato: Start seeds indoors',
-      'TRIGGER:PT9H',
+      'TRIGGER:PT9H30M',
       'END:VALARM',
       'END:VEVENT',
     ])
@@ -122,9 +141,10 @@ describe('calendar file download', () => {
   it('names the file after the year of the earliest event', async () => {
     const user = userEvent.setup()
     render(<App storage={new MemoryStorage()} today={TODAY} />)
-    // Buffered last frost Feb 1, 2027: tomatoes start indoors in early December 2026.
-    setDate(/last spring frost/i, '2027-01-18')
-    await user.click(screen.getByRole('checkbox', { name: 'Tomato' }))
+    // Last frost Feb 1, 2027: tomatoes start indoors in early December 2026.
+    setDate(/last spring frost/i, '2027-02-01')
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
+    await goToPage(user, 'My plan')
     await user.click(screen.getByRole('button', { name: BUTTON }))
     expect(clickedLinks[0].download).toBe('garden-planner-2026.ics')
   })
@@ -154,14 +174,42 @@ describe('calendar file download', () => {
     expect(createObjectURL).toHaveBeenCalledTimes(2)
   })
 
-  it('clears the message when the schedule changes', async () => {
+  it('shows an empty message after a round trip to Setup changes the plants', async () => {
     const user = await renderTomato()
     const region = screen.getByTestId('download-status')
     await user.click(screen.getByRole('button', { name: BUTTON }))
     await waitFor(() => expect(region).toHaveTextContent('Calendar file downloaded'))
 
-    await user.click(screen.getByRole('checkbox', { name: 'Pepper' }))
+    // Plants are picked on Setup, so the download remounts on return and starts empty.
+    await goToPage(user, 'Setup')
+    await user.click(screen.getByRole('checkbox', { name: 'Spring Pepper' }))
+    await goToPage(user, 'My plan')
     expect(screen.getByTestId('download-status')).toBeEmptyDOMElement()
+  })
+
+  it('leaves done tasks out of the file', async () => {
+    const user = await renderTomato()
+    await user.click(screen.getByRole('checkbox', { name: 'Done Tomato: Start seeds indoors' }))
+    await user.click(screen.getByRole('button', { name: BUTTON }))
+    const text = await createObjectURL.mock.calls[0][0].text()
+    expect(text.match(/BEGIN:VEVENT/g)).toHaveLength(2)
+    expect(text).not.toContain('UID:tomato-startIndoors-2027@garden-planner')
+    expect(text).toContain('UID:tomato-hardenOff-2027@garden-planner')
+    expect(text).toContain('UID:tomato-transplant-2027@garden-planner')
+  })
+
+  it('hides the download and says why when every task is done', async () => {
+    const user = await renderTomato()
+    for (const step of ['Start seeds indoors', 'Begin hardening off', 'Transplant outdoors']) {
+      await user.click(screen.getByRole('checkbox', { name: `Done Tomato: ${step}` }))
+    }
+    expect(screen.queryByRole('button', { name: BUTTON })).not.toBeInTheDocument()
+    expect(
+      screen.getByText('Every task is done, so there is no calendar file to download.'),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /^Undo/ }))
+    expect(screen.getByRole('button', { name: BUTTON })).toBeInTheDocument()
   })
 
   it('has no axe violations with the button in the list view', async () => {
@@ -179,8 +227,48 @@ describe('calendar file download', () => {
 
   it('has no axe violations with the button in the calendar view', async () => {
     const user = await renderTomato()
-    await user.click(screen.getByRole('button', { name: 'Calendar' }))
+    await user.click(screen.getByRole('button', { name: 'Month' }))
     expect(screen.getByRole('button', { name: BUTTON })).toBeInTheDocument()
     expect(await axeViolations()).toEqual([])
+  })
+})
+
+// Rendered on its own, so the events can be swapped directly. Through the app they change
+// while it stays mounted when tasks are checked off as done.
+describe('calendar file download when its events change while mounted', () => {
+  const tomato = scheduleEvents(['tomato'], '2027-05-19')
+
+  it('clears the message when the schedule changes', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<CalendarDownload events={tomato} />)
+    const region = screen.getByTestId('download-status')
+    await user.click(screen.getByRole('button', { name: BUTTON }))
+    await waitFor(() => expect(region).toHaveTextContent('Calendar file downloaded'))
+
+    rerender(<CalendarDownload events={scheduleEvents(['tomato', 'pepper'], '2027-05-19')} />)
+    expect(region).toBeEmptyDOMElement()
+  })
+
+  it('cancels a pending message when the schedule changes before it appears', () => {
+    vi.useFakeTimers()
+    try {
+      const { rerender } = render(<CalendarDownload events={tomato} />)
+      const region = screen.getByTestId('download-status')
+      fireEvent.click(screen.getByRole('button', { name: BUTTON }))
+      act(() => vi.advanceTimersByTime(50))
+      expect(region).toBeEmptyDOMElement()
+
+      // A frost date a year later: the pending message would describe the old file.
+      rerender(<CalendarDownload events={scheduleEvents(['tomato'], '2028-05-19')} />)
+      act(() => vi.advanceTimersByTime(500))
+      expect(region).toBeEmptyDOMElement()
+
+      // A new download still announces as usual.
+      fireEvent.click(screen.getByRole('button', { name: BUTTON }))
+      act(() => vi.advanceTimersByTime(100))
+      expect(region).toHaveTextContent('Calendar file downloaded')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
