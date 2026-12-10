@@ -384,6 +384,17 @@ button:hover {
   table-layout: fixed;
 }
 
+/* Quiet guides for the eye from a plant name to its boxes: a very faint line between rows
+   (--divider-soft, decorative) and a soft tint on the row under the pointer (decorative;
+   no information depends on either). */
+.plant-table tbody tr + tr > * {
+  border-top: 1px solid var(--divider-soft);
+}
+
+.plant-table tbody tr:hover > * {
+  background: var(--button-tint);
+}
+
 .plant-table th,
 .plant-table td {
   padding: 0.25rem 0.75rem 0.25rem 0;
