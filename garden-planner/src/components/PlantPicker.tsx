@@ -1,4 +1,5 @@
 import { PLANTS, type Plant } from '../lib/plants'
+import { PlantPhoto } from './PlantPhoto'
 import {
   fallOption,
   isChosen,
@@ -35,7 +36,8 @@ const SEASONS: readonly Season[] = [
  * checkbox is named by its column header plus its row's plant ("Spring Lettuce"), so the
  * visible headers are the labels and every name is unique. A season the plant has no
  * planting for is left visually blank, with "No spring planting" for screen readers, so
- * a missing checkbox isn't mistaken for a broken one.
+ * a missing checkbox isn't mistaken for a broken one. Each name has a small decorative
+ * photo beside it (see PlantPhoto).
  */
 export function PlantPicker({
   selectedPlantIds,
@@ -73,8 +75,14 @@ export function PlantPicker({
             const nameId = `plant-name-${plant.id}`
             return (
               <tr key={plant.id}>
-                <th scope="row" id={nameId}>
-                  {plant.name}
+                <th scope="row">
+                  <span className="plant-cell">
+                    <PlantPhoto plantId={plant.id} />
+                    {/* The checkboxes are labelled by this span, so it holds just the name. */}
+                    <span id={nameId} className="plant-name">
+                      {plant.name}
+                    </span>
+                  </span>
                 </th>
                 {SEASONS.map((season) => {
                   const list = season.option(plant)

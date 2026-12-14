@@ -371,12 +371,13 @@ button:hover {
 }
 
 /* Plant table: Plant, Spring and Fall. Kept quiet: no borders or stripes, small muted
-   headers like the task table's, tight rows. Fixed layout: the two checkbox columns are
-   3.5rem each (room for the ~40px 0.8rem semi-bold "Spring" header), and the plant name
-   takes the rest, wrapping inside its cell (overflow-wrap: anywhere from .card). At 320px
-   the card's content box is about 272px, so the name gets about 160px and nothing scrolls
-   sideways. Each row is at least 24px (the checkbox) plus 4px padding above and below, so
-   the 24x24px boxes never crowd each other. A season with no planting is left blank, with
+   headers like the task table's. Fixed layout: the two checkbox columns are 3.5rem each
+   (room for the ~40px 0.8rem semi-bold "Spring" header), and the plant cell takes the
+   rest: a photo (see .plant-photo below) and the name, wrapping beside it
+   (overflow-wrap: anywhere from .card). At 320px the cell is about 160px, so with the
+   40px narrow-screen photo the name gets about 100px and nothing scrolls sideways. Each
+   row is as tall as the photo plus 4px padding above and below, so the 24x24px boxes
+   never crowd each other. A season with no planting is left blank, with
    visually hidden text for screen readers. */
 .plant-table {
   width: 100%;
@@ -426,6 +427,52 @@ button:hover {
   vertical-align: top;
   accent-color: var(--checkbox);
   cursor: pointer;
+}
+
+/* Body rows: a small decorative photo left of each plant name. The rows are as tall as the
+   56px photo plus the 4px padding; everything in a row (name, checkboxes) is centred on it.
+   No border or shadow on the photo, to keep the table quiet. The name wraps beside the
+   photo (min-width: 0) rather than pushing the row wider. */
+.plant-table tbody th,
+.plant-table tbody td {
+  vertical-align: middle;
+}
+
+.plant-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.plant-photo {
+  flex: none;
+  display: block;
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+/* A plant with no photo gets a plain sage box the same size, so names stay aligned. */
+.plant-photo-placeholder {
+  background: var(--header-bg);
+}
+
+.plant-name {
+  min-width: 0;
+}
+
+/* At 320px the plant column is about 150px; a smaller photo leaves the name room to wrap
+   between words instead of mid-word. */
+@media (max-width: 30rem) {
+  .plant-cell {
+    gap: 0.5rem;
+  }
+
+  .plant-photo {
+    width: 40px;
+    height: 40px;
+  }
 }
 
 /* Agenda */

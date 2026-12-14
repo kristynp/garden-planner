@@ -4,6 +4,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
+import { PlantPhoto } from './components/PlantPhoto'
 import { PLANTS } from './lib/plants'
 import { defaultState, saveState, STORAGE_KEY, type AppState } from './lib/storage'
 import {
@@ -141,6 +142,48 @@ describe('plant picker table', () => {
   it('has no axe violations', async () => {
     render(<App storage={new MemoryStorage()} />)
     expect(await axeViolations()).toEqual([])
+  })
+})
+
+describe('plant photos', () => {
+  it('shows a decorative bundled photo beside each plant name', () => {
+    render(<App storage={new MemoryStorage()} />)
+    const header = within(plantRow('Tomato')).getByRole('rowheader')
+    // alt="" makes the img presentational, so query it by tag.
+    const img = header.querySelector('img')
+    expect(img).not.toBeNull()
+    expect(img).toHaveAttribute('alt', '')
+    expect(img).toHaveAttribute('src', expect.stringMatching(/tomato\.jpg/))
+    expect(img).not.toHaveAttribute('src', expect.stringMatching(/^https?:/))
+    expect(img).toHaveAttribute('width', '56')
+    expect(img).toHaveAttribute('height', '56')
+    expect(img).toHaveAttribute('loading', 'lazy')
+    expect(img).toHaveAttribute('decoding', 'async')
+    // Every row has exactly one photo; no images are exposed to assistive tech.
+    for (const rowHeader of within(pickerTable()).getAllByRole('rowheader')) {
+      expect(rowHeader.querySelectorAll('img')).toHaveLength(1)
+    }
+    expect(within(pickerTable()).queryAllByRole('img')).toHaveLength(0)
+  })
+
+  it('leaves the checkbox names and row names as just the plant name', () => {
+    render(<App storage={new MemoryStorage()} />)
+    expect(box('Spring Tomato')).toHaveAccessibleName('Spring Tomato')
+    expect(box('Fall Lettuce')).toHaveAccessibleName('Fall Lettuce')
+    const [, nameId] = (box('Spring Tomato').getAttribute('aria-labelledby') ?? '').split(' ')
+    const target = document.getElementById(nameId ?? '')
+    expect(target?.textContent).toBe('Tomato')
+    expect(target?.querySelector('img, [aria-hidden]')).toBeNull()
+    expect(within(pickerTable()).getByRole('rowheader', { name: 'Tomato' })).toBeInTheDocument()
+  })
+
+  it('shows a same-size hidden placeholder, not a broken image, for a plant with no photo', () => {
+    const { container } = render(<PlantPhoto plantId="my-own-plant" />)
+    expect(container.querySelector('img')).toBeNull()
+    const placeholder = container.firstElementChild
+    expect(placeholder).toHaveClass('plant-photo', 'plant-photo-placeholder')
+    expect(placeholder).toHaveAttribute('aria-hidden', 'true')
+    expect(placeholder?.textContent).toBe('')
   })
 })
 

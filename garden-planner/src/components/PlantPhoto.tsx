@@ -1,0 +1,26 @@
+import { plantPhotoUrl } from '../lib/plantPhotos'
+
+/** Shown at 56px (the files are 112px, for sharp 2x screens); CSS shrinks it on narrow screens. */
+const PHOTO_SIZE = 56
+
+/**
+ * A small photo of a plant, beside its name. Decorative (alt=""), since the name is right
+ * next to it. A plant without a photo gets a same-size plain tint so names stay aligned.
+ */
+export function PlantPhoto({ plantId }: { plantId: string }) {
+  const url = plantPhotoUrl(plantId)
+  if (url === undefined) {
+    return <span className="plant-photo plant-photo-placeholder" aria-hidden="true" />
+  }
+  return (
+    <img
+      className="plant-photo"
+      src={url}
+      alt=""
+      width={PHOTO_SIZE}
+      height={PHOTO_SIZE}
+      loading="lazy"
+      decoding="async"
+    />
+  )
+}
