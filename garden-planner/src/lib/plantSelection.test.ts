@@ -47,7 +47,7 @@ describe('springOption and fallOption', () => {
   })
 
   it('treats a spring plant with an empty fall crop as spring only', () => {
-    const p: Plant = { id: 'x', name: 'X', directSow: { from: 0, to: 1 }, fallCrop: {} }
+    const p: Plant = { id: 'x', name: 'X', feeding: 'light', directSow: { from: 0, to: 1 }, fallCrop: {} }
     expect(hasSpringPlanting(p)).toBe(true)
     expect(fallOption(p)).toBeUndefined()
   })

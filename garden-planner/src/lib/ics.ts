@@ -67,8 +67,10 @@ export function foldLine(line: string): string {
   return parts.join(CRLF)
 }
 
-function eventSummary(event: ScheduleEvent, name: string): string {
-  return `${name}: ${EVENT_LABELS[event.kind]}`
+/** "Tomato: Start seeds indoors", or "Fertilize garden" for a task not tied to a plant. */
+function eventSummary(event: ScheduleEvent, plant: Plant | undefined): string {
+  if (event.kind === 'fertilize') return EVENT_LABELS[event.kind]
+  return `${plant?.name ?? event.plantId}: ${EVENT_LABELS[event.kind]}`
 }
 
 /** "Mar 24 – Apr 7, 2027", or "Mar 24, 2027"; ranges across a year end already name both years. */
@@ -78,17 +80,19 @@ function windowInWords(event: ScheduleEvent): string {
   return parseIsoDate(event.end).year === startYear ? `${range}, ${startYear}` : range
 }
 
+/** The window (a fertilize task's date), then the plant's notes or the task's tips. */
 function eventDescription(event: ScheduleEvent, plant: Plant | undefined): string {
-  const lines = [`Window: ${windowInWords(event)}`]
-  if (plant?.notes) lines.push(plant.notes)
+  const lines = [`${event.kind === 'fertilize' ? 'Date' : 'Window'}: ${windowInWords(event)}`]
+  const tips = event.kind === 'fertilize' ? event.tips : plant?.notes
+  if (tips) lines.push(tips)
   return lines.join('\n')
 }
 
 /**
  * Stable per plant, step and start year, but not the exact dates, so re-importing after a
  * frost-date change updates the event instead of adding a copy. A start that moves across
- * a year boundary gets a new UID (and so a new event). Built from the same key as the
- * done state, so both follow a task the same way.
+ * a year boundary gets a new UID (and so a new event). A fertilize task's UID is its date.
+ * Built from the same key as the done state, so both follow a task the same way.
  */
 export function eventUid(event: ScheduleEvent): string {
   return `${taskKey(event)}@garden-planner`
@@ -103,7 +107,7 @@ function eventLines(
   plant: Plant | undefined,
   stamp: string,
 ): string[] {
-  const summary = eventSummary(event, plant?.name ?? event.plantId)
+  const summary = eventSummary(event, plant)
   return [
     'BEGIN:VEVENT',
     `UID:${eventUid(event)}`,
@@ -139,7 +143,13 @@ export function buildIcs(
     // Common in files meant for importing (not an invitation that expects replies).
     'METHOD:PUBLISH',
     'X-WR-CALNAME:Garden planner',
-    ...events.flatMap((event) => eventLines(event, plantsById.get(event.plantId), stamp)),
+    ...events.flatMap((event) =>
+      eventLines(
+        event,
+        event.kind === 'fertilize' ? undefined : plantsById.get(event.plantId),
+        stamp,
+      ),
+    ),
     'END:VCALENDAR',
   ]
   return lines.map(foldLine).join(CRLF) + CRLF

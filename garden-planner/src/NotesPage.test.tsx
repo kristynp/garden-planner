@@ -99,7 +99,7 @@ describe('Notes page navigation', () => {
     expect(within(nav).getByRole('link', { name: 'My plan' })).not.toHaveAttribute('aria-current')
     expect(screen.getByRole('heading', { level: 2, name: 'Notes' })).toHaveFocus()
     expect(document.title).toBe('Notes – Garden planner')
-    expect(screen.queryByRole('heading', { name: 'Planting schedule' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Plant schedule' })).not.toBeInTheDocument()
   })
 
   it('is never the default page', () => {

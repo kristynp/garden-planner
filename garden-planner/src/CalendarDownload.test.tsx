@@ -9,10 +9,10 @@ import {
   axeViolations,
   copyIndexHtmlLangAndTitle,
   goToPage,
-  MemoryStorage,
   resetHash,
   scheduleEvents,
   setDate,
+  storageWithoutFertilizing,
 } from './test-utils'
 
 const TODAY = '2026-12-04'
@@ -50,7 +50,7 @@ afterEach(() => {
 
 async function renderTomato() {
   const user = userEvent.setup()
-  render(<App storage={new MemoryStorage()} today={TODAY} />)
+  render(<App storage={storageWithoutFertilizing()} today={TODAY} />)
   setDate(/last spring frost/i, '2027-05-19')
   await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
   await goToPage(user, 'My plan')
@@ -60,7 +60,7 @@ async function renderTomato() {
 describe('calendar file download', () => {
   it('appears only when there are events', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} today={TODAY} />)
+    render(<App storage={storageWithoutFertilizing()} today={TODAY} />)
     await goToPage(user, 'My plan')
     expect(screen.queryByRole('button', { name: BUTTON })).not.toBeInTheDocument()
 
@@ -140,7 +140,7 @@ describe('calendar file download', () => {
 
   it('names the file after the year of the earliest event', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} today={TODAY} />)
+    render(<App storage={storageWithoutFertilizing()} today={TODAY} />)
     // Last frost Feb 1, 2027: tomatoes start indoors in early December 2026.
     setDate(/last spring frost/i, '2027-02-01')
     await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))

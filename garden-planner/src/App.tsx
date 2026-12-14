@@ -86,7 +86,12 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
     }
   }, [page])
 
-  const agenda = buildAgenda(state.settings, state.selectedPlantIds, state.fallCropPlantIds)
+  const agenda = buildAgenda(
+    state.settings,
+    state.selectedPlantIds,
+    state.fallCropPlantIds,
+    state.fertilize,
+  )
 
   function updateSettings(patch: Partial<AppState['settings']>) {
     setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }))
@@ -129,6 +134,10 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
               onLookupFill={({ lastFrost, firstFrost }) =>
                 // Without a first frost from NOAA, the first frost field is left as it is.
                 updateSettings(firstFrost === undefined ? { lastFrost } : { lastFrost, firstFrost })
+              }
+              fertilize={state.fertilize}
+              onFertilizeChange={(patch) =>
+                setState((s) => ({ ...s, fertilize: { ...s.fertilize, ...patch } }))
               }
               today={today}
               storage={storage}

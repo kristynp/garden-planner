@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { buildIcs, icsFileName } from '../lib/ics'
 import { PLANTS } from '../lib/plants'
 import type { ScheduleEvent } from '../lib/schedule'
+import { taskKey } from '../lib/tasks'
 import { downloadFile } from './downloadFile'
 
 const PLANTS_BY_ID = new Map(PLANTS.map((p) => [p.id, p]))
@@ -15,7 +16,7 @@ type Props = {
 }
 
 function eventsKey(events: readonly ScheduleEvent[]): string {
-  return events.map((e) => `${e.plantId}/${e.kind}/${e.start}/${e.end}`).join('|')
+  return events.map((e) => `${taskKey(e)}/${e.start}/${e.end}`).join('|')
 }
 
 /** Button to download the schedule as an .ics file, with import help. */

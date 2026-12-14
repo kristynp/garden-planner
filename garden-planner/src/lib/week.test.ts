@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { EventKind, ScheduleEvent } from './schedule'
+import type { PlantEventKind, ScheduleEvent } from './schedule'
 import { taskKey } from './tasks'
 import {
   addWeeksToStart,
@@ -23,7 +23,7 @@ function event(
   start: string,
   end: string,
   plantId = 'tomato',
-  kind: EventKind = 'startIndoors',
+  kind: PlantEventKind = 'startIndoors',
 ): ScheduleEvent {
   return { plantId, kind, start, end }
 }

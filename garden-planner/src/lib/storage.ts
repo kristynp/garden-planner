@@ -2,6 +2,7 @@
 // through loadState/saveState, so the backing store can be swapped out later.
 
 import { isValidIsoDate, type IsoDate } from './dates'
+import { defaultFertilizeSettings, isValidFertilizeWeeks, type FertilizeSettings } from './fertilize'
 import { sanitizeFrostCache, type FrostLookupCache } from './frostLookup'
 import { pruneNotes, sanitizeNotes, type Notes } from './notes'
 import { hasFallCrop, PLANTS } from './plants'
@@ -15,7 +16,7 @@ export type StoredSettings = {
   firstFrost?: IsoDate
 }
 
-/** How the planting schedule is shown. */
+/** How the plant schedule is shown. */
 export type ViewMode = 'list' | 'week' | 'month'
 
 export type AppState = {
@@ -42,6 +43,8 @@ export type AppState = {
   showCompleted: boolean
   /** Year-to-year notes (see lib/notes). Optional in older saves. */
   notes: Notes
+  /** Fertilizing reminders (see lib/fertilize). Optional in older saves, which get the defaults. */
+  fertilize: FertilizeSettings
 }
 
 /** The subset of the Web Storage API this module needs. */
@@ -56,6 +59,7 @@ export function defaultState(): AppState {
     done: [],
     showCompleted: false,
     notes: {},
+    fertilize: defaultFertilizeSettings(),
   }
 }
 
@@ -115,6 +119,14 @@ function sanitize(raw: unknown): AppState {
   if (Array.isArray(raw.done)) state.done = [...new Set(raw.done.filter(isTaskKey))]
   if (typeof raw.showCompleted === 'boolean') state.showCompleted = raw.showCompleted
   state.notes = sanitizeNotes(raw.notes)
+
+  const fertilize = raw.fertilize
+  if (isRecord(fertilize)) {
+    if (typeof fertilize.enabled === 'boolean') state.fertilize.enabled = fertilize.enabled
+    if (isValidFertilizeWeeks(fertilize.everyWeeks)) {
+      state.fertilize.everyWeeks = fertilize.everyWeeks
+    }
+  }
   return state
 }
 
@@ -146,6 +158,7 @@ export function saveState(
     showCompleted: state.showCompleted,
     // Empty notes (e.g. a field typed into and cleared) aren't stored.
     notes: pruneNotes(state.notes),
+    fertilize: { enabled: state.fertilize.enabled, everyWeeks: state.fertilize.everyWeeks },
   }
   try {
     storage.setItem(STORAGE_KEY, JSON.stringify(data))

@@ -12,10 +12,10 @@ import {
   axeViolations,
   copyIndexHtmlLangAndTitle,
   goToPage,
-  MemoryStorage,
   resetHash,
   scheduleEvents,
   setDate,
+  storageWithoutFertilizing,
 } from './test-utils'
 
 // Outside the tomato schedule, so the calendar opens on the first event month.
@@ -49,7 +49,7 @@ function caption(): string {
 /** Renders the app with tomato, a 2027-05-19 last frost and the calendar view. */
 async function renderTomatoCalendar(today = TODAY) {
   const user = userEvent.setup()
-  render(<App storage={new MemoryStorage()} today={today} />)
+  render(<App storage={storageWithoutFertilizing()} today={today} />)
   setDate(/last spring frost/i, '2027-05-19')
   await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
   await goToPage(user, 'My plan')
@@ -60,7 +60,7 @@ async function renderTomatoCalendar(today = TODAY) {
 describe('view switch', () => {
   it('defaults to the list and switches to the calendar and back', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} today={TODAY} />)
+    render(<App storage={storageWithoutFertilizing()} today={TODAY} />)
     setDate(/last spring frost/i, '2027-05-19')
     await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     await goToPage(user, 'My plan')
@@ -85,7 +85,7 @@ describe('view switch', () => {
 
   it('remembers the chosen view after a reload with the same storage', async () => {
     const user = userEvent.setup()
-    const storage = new MemoryStorage()
+    const storage = storageWithoutFertilizing()
     const first = render(<App storage={storage} today={TODAY} />)
     await goToPage(user, 'My plan')
     await user.click(screen.getByRole('button', { name: 'Month' }))
@@ -99,7 +99,7 @@ describe('view switch', () => {
 
   it('keeps the same empty state and live summary in the calendar view', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} today={TODAY} />)
+    render(<App storage={storageWithoutFertilizing()} today={TODAY} />)
     await goToPage(user, 'My plan')
     await user.click(screen.getByRole('button', { name: 'Month' }))
     expect(screen.getByRole('status')).toHaveTextContent(
@@ -150,7 +150,7 @@ describe('month grid', () => {
     // Precondition: "Select all" must give some day more than 3 tasks.
     expect(PLANTS.length).toBeGreaterThan(3)
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} today={TODAY} />)
+    render(<App storage={storageWithoutFertilizing()} today={TODAY} />)
     setDate(/last spring frost/i, '2027-05-19')
     await user.click(screen.getByRole('button', { name: 'Select all' }))
     await goToPage(user, 'My plan')
@@ -167,7 +167,7 @@ describe('month grid', () => {
     const total = within(screen.getByRole('table', { name: /^Tasks for/ }))
       .getAllByRole('rowheader').length
     expect(busy).toHaveTextContent(`+${total - 3} more`)
-    expect(busy).toHaveAccessibleName(new RegExp(`${total} planting tasks`))
+    expect(busy).toHaveAccessibleName(new RegExp(`${total} tasks`))
   })
 
   it('marks today with visible text and aria-current', async () => {
@@ -236,7 +236,7 @@ describe('month grid', () => {
 
   it('crosses a year end with the month buttons', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} today={TODAY} />)
+    render(<App storage={storageWithoutFertilizing()} today={TODAY} />)
     setDate(/last spring frost/i, '2027-05-19')
     await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     await goToPage(user, 'My plan')
@@ -314,14 +314,14 @@ describe('day details', () => {
     const user = await renderTomatoCalendar()
     await user.click(day('2027-03-10'))
     expect(screen.getByRole('heading', { name: 'Tasks for Wed, Mar 10, 2027' })).toBeInTheDocument()
-    expect(screen.getByText('No planting tasks on this day.')).toBeInTheDocument()
+    expect(screen.getByText('No tasks on this day.')).toBeInTheDocument()
   })
 })
 
 describe('calendar accessibility', () => {
   it('has no axe violations in the empty calendar view', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} today={TODAY} />)
+    render(<App storage={storageWithoutFertilizing()} today={TODAY} />)
     await goToPage(user, 'My plan')
     await user.click(screen.getByRole('button', { name: 'Month' }))
     expect(await axeViolations()).toEqual([])
@@ -329,7 +329,7 @@ describe('calendar accessibility', () => {
 
   it('has no axe violations with a filled calendar and day details', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} today="2027-04-02" />)
+    render(<App storage={storageWithoutFertilizing()} today="2027-04-02" />)
     setDate(/last spring frost/i, '2027-05-19')
     await user.click(screen.getByRole('button', { name: 'Select all' }))
     await goToPage(user, 'My plan')

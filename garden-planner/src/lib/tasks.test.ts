@@ -223,17 +223,17 @@ describe('summarizeProgress', () => {
   })
 
   it('counts done and to do, singular and plural', () => {
-    expect(summarizeProgress(4, 1)).toBe('1 planting date done, 3 to do.')
-    expect(summarizeProgress(4, 3)).toBe('3 planting dates done, 1 to do.')
+    expect(summarizeProgress(4, 1)).toBe('1 task done, 3 to do.')
+    expect(summarizeProgress(4, 3)).toBe('3 tasks done, 1 to do.')
   })
 
   it('says when all are done, singular and plural', () => {
-    expect(summarizeProgress(4, 4)).toBe('All 4 planting dates are done.')
-    expect(summarizeProgress(1, 1)).toBe('Your 1 planting date is done.')
+    expect(summarizeProgress(4, 4)).toBe('All 4 tasks are done.')
+    expect(summarizeProgress(1, 1)).toBe('Your 1 task is done.')
   })
 
   it('clamps a done count above the total', () => {
-    expect(summarizeProgress(3, 9)).toBe('All 3 planting dates are done.')
+    expect(summarizeProgress(3, 9)).toBe('All 3 tasks are done.')
   })
 })
 
@@ -252,5 +252,64 @@ describe('summarizeDay', () => {
 
   it('says none for a day without tasks, including a leap day', () => {
     expect(summarizeDay('2028-02-29', [], done)).toBe('Tasks for Tue, Feb 29, 2028: none.')
+  })
+})
+
+describe('fertilize tasks', () => {
+  const FEED: ScheduleEvent = {
+    kind: 'fertilize',
+    start: '2027-05-19',
+    end: '2027-05-19',
+    tips: 'Feed.',
+  }
+  const NEXT_FEED: ScheduleEvent = { ...FEED, start: '2027-06-02', end: '2027-06-02' }
+
+  it('keys each reminder by its date, so each is its own task', () => {
+    expect(taskKey(FEED)).toBe('garden-fertilize-2027-05-19')
+    expect(taskKey(NEXT_FEED)).toBe('garden-fertilize-2027-06-02')
+    expect(eventUid(FEED)).toBe('garden-fertilize-2027-05-19@garden-planner')
+  })
+
+  it('keeps a leap day and a short year in the key', () => {
+    expect(taskKey({ ...FEED, start: '2028-02-29', end: '2028-02-29' })).toBe('garden-fertilize-2028-02-29')
+    expect(taskKey({ ...FEED, start: '0099-05-01', end: '0099-05-01' })).toBe('garden-fertilize-0099-05-01')
+  })
+
+  it('marks one reminder done without touching the others', () => {
+    const done = new Set(setDone([], taskKey(FEED), true))
+    expect(isDone(FEED, done)).toBe(true)
+    expect(isDone(NEXT_FEED, done)).toBe(false)
+    expect(splitByDone([FEED, NEXT_FEED, TOMATO_START], done)).toEqual({
+      todo: [NEXT_FEED, TOMATO_START],
+      done: [FEED],
+    })
+  })
+
+  it.each(['garden-fertilize-2027-05-19', 'garden-fertilize-2028-02-29'])('accepts the key %j', (key) => {
+    expect(isTaskKey(key)).toBe(true)
+  })
+
+  it.each([
+    'garden-fertilize-2027',
+    'garden-fertilize-2027-02-29',
+    'garden-fertilize-2027-5-19',
+    'garden-fertilize-',
+    'tomato-fertilize-2027',
+    'garden-fertilize-2027-05-19x',
+  ])('rejects the key %j', (key) => {
+    expect(isTaskKey(key)).toBe(false)
+  })
+
+  it('is labelled and announced without a plant name', () => {
+    expect(taskLabel(FEED)).toBe('Fertilize garden')
+    expect(doneAnnouncement(FEED, true)).toBe('Fertilize garden marked done.')
+    expect(doneAnnouncement(FEED, false)).toBe('Fertilize garden marked not done.')
+  })
+
+  it('counts in the day summary like any task', () => {
+    const done = new Set([taskKey(FEED)])
+    expect(summarizeDay('2027-05-19', [FEED, TOMATO_START], done)).toBe(
+      'Tasks for Wed, May 19, 2027: 1 to do, 1 done.',
+    )
   })
 })

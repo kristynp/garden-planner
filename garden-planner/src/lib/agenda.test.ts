@@ -1,12 +1,26 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildAgenda,
+  eventTips,
   groupEventsByMonth,
   plantName,
   plantTips,
   summarizeAgenda,
 } from './agenda'
-import type { ScheduleEvent } from './schedule'
+import type { FertilizeSettings } from './fertilize'
+import type { PlantEvent, ScheduleEvent } from './schedule'
+
+/** Fertilizing reminders off, for tests about the plant steps only. */
+const OFF: FertilizeSettings = { enabled: false, everyWeeks: 2 }
+
+function allEvents(agenda: ReturnType<typeof buildAgenda>): ScheduleEvent[] {
+  if (agenda.status !== 'ready') throw new Error(`unexpected ${agenda.status}`)
+  return agenda.groups.flatMap((g) => g.events)
+}
+
+function plantEvents(agenda: ReturnType<typeof buildAgenda>): PlantEvent[] {
+  return allEvents(agenda).filter((e): e is PlantEvent => e.kind !== 'fertilize')
+}
 
 function event(start: string, end = start, plantId = 'tomato'): ScheduleEvent {
   return { plantId, kind: 'startIndoors', start, end }
@@ -71,7 +85,7 @@ describe('buildAgenda', () => {
   })
 
   it('builds tomato events from the entered last frost', () => {
-    const agenda = buildAgenda(settings, ['tomato'])
+    const agenda = buildAgenda(settings, ['tomato'], [], OFF)
     if (agenda.status !== 'ready') throw new Error(`unexpected ${agenda.status}`)
     expect(agenda.warnings).toEqual([])
     expect(agenda.groups.map((g) => g.label)).toEqual(['March 2027', 'May 2027'])
@@ -84,13 +98,13 @@ describe('buildAgenda', () => {
   })
 
   it('lists plants that share dates in catalog (alphabetical) order, not selection order', () => {
-    const agenda = buildAgenda(settings, ['tomato', 'basil'])
+    const agenda = buildAgenda(settings, ['tomato', 'basil'], [], OFF)
     if (agenda.status !== 'ready') throw new Error(`unexpected ${agenda.status}`)
-    expect(agenda.groups[0].events.map((e) => e.plantId)).toEqual(['basil', 'tomato'])
+    expect(plantEvents(agenda).slice(0, 2).map((e) => e.plantId)).toEqual(['basil', 'tomato'])
   })
 
   it('passes schedule warnings through', () => {
-    const agenda = buildAgenda(settings, ['garlic'])
+    const agenda = buildAgenda(settings, ['garlic'], [], OFF)
     if (agenda.status !== 'ready') throw new Error(`unexpected ${agenda.status}`)
     expect(agenda.groups).toEqual([])
     expect(agenda.warnings).toEqual([
@@ -104,7 +118,7 @@ describe('buildAgenda', () => {
       'spinach',
     ])
     if (agenda.status !== 'ready') throw new Error(`unexpected ${agenda.status}`)
-    const fall = agenda.groups.flatMap((g) => g.events).filter((e) => e.kind.startsWith('fall'))
+    const fall = plantEvents(agenda).filter((e) => e.kind.startsWith('fall'))
     // 8 to 6 weeks (lettuce) and 6 to 4 weeks (spinach) before 2027-10-07; pea didn't opt in.
     expect(fall).toEqual([
       { plantId: 'lettuce', kind: 'fallDirectSow', start: '2027-08-12', end: '2027-08-26' },
@@ -116,8 +130,7 @@ describe('buildAgenda', () => {
   describe('spring and fall choices', () => {
     const both = { ...settings, firstFrost: '2027-10-07' }
     function kinds(agenda: ReturnType<typeof buildAgenda>): string[] {
-      if (agenda.status !== 'ready') throw new Error(`unexpected ${agenda.status}`)
-      return agenda.groups.flatMap((g) => g.events).map((e) => `${e.plantId}/${e.kind}`)
+      return plantEvents(agenda).map((e) => `${e.plantId}/${e.kind}`)
     }
 
     it('spring only: just the spring steps', () => {
@@ -206,13 +219,13 @@ describe('summarizeAgenda', () => {
 
   it('says what is missing', () => {
     expect(summarizeAgenda(buildAgenda({}, []))).toBe(
-      'Enter your last spring frost date and pick at least one plant to see your planting schedule.',
+      'Enter your last spring frost date and pick at least one plant to see your plant schedule.',
     )
     expect(summarizeAgenda(buildAgenda({}, ['tomato']))).toBe(
-      'Enter your last spring frost date to see your planting schedule.',
+      'Enter your last spring frost date to see your plant schedule.',
     )
     expect(summarizeAgenda(buildAgenda(settings, []))).toBe(
-      'Pick at least one plant to see your planting schedule.',
+      'Pick at least one plant to see your plant schedule.',
     )
   })
 
@@ -222,20 +235,121 @@ describe('summarizeAgenda', () => {
 
   it('counts dates and plants', () => {
     // Tomato: start indoors, harden off, transplant. Pea: direct sow.
-    expect(summarizeAgenda(buildAgenda(settings, ['tomato', 'pea']))).toBe(
+    expect(summarizeAgenda(buildAgenda(settings, ['tomato', 'pea'], [], OFF))).toBe(
       '4 planting dates for 2 plants.',
     )
   })
 
   it('uses singular forms', () => {
-    expect(summarizeAgenda(buildAgenda(settings, ['pea']))).toBe(
+    expect(summarizeAgenda(buildAgenda(settings, ['pea'], [], OFF))).toBe(
       '1 planting date for 1 plant.',
     )
   })
 
   it('handles a plant with no dates', () => {
-    expect(summarizeAgenda(buildAgenda(settings, ['garlic']))).toBe(
+    expect(summarizeAgenda(buildAgenda(settings, ['garlic'], [], OFF))).toBe(
       'No planting dates for 1 plant.',
+    )
+  })
+
+  it('adds the fertilizing reminders after the planting dates', () => {
+    // 2027-05-05 to Aug 31 every 2 weeks: May 5, 19, Jun 2, 16, 30, Jul 14, 28, Aug 11, 25.
+    expect(summarizeAgenda(buildAgenda(settings, ['tomato', 'pea']))).toBe(
+      '4 planting dates for 2 plants. Plus 9 fertilizing reminders.',
+    )
+    expect(summarizeAgenda(buildAgenda(settings, ['garlic']))).toBe(
+      'No planting dates for 1 plant. Plus 9 fertilizing reminders.',
+    )
+  })
+
+  it('uses the singular for one fertilizing reminder', () => {
+    expect(
+      summarizeAgenda(
+        buildAgenda({ lastFrost: '2027-05-05', firstFrost: '2027-06-16' }, ['pea']),
+      ),
+    ).toBe('1 planting date for 1 plant. Plus 1 fertilizing reminder.')
+  })
+})
+
+describe('buildAgenda fertilizing reminders', () => {
+  const settings = { lastFrost: '2027-05-05' }
+
+  it('adds them by default, mixed into the plant steps by date', () => {
+    const events = allEvents(buildAgenda(settings, ['tomato']))
+    const fertilize = events.filter((e) => e.kind === 'fertilize')
+    expect(fertilize.map((e) => e.start)).toEqual([
+      '2027-05-05',
+      '2027-05-19',
+      '2027-06-02',
+      '2027-06-16',
+      '2027-06-30',
+      '2027-07-14',
+      '2027-07-28',
+      '2027-08-11',
+      '2027-08-25',
+    ])
+    const starts = events.map((e) => e.start)
+    expect(starts).toEqual([...starts].sort())
+  })
+
+  it('puts a fertilize task after plant steps that start the same day', () => {
+    // Tomato transplant opens 1 week after last frost; fertilize with a 1-week interval too.
+    const events = allEvents(buildAgenda(settings, ['tomato'], [], { enabled: true, everyWeeks: 1 }))
+    const sameDay = events.filter((e) => e.start === '2027-05-12').map((e) => e.kind)
+    expect(sameDay).toEqual(['transplant', 'fertilize'])
+  })
+
+  it('uses the interval and gives each task the garden tips', () => {
+    const events = allEvents(
+      buildAgenda(settings, ['tomato', 'carrot'], [], { enabled: true, everyWeeks: 8 }),
+    ).filter((e) => e.kind === 'fertilize')
+    expect(events).toEqual([
+      {
+        kind: 'fertilize',
+        start: '2027-05-05',
+        end: '2027-05-05',
+        tips: 'Mix liquid feed at half strength unless the label says otherwise. Heavy feeders, give these the most: Tomato. Go light or skip: Carrot.',
+      },
+      {
+        kind: 'fertilize',
+        start: '2027-06-30',
+        end: '2027-06-30',
+        tips: 'Mix liquid feed at half strength unless the label says otherwise. Heavy feeders, give these the most: Tomato. Go light or skip: Carrot.',
+      },
+      {
+        kind: 'fertilize',
+        start: '2027-08-25',
+        end: '2027-08-25',
+        tips: 'Mix liquid feed at half strength unless the label says otherwise. Heavy feeders, give these the most: Tomato. Go light or skip: Carrot.',
+      },
+    ])
+  })
+
+  it('adds none when the setting is off', () => {
+    expect(allEvents(buildAgenda(settings, ['tomato'], [], OFF)).some((e) => e.kind === 'fertilize')).toBe(false)
+  })
+
+  it('counts a fall-crop-only garden as having plants', () => {
+    const agenda = buildAgenda({ ...settings, firstFrost: '2027-10-07' }, [], ['spinach'])
+    // Stop 6 weeks before 2027-10-07 = 2027-08-26; the last reminder is Aug 25.
+    const fertilize = allEvents(agenda).filter((e) => e.kind === 'fertilize')
+    expect(fertilize.at(-1)?.start).toBe('2027-08-25')
+  })
+})
+
+describe('eventTips', () => {
+  it('gives a plant step its plant tips', () => {
+    expect(eventTips({ plantId: 'basil', kind: 'startIndoors', start: '2027-03-01', end: '2027-03-08' })).toBe(
+      'Very frost-tender.',
+    )
+    expect(
+      eventTips({ plantId: 'tomato', kind: 'startIndoors', start: '2027-03-01', end: '2027-03-08' }),
+    ).toBeUndefined()
+  })
+
+  it('gives a fertilize task its own tips', () => {
+    expect(eventTips({ kind: 'fertilize', start: '2027-05-05', end: '2027-05-05', tips: 'Feed.' })).toBe(
+      'Feed.',
     )
   })
 })

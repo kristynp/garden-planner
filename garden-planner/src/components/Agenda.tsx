@@ -79,7 +79,7 @@ export function Agenda({
       aria-labelledby="agenda-heading"
       onFocus={feedback.trackFocus}
     >
-      <h3 id="agenda-heading">Planting schedule</h3>
+      <h3 id="agenda-heading">Plant schedule</h3>
       <ViewSwitch
         view={view}
         onChange={(next) => {

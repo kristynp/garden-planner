@@ -14,7 +14,7 @@ import type { ScheduleEvent } from './schedule'
 
 const NOW = new Date(Date.UTC(2026, 11, 4, 15, 30, 5))
 
-const TOMATO: Plant = { id: 'tomato', name: 'Tomato', startIndoors: { from: -8, to: -6 } }
+const TOMATO: Plant = { id: 'tomato', name: 'Tomato', feeding: 'heavy', startIndoors: { from: -8, to: -6 } }
 const PLANTS = new Map<string, Plant>([['tomato', TOMATO]])
 
 const TOMATO_START: ScheduleEvent = {
@@ -338,5 +338,50 @@ describe('icsFileName', () => {
 
   it('throws when there are no events', () => {
     expect(() => icsFileName([])).toThrow()
+  })
+})
+
+describe('fertilize tasks in the calendar file', () => {
+  const FEED: ScheduleEvent = {
+    kind: 'fertilize',
+    start: '2027-05-19',
+    end: '2027-05-19',
+    tips: 'Mix liquid feed at half strength unless the label says otherwise. Go light or skip: Pea.',
+  }
+
+  it('writes an all-day "Fertilize garden" event with a date-based UID and the tips', () => {
+    // No plant map entry is needed: the task isn't tied to a plant.
+    const ics = buildIcs([FEED], new Map(), { now: NOW })
+    expect(eventBlock(ics)).toEqual([
+      'BEGIN:VEVENT',
+      'UID:garden-fertilize-2027-05-19@garden-planner',
+      'DTSTAMP:20261204T153005Z',
+      'DTSTART;VALUE=DATE:20270519',
+      'DTEND;VALUE=DATE:20270520',
+      'SUMMARY:Fertilize garden',
+      'DESCRIPTION:Date: May 19\\, 2027\\nMix liquid feed at half strength unless the label says otherwise. Go light or skip: Pea.',
+      'TRANSP:TRANSPARENT',
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      'DESCRIPTION:Fertilize garden',
+      'TRIGGER:PT9H30M',
+      'END:VALARM',
+      'END:VEVENT',
+    ])
+  })
+
+  it('gives each reminder its own UID, alongside plant events', () => {
+    const next = { ...FEED, start: '2027-06-02', end: '2027-06-02' }
+    const lines = unfold(buildIcs([TOMATO_START, FEED, next], PLANTS, { now: NOW }))
+    expect(lines.filter((l) => l.startsWith('UID:'))).toEqual([
+      'UID:tomato-startIndoors-2027@garden-planner',
+      'UID:garden-fertilize-2027-05-19@garden-planner',
+      'UID:garden-fertilize-2027-06-02@garden-planner',
+    ])
+    expect(lines.filter((l) => l.startsWith('SUMMARY:'))).toEqual([
+      'SUMMARY:Tomato: Start seeds indoors',
+      'SUMMARY:Fertilize garden',
+      'SUMMARY:Fertilize garden',
+    ])
   })
 })

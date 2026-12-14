@@ -1,20 +1,20 @@
 import { useState } from 'react'
-import { plantName } from '../lib/agenda'
 
 type Props = {
-  plantId: string
+  /** What the tips are about, for the button's name: a plant's name, or "fertilizing". */
+  subject: string
   tips: string
   /** Unique on the page; the tips panel's id. */
   panelId: string
 }
 
 /**
- * A small "Tips" disclosure for a task: a button that shows or hides the plant's growing
- * tips right under it. Starts closed; the open state is local and not saved. The button's
- * name starts with its visible text ("Tips for Basil"), and the ▸/▾ shows the state by
- * shape as well as aria-expanded.
+ * A small "Tips" disclosure for a task: a button that shows or hides the task's tips (a
+ * plant's growing tips, or the fertilizing tips) right under it. Starts closed; the open
+ * state is local and not saved. The button's name starts with its visible text ("Tips for
+ * Basil"), and the ▸/▾ shows the state by shape as well as aria-expanded.
  */
-export function TaskTips({ plantId, tips, panelId }: Props) {
+export function TaskTips({ subject, tips, panelId }: Props) {
   const [open, setOpen] = useState(false)
   return (
     <div className="task-tips">
@@ -29,7 +29,7 @@ export function TaskTips({ plantId, tips, panelId }: Props) {
           {open ? '▾' : '▸'}
         </span>
         <span className="task-tips-label">Tips</span>{' '}
-        <span className="visually-hidden">for {plantName(plantId)}</span>
+        <span className="visually-hidden">for {subject}</span>
       </button>
       <p id={panelId} className="task-tips-text" hidden={!open}>
         {tips}

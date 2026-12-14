@@ -19,9 +19,9 @@ import {
   monthKey,
   monthOf,
 } from './calendar'
-import type { EventKind, ScheduleEvent } from './schedule'
+import type { PlantEventKind, ScheduleEvent } from './schedule'
 
-function event(start: string, end: string, kind: EventKind = 'startIndoors'): ScheduleEvent {
+function event(start: string, end: string, kind: PlantEventKind = 'startIndoors'): ScheduleEvent {
   return { plantId: 'tomato', kind, start, end }
 }
 

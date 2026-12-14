@@ -9,11 +9,13 @@ import { defaultState, saveState, STORAGE_KEY, type AppState } from './lib/stora
 import {
   axeViolations,
   copyIndexHtmlLangAndTitle,
+  FERTILIZE_OFF,
   goToPage,
   MemoryStorage,
   resetHash,
   scheduleEvents,
   setDate,
+  storageWithoutFertilizing,
 } from './test-utils'
 
 // Before the schedule, so the week view opens on the week of the earliest to-do start.
@@ -37,8 +39,8 @@ beforeEach(() => {
 
 /** Storage for a user with a last frost date and these plants, who lands on My plan in the week view. */
 function planStorage(plantIds: string[] = ['tomato'], extra: Partial<AppState> = {}): MemoryStorage {
-  const storage = new MemoryStorage()
-  const state = defaultState()
+  const storage = storageWithoutFertilizing()
+  const state = { ...defaultState(), fertilize: FERTILIZE_OFF }
   saveState(
     {
       ...state,
@@ -96,7 +98,7 @@ function showCompleted(): HTMLElement {
 describe('view switch', () => {
   it('offers List, Week and Month as pressed/unpressed buttons and remembers the choice', async () => {
     const user = userEvent.setup()
-    const storage = new MemoryStorage()
+    const storage = storageWithoutFertilizing()
     const first = render(<App storage={storage} today={TODAY} />)
     setDate(/last spring frost/i, '2027-05-19')
     await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
@@ -119,8 +121,8 @@ describe('view switch', () => {
   })
 
   it('opens a stored "calendar" view as Month', () => {
-    const storage = new MemoryStorage()
-    const state = defaultState()
+    const storage = storageWithoutFertilizing()
+    const state = { ...defaultState(), fertilize: FERTILIZE_OFF }
     storage.setItem(
       STORAGE_KEY,
       JSON.stringify({
@@ -385,13 +387,13 @@ describe('week view structure and accessibility', () => {
     return levels
   }
 
-  it('puts the week heading (h4) under Planting schedule (h3) and groups (h5) under it', () => {
+  it('puts the week heading (h4) under Plant schedule (h3) and groups (h5) under it', () => {
     renderPlan(
       planStorage(['broccoli', 'carrot'], { done: ['carrot-directSow-2027'], showCompleted: true }),
       '2027-05-04',
     )
     expect(assertHeadingsInOrder()).toEqual([1, 2, 3, 4, 5, 5, 5])
-    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Planting schedule')
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Plant schedule')
     expect(weekHeading().tagName).toBe('H4')
   })
 
@@ -421,7 +423,7 @@ describe('week view structure and accessibility', () => {
 
   it('has no axe violations with no plan yet', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} today={TODAY} />)
+    render(<App storage={storageWithoutFertilizing()} today={TODAY} />)
     await goToPage(user, 'My plan')
     await user.click(screen.getByRole('button', { name: 'Week' }))
     expect(screen.queryByRole('table')).not.toBeInTheDocument()

@@ -3,7 +3,7 @@ import { PLANTS, type Plant } from './plants'
 import {
   computeGardenSchedule,
   computeSchedule,
-  type ScheduleEvent,
+  type PlantEvent,
   type Settings,
 } from './schedule'
 
@@ -13,7 +13,7 @@ function plant(id: string): Plant {
   return found
 }
 
-function eventOf(events: ScheduleEvent[], kind: ScheduleEvent['kind']): ScheduleEvent | undefined {
+function eventOf(events: PlantEvent[], kind: PlantEvent['kind']): PlantEvent | undefined {
   return events.find((e) => e.kind === kind)
 }
 
@@ -21,7 +21,7 @@ const base: Settings = { lastFrost: '2026-05-05', firstFrost: '2026-10-15' }
 
 describe('frost dates', () => {
   it('are used exactly as entered, with no adjustment', () => {
-    const custom: Plant = { id: 'x', name: 'X', directSow: { from: 0, to: 0 }, fallPlant: { from: 0, to: 0 } }
+    const custom: Plant = { id: 'x', name: 'X', feeding: 'light', directSow: { from: 0, to: 0 }, fallPlant: { from: 0, to: 0 } }
     const { events } = computeSchedule(custom, base)
     expect(eventOf(events, 'directSow')).toMatchObject({ start: '2026-05-05', end: '2026-05-05' })
     expect(eventOf(events, 'fallPlant')).toMatchObject({ start: '2026-10-15', end: '2026-10-15' })
@@ -49,6 +49,7 @@ describe('week range conversion', () => {
     const p: Plant = {
       id: 'x',
       name: 'X',
+      feeding: 'light',
       startIndoors: { from: -2, to: 0 },
       transplant: { from: 0, to: 3 },
       hardenOffDays: 1,
@@ -59,31 +60,31 @@ describe('week range conversion', () => {
   })
 
   it('handles a single-week range (from == to)', () => {
-    const p: Plant = { id: 'x', name: 'X', directSow: { from: -1, to: -1 } }
+    const p: Plant = { id: 'x', name: 'X', feeding: 'light', directSow: { from: -1, to: -1 } }
     expect(computeSchedule(p, base).events).toEqual([
       { plantId: 'x', kind: 'directSow', start: '2026-04-28', end: '2026-04-28' },
     ])
   })
 
   it('crosses a year boundary', () => {
-    const p: Plant = { id: 'x', name: 'X', startIndoors: { from: -10, to: -8 }, transplant: { from: 0, to: 1 } }
+    const p: Plant = { id: 'x', name: 'X', feeding: 'light', startIndoors: { from: -10, to: -8 }, transplant: { from: 0, to: 1 } }
     const { events } = computeSchedule(p, { lastFrost: '2027-02-15' })
     expect(eventOf(events, 'startIndoors')).toMatchObject({ start: '2026-12-07', end: '2026-12-21' })
   })
 
   it('crosses a leap day', () => {
-    const p: Plant = { id: 'x', name: 'X', directSow: { from: -1, to: 1 } }
+    const p: Plant = { id: 'x', name: 'X', feeding: 'light', directSow: { from: -1, to: 1 } }
     const { events } = computeSchedule(p, { lastFrost: '2028-03-03' })
     expect(events[0]).toMatchObject({ start: '2028-02-25', end: '2028-03-10' })
   })
 
   it('rejects an inverted range', () => {
-    const p: Plant = { id: 'bad', name: 'Bad', directSow: { from: 2, to: 1 } }
+    const p: Plant = { id: 'bad', name: 'Bad', feeding: 'light', directSow: { from: 2, to: 1 } }
     expect(() => computeSchedule(p, base)).toThrow(/bad: directSow range/)
   })
 
   it('rejects fractional weeks', () => {
-    const p: Plant = { id: 'bad', name: 'Bad', directSow: { from: 0.5, to: 1 } }
+    const p: Plant = { id: 'bad', name: 'Bad', feeding: 'light', directSow: { from: 0.5, to: 1 } }
     expect(() => computeSchedule(p, base)).toThrow(/integers/)
   })
 })
@@ -102,7 +103,7 @@ describe('hardening off', () => {
   })
 
   it('respects a custom hardenOffDays', () => {
-    const p: Plant = { id: 'x', name: 'X', startIndoors: { from: -6, to: -4 }, transplant: { from: 0, to: 1 }, hardenOffDays: 7 }
+    const p: Plant = { id: 'x', name: 'X', feeding: 'light', startIndoors: { from: -6, to: -4 }, transplant: { from: 0, to: 1 }, hardenOffDays: 7 }
     expect(eventOf(computeSchedule(p, base).events, 'hardenOff')).toMatchObject({
       start: '2026-04-28',
       end: '2026-05-04',
@@ -117,14 +118,14 @@ describe('hardening off', () => {
 
   it('is omitted without startIndoors or without transplant', () => {
     expect(eventOf(computeSchedule(plant('bush-bean'), base).events, 'hardenOff')).toBeUndefined()
-    const indoorsOnly: Plant = { id: 'x', name: 'X', startIndoors: { from: -4, to: -2 } }
+    const indoorsOnly: Plant = { id: 'x', name: 'X', feeding: 'light', startIndoors: { from: -4, to: -2 } }
     expect(eventOf(computeSchedule(indoorsOnly, base).events, 'hardenOff')).toBeUndefined()
-    const transplantOnly: Plant = { id: 'y', name: 'Y', transplant: { from: 1, to: 2 } }
+    const transplantOnly: Plant = { id: 'y', name: 'Y', feeding: 'light', transplant: { from: 1, to: 2 } }
     expect(eventOf(computeSchedule(transplantOnly, base).events, 'hardenOff')).toBeUndefined()
   })
 
   it.each([0, -3, 2.5])('rejects hardenOffDays %s', (bad) => {
-    const p: Plant = { id: 'x', name: 'X', startIndoors: { from: -6, to: -4 }, transplant: { from: 0, to: 1 }, hardenOffDays: bad }
+    const p: Plant = { id: 'x', name: 'X', feeding: 'light', startIndoors: { from: -6, to: -4 }, transplant: { from: 0, to: 1 }, hardenOffDays: bad }
     expect(() => computeSchedule(p, base)).toThrow(/hardenOffDays/)
   })
 })
@@ -157,7 +158,7 @@ describe('garlic (fall planting)', () => {
 
 describe('fall crops', () => {
   const settings: Settings = { lastFrost: '2027-05-05', firstFrost: '2027-10-07' }
-  const fallKinds = (events: ScheduleEvent[]) => events.filter((e) => e.kind.startsWith('fall'))
+  const fallKinds = (events: PlantEvent[]) => events.filter((e) => e.kind.startsWith('fall'))
 
   it('schedules broccoli started indoors, hardened off and transplanted, from the first frost', () => {
     const { events, warnings } = computeSchedule(plant('broccoli'), settings, true)
@@ -187,14 +188,14 @@ describe('fall crops', () => {
   })
 
   it('uses the first frost exactly as entered', () => {
-    const p: Plant = { id: 'x', name: 'X', fallCrop: { directSow: { from: 0, to: 0 } } }
+    const p: Plant = { id: 'x', name: 'X', feeding: 'light', fallCrop: { directSow: { from: 0, to: 0 } } }
     expect(computeSchedule(p, settings, true).events).toEqual([
       { plantId: 'x', kind: 'fallDirectSow', start: '2027-10-07', end: '2027-10-07' },
     ])
   })
 
   it('crosses a year boundary', () => {
-    const p: Plant = { id: 'x', name: 'X', fallCrop: { directSow: { from: -2, to: 0 } } }
+    const p: Plant = { id: 'x', name: 'X', feeding: 'light', fallCrop: { directSow: { from: -2, to: 0 } } }
     const yearEnd: Settings = { lastFrost: '2026-04-01', firstFrost: '2027-01-10' }
     const { events } = computeSchedule(p, yearEnd, true)
     expect(events).toEqual([
@@ -203,7 +204,7 @@ describe('fall crops', () => {
   })
 
   it('lands on a leap day', () => {
-    const p: Plant = { id: 'x', name: 'X', fallCrop: { directSow: { from: -1, to: 0 } } }
+    const p: Plant = { id: 'x', name: 'X', feeding: 'light', fallCrop: { directSow: { from: -1, to: 0 } } }
     const leapYear: Settings = { lastFrost: '2027-04-01', firstFrost: '2028-03-07' }
     const { events } = computeSchedule(p, leapYear, true)
     expect(events[0]).toMatchObject({ start: '2028-02-29', end: '2028-03-07' })
@@ -251,7 +252,7 @@ describe('fall crops', () => {
   })
 
   it('rejects an inverted fall-crop range', () => {
-    const p: Plant = { id: 'bad', name: 'Bad', fallCrop: { directSow: { from: -4, to: -6 } } }
+    const p: Plant = { id: 'bad', name: 'Bad', feeding: 'light', fallCrop: { directSow: { from: -4, to: -6 } } }
     expect(() => computeSchedule(p, settings, true)).toThrow(/bad: fallDirectSow range/)
   })
 
@@ -336,7 +337,7 @@ describe('worked example', () => {
 })
 
 describe('sorting', () => {
-  function isSorted(events: ScheduleEvent[]): boolean {
+  function isSorted(events: PlantEvent[]): boolean {
     return events.every((e, i) => i === 0 || events[i - 1].start <= e.start)
   }
 

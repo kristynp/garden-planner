@@ -12,7 +12,8 @@ export type Settings = {
   firstFrost?: IsoDate
 }
 
-export type EventKind =
+/** A step for one plant. */
+export type PlantEventKind =
   | 'startIndoors'
   | 'hardenOff'
   | 'transplant'
@@ -25,15 +26,31 @@ export type EventKind =
   | 'fallTransplant'
   | 'fallDirectSow'
 
-/** Inclusive date range; start <= end. */
-export type ScheduleEvent = {
+/** Every kind of task: a plant's steps, plus garden-wide ones that aren't tied to a plant. */
+export type EventKind = PlantEventKind | 'fertilize'
+
+/** A step for one plant. Inclusive date range; start <= end. */
+export type PlantEvent = {
   plantId: string
-  kind: EventKind
+  kind: PlantEventKind
   start: IsoDate
   end: IsoDate
 }
 
-export type ScheduleResult = { events: ScheduleEvent[]; warnings: string[] }
+/**
+ * A garden-wide liquid-fertilizing reminder (see lib/fertilize): one day, no plant. It
+ * carries its own tips, since there is no plant to look them up from.
+ */
+export type FertilizeEvent = {
+  kind: 'fertilize'
+  start: IsoDate
+  end: IsoDate
+  tips: string
+}
+
+export type ScheduleEvent = PlantEvent | FertilizeEvent
+
+export type ScheduleResult = { events: PlantEvent[]; warnings: string[] }
 
 // Tie-break order for events that start on the same day.
 const KIND_ORDER: Record<EventKind, number> = {
@@ -46,6 +63,8 @@ const KIND_ORDER: Record<EventKind, number> = {
   fallHardenOff: 6,
   fallTransplant: 7,
   fallDirectSow: 8,
+  // Garden-wide, so after the day's plant steps.
+  fertilize: 9,
 }
 
 function validateSettings(settings: Settings): void {
@@ -64,10 +83,10 @@ function validateRange(plant: Plant, label: string, range: WeekRange): void {
 
 function rangeEvent(
   plant: Plant,
-  kind: EventKind,
+  kind: PlantEventKind,
   range: WeekRange,
   frost: IsoDate,
-): ScheduleEvent {
+): PlantEvent {
   validateRange(plant, kind, range)
   return {
     plantId: plant.id,
@@ -77,7 +96,8 @@ function rangeEvent(
   }
 }
 
-function compareEvents(a: ScheduleEvent, b: ScheduleEvent): number {
+/** By start date, then event kind. Stable sorts keep input order for ties. */
+export function compareEvents(a: ScheduleEvent, b: ScheduleEvent): number {
   return compareDates(a.start, b.start) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind]
 }
 
@@ -99,10 +119,10 @@ function prepare(settings: Settings): { frosts: Frosts; warnings: string[] } {
 /** Hardening off for `days` days, ending the day before the transplant window opens. */
 function hardenOffEvent(
   plant: Plant,
-  kind: EventKind,
+  kind: PlantEventKind,
   transplantStart: IsoDate,
   days: number,
-): ScheduleEvent {
+): PlantEvent {
   if (!Number.isInteger(days) || days < 1) {
     throw new Error(`${plant.id}: hardenOffDays must be a positive integer, got ${days}`)
   }
@@ -115,10 +135,10 @@ function hardenOffEvent(
 }
 
 /** The fall crop's steps, counted from the first fall frost; none if the plant has no fall crop. */
-function fallCropEvents(plant: Plant, fall: IsoDate): ScheduleEvent[] {
+function fallCropEvents(plant: Plant, fall: IsoDate): PlantEvent[] {
   const crop = plant.fallCrop
   if (!crop) return []
-  const events: ScheduleEvent[] = []
+  const events: PlantEvent[] = []
   if (crop.startIndoors) {
     events.push(rangeEvent(plant, 'fallStartIndoors', crop.startIndoors, fall))
   }
@@ -143,7 +163,7 @@ function scheduleWithoutSort(
   frosts: Frosts,
   { main, fallCrop }: Plantings,
 ): ScheduleResult {
-  const events: ScheduleEvent[] = []
+  const events: PlantEvent[] = []
   const warnings: string[] = []
   if (main) {
     const result = mainEvents(plant, frosts)
@@ -162,7 +182,7 @@ function scheduleWithoutSort(
 
 /** A plant's own steps: spring ones from the last frost, a fall planting from the first. */
 function mainEvents(plant: Plant, { spring, fall }: Frosts): ScheduleResult {
-  const events: ScheduleEvent[] = []
+  const events: PlantEvent[] = []
   const warnings: string[] = []
   if (plant.startIndoors) {
     events.push(rangeEvent(plant, 'startIndoors', plant.startIndoors, spring))
@@ -216,7 +236,7 @@ export function computeGardenSchedule(
   mainPlantIds?: ReadonlySet<string>,
 ): ScheduleResult {
   const { frosts, warnings } = prepare(settings)
-  const events: ScheduleEvent[] = []
+  const events: PlantEvent[] = []
   for (const plant of plants) {
     const result = scheduleWithoutSort(plant, frosts, {
       main: mainPlantIds === undefined || mainPlantIds.has(plant.id),

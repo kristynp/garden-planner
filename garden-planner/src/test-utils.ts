@@ -4,7 +4,8 @@ import axe from 'axe-core'
 import indexHtml from '../index.html?raw'
 import { PLANTS } from './lib/plants'
 import { computeGardenSchedule, type ScheduleEvent } from './lib/schedule'
-import type { StorageLike } from './lib/storage'
+import type { FertilizeSettings } from './lib/fertilize'
+import { defaultState, saveState, type StorageLike } from './lib/storage'
 
 /** In-memory stand-in for localStorage. */
 export class MemoryStorage implements StorageLike {
@@ -15,6 +16,19 @@ export class MemoryStorage implements StorageLike {
   setItem(key: string, value: string): void {
     this.data.set(key, value)
   }
+}
+
+/**
+ * Fertilizing reminders off. Tests about the plant steps use it, so the garden-wide
+ * reminders (on by default) don't change their task lists and counts.
+ */
+export const FERTILIZE_OFF: FertilizeSettings = { enabled: false, everyWeeks: 2 }
+
+/** Empty storage, except that fertilizing reminders are off (see FERTILIZE_OFF). */
+export function storageWithoutFertilizing(): MemoryStorage {
+  const storage = new MemoryStorage()
+  saveState({ ...defaultState(), fertilize: FERTILIZE_OFF }, storage)
+  return storage
 }
 
 export function setDate(label: RegExp, value: string) {

@@ -37,6 +37,7 @@ const DEFAULTS: AppState = {
   done: [],
   showCompleted: false,
   notes: {},
+  fertilize: { enabled: true, everyWeeks: 2 },
 }
 
 describe('defaultState', () => {
@@ -65,6 +66,7 @@ describe('saveState / loadState', () => {
         '2026': { general: 'Wet spring.', plants: { tomato: { worked: 'Cages', change: '' } } },
         '2027': { general: '', plants: { garlic: { worked: '', change: 'Plant\ndeeper' } } },
       },
+      fertilize: { enabled: false, everyWeeks: 5 },
     }
     expect(saveState(state, storage)).toBe(true)
     expect(loadState(storage)).toEqual(state)
@@ -80,6 +82,7 @@ describe('saveState / loadState', () => {
       done: [],
       showCompleted: false,
       notes: {},
+      fertilize: { enabled: true, everyWeeks: 2 },
     }
     saveState(state, storage)
     expect(loadState(storage)).toEqual(state)
@@ -95,6 +98,7 @@ describe('saveState / loadState', () => {
       done: [],
       showCompleted: false,
       notes: {},
+      fertilize: { enabled: true, everyWeeks: 2 },
     }
     saveState(state, storage)
     expect(loadState(storage)).toEqual(state)
@@ -253,6 +257,7 @@ describe('old saves with a safety buffer', () => {
       done: ['tomato-startIndoors-2027', 'garlic-fallPlant-2027'],
       showCompleted: true,
       notes: {},
+      fertilize: { enabled: true, everyWeeks: 2 },
     })
   })
 
@@ -281,6 +286,7 @@ describe('view', () => {
       done: [],
       showCompleted: false,
       notes: {},
+      fertilize: { enabled: true, everyWeeks: 2 },
     })
   })
 
@@ -333,6 +339,7 @@ describe('done and showCompleted', () => {
       done: [],
       showCompleted: false,
       notes: {},
+      fertilize: { enabled: true, everyWeeks: 2 },
     })
   })
 
@@ -554,5 +561,55 @@ describe('frost lookup cache', () => {
     expect(loadFrostLookupCache(broken)).toBeUndefined()
     expect(saveFrostLookupCache(cache, broken)).toBe(false)
     expect(saveFrostLookupCache(cache, undefined)).toBe(false)
+  })
+})
+
+describe('fertilize settings', () => {
+  it('defaults to on, every 2 weeks, for saves from before the setting existed', () => {
+    const state = loadState(storageWith({ settings: { lastFrost: '2027-05-05' }, selectedPlantIds: ['tomato'] }))
+    expect(state.fertilize).toEqual({ enabled: true, everyWeeks: 2 })
+  })
+
+  it('round trips the settings', () => {
+    const storage = new MemoryStorage()
+    saveState({ ...defaultState(), fertilize: { enabled: false, everyWeeks: 8 } }, storage)
+    expect(loadState(storage).fertilize).toEqual({ enabled: false, everyWeeks: 8 })
+  })
+
+  it('keeps the interval bounds 1 and 8', () => {
+    expect(loadState(storageWith({ fertilize: { enabled: true, everyWeeks: 1 } })).fertilize.everyWeeks).toBe(1)
+    expect(loadState(storageWith({ fertilize: { enabled: true, everyWeeks: 8 } })).fertilize.everyWeeks).toBe(8)
+  })
+
+  it.each([0, 9, 2.5, -1, '3', null])('replaces an invalid interval %j with the default', (everyWeeks) => {
+    const state = loadState(storageWith({ fertilize: { enabled: false, everyWeeks } }))
+    expect(state.fertilize).toEqual({ enabled: false, everyWeeks: 2 })
+  })
+
+  it('replaces a non-boolean on/off with the default, keeping a valid interval', () => {
+    const state = loadState(storageWith({ fertilize: { enabled: 'no', everyWeeks: 4 } }))
+    expect(state.fertilize).toEqual({ enabled: true, everyWeeks: 4 })
+  })
+
+  it.each([null, 'on', [1, 2], 3])('ignores a non-object %j', (fertilize) => {
+    expect(loadState(storageWith({ fertilize })).fertilize).toEqual({ enabled: true, everyWeeks: 2 })
+  })
+
+  it('keeps fertilize done keys and drops malformed ones', () => {
+    const state = loadState(
+      storageWith({
+        done: ['garden-fertilize-2027-05-19', 'garden-fertilize-2027-02-30', 'garden-fertilize-2027', 'garden-fertilize-x'],
+      }),
+    )
+    expect(state.done).toEqual(['garden-fertilize-2027-05-19'])
+  })
+
+  it('saves only the known fertilize fields', () => {
+    const storage = new MemoryStorage()
+    const extra = { enabled: true, everyWeeks: 3, colour: 'green' }
+    saveState({ ...defaultState(), fertilize: extra }, storage)
+    const saved: unknown = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')
+    expect(saved).toMatchObject({ fertilize: { enabled: true, everyWeeks: 3 } })
+    expect(JSON.stringify(saved)).not.toContain('colour')
   })
 })

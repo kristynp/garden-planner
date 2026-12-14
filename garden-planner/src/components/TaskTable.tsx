@@ -1,4 +1,4 @@
-import { plantName, plantTips } from '../lib/agenda'
+import { eventTips, plantName } from '../lib/agenda'
 import { EVENT_LABELS, formatDateRange } from '../lib/format'
 import type { ScheduleEvent } from '../lib/schedule'
 import { isDone, taskKey } from '../lib/tasks'
@@ -32,10 +32,11 @@ type Props = {
  * header is the label and every name is unique. Done tasks only appear in tables under a
  * "Completed" heading, so a done row is just struck through; it doesn't repeat the word.
  *
- * A task still to do whose plant has growing tips gets a "Tips" toggle in its task cell,
- * which shows the tips under the task. Done tasks don't need tips, so they get no toggle.
- * The row header is named by the task only, via aria-labelledby, so the
- * toggle and tips should not be read again with every cell of the row. Some screen readers
+ * A task still to do with tips (its plant's growing tips, or a fertilize task's feeding
+ * tips) gets a "Tips" toggle in its task cell, which shows the tips under the task. Done
+ * tasks don't need tips, so they get no toggle. The row header is named by the task only,
+ * via aria-labelledby, so the toggle and tips should not be read again with every cell of
+ * the row. Some screen readers
  * announce row headers from their text instead, in which case they may still be repeated;
  * that is harmless.
  */
@@ -75,7 +76,7 @@ export function TaskTable({
           const key = taskKey(event)
           const taskId = `${rowIdPrefix}-task-${key}`
           const eventDone = isDone(event, done)
-          const tips = eventDone ? undefined : plantTips(event.plantId)
+          const tips = eventDone ? undefined : eventTips(event)
           return (
             <tr key={key} className={eventDone ? 'event-done' : undefined}>
               <th
@@ -84,11 +85,18 @@ export function TaskTable({
                 aria-labelledby={taskId}
               >
                 <span id={taskId} className="task-name">
-                  <strong>{plantName(event.plantId)}</strong>: {EVENT_LABELS[event.kind]}
+                  {event.kind === 'fertilize' ? (
+                    // Not tied to a plant, so the whole label is the task's name.
+                    <strong>{EVENT_LABELS[event.kind]}</strong>
+                  ) : (
+                    <>
+                      <strong>{plantName(event.plantId)}</strong>: {EVENT_LABELS[event.kind]}
+                    </>
+                  )}
                 </span>
                 {tips !== undefined && (
                   <TaskTips
-                    plantId={event.plantId}
+                    subject={event.kind === 'fertilize' ? 'fertilizing' : plantName(event.plantId)}
                     tips={tips}
                     panelId={`${rowIdPrefix}-tips-${key}`}
                   />

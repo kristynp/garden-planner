@@ -1,29 +1,40 @@
-// Done state for planting tasks: keys, toggling, filtering and the related wording.
+// Done state for tasks (planting steps and fertilizing reminders): keys, toggling,
+// filtering and the related wording.
 // Pure functions only; App keeps the list of done keys in state and storage.
 
 import { plantName } from './agenda'
 import { formatWeekdayDate } from './calendar'
 import type { IsoDate } from './dates'
-import { parseIsoDate } from './dates'
+import { isValidIsoDate, parseIsoDate } from './dates'
 import { EVENT_LABELS } from './format'
 import type { EventKind, ScheduleEvent } from './schedule'
 
-const KINDS = Object.keys(EVENT_LABELS) as EventKind[]
-const TASK_KEY_PATTERN = new RegExp(`^.+-(${KINDS.join('|')})-\\d{4}$`)
+const PLANT_KINDS = (Object.keys(EVENT_LABELS) as EventKind[]).filter((k) => k !== 'fertilize')
+const PLANT_TASK_KEY_PATTERN = new RegExp(`^.+-(${PLANT_KINDS.join('|')})-\\d{4}$`)
+const FERTILIZE_KEY_PREFIX = 'garden-fertilize-'
 
 /**
- * "tomato-startIndoors-2027": stable per plant, step and start year, but not the exact
- * dates, so a task stays done when the frost dates move within the year. A start that
- * moves into another year is a new task. The .ics UID is built from the same key.
+ * A plant step's key, "tomato-startIndoors-2027": stable per plant, step and start year,
+ * but not the exact dates, so a task stays done when the frost dates move within the year.
+ * A start that moves into another year is a new task.
+ *
+ * A fertilize task's key, "garden-fertilize-2027-05-19", is its date: the reminders repeat,
+ * so each one is its own task. Moving the last frost date (or the interval) moves the
+ * dates, so earlier done marks no longer match. The .ics UID is built from the same key.
  */
 export function taskKey(event: ScheduleEvent): string {
+  if (event.kind === 'fertilize') return `${FERTILIZE_KEY_PREFIX}${event.start}`
   const year = String(parseIsoDate(event.start).year).padStart(4, '0')
   return `${event.plantId}-${event.kind}-${year}`
 }
 
 /** Whether a stored value has the shape of a task key. */
 export function isTaskKey(value: unknown): value is string {
-  return typeof value === 'string' && TASK_KEY_PATTERN.test(value)
+  if (typeof value !== 'string') return false
+  if (value.startsWith(FERTILIZE_KEY_PREFIX)) {
+    return isValidIsoDate(value.slice(FERTILIZE_KEY_PREFIX.length))
+  }
+  return PLANT_TASK_KEY_PATTERN.test(value)
 }
 
 export function isDone(event: ScheduleEvent, done: ReadonlySet<string>): boolean {
@@ -67,15 +78,16 @@ function plural(count: number, singular: string, pluralForm: string): string {
 
 /**
  * Progress shown beside the schedule summary, or undefined when nothing is done:
- * "1 planting date done, 2 to do." or, when all are done, "All 3 planting dates are done."
+ * "1 task done, 2 to do." or, when all are done, "All 3 tasks are done." Counts every
+ * task, fertilizing reminders included, so it says "tasks", not "planting dates".
  */
 export function summarizeProgress(total: number, doneCount: number): string | undefined {
   if (total <= 0 || doneCount <= 0) return undefined
   const done = Math.min(doneCount, total)
   if (done === total) {
-    return total === 1 ? 'Your 1 planting date is done.' : `All ${total} planting dates are done.`
+    return total === 1 ? 'Your 1 task is done.' : `All ${total} tasks are done.`
   }
-  return `${plural(done, 'planting date', 'planting dates')} done, ${total - done} to do.`
+  return `${plural(done, 'task', 'tasks')} done, ${total - done} to do.`
 }
 
 /**
@@ -93,8 +105,9 @@ export function summarizeDay(
   return `Tasks for ${formatWeekdayDate(date)}: ${parts.length > 0 ? parts.join(', ') : 'none'}.`
 }
 
-/** "Tomato: Start seeds indoors" */
+/** "Tomato: Start seeds indoors", or "Fertilize garden" for a task not tied to a plant. */
 export function taskLabel(event: ScheduleEvent): string {
+  if (event.kind === 'fertilize') return EVENT_LABELS[event.kind]
   return `${plantName(event.plantId)}: ${EVENT_LABELS[event.kind]}`
 }
 

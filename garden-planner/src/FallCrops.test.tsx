@@ -8,10 +8,12 @@ import { defaultState, saveState, STORAGE_KEY, type AppState } from './lib/stora
 import {
   axeViolations,
   copyIndexHtmlLangAndTitle,
+  FERTILIZE_OFF,
   goToPage,
   MemoryStorage,
   resetHash,
   setDate,
+  storageWithoutFertilizing,
 } from './test-utils'
 
 // Lettuce's fall crop is sown 8 to 6 weeks before the first frost: Aug 12 – Aug 26.
@@ -31,8 +33,8 @@ beforeEach(() => {
 })
 
 function storageWith(extra: Partial<AppState>): MemoryStorage {
-  const storage = new MemoryStorage()
-  saveState({ ...defaultState(), ...extra }, storage)
+  const storage = storageWithoutFertilizing()
+  saveState({ ...defaultState(), fertilize: FERTILIZE_OFF, ...extra }, storage)
   return storage
 }
 
@@ -41,7 +43,7 @@ function stored(storage: MemoryStorage): AppState {
 }
 
 function schedule(): HTMLElement {
-  return screen.getByRole('region', { name: 'Planting schedule' })
+  return screen.getByRole('region', { name: 'Plant schedule' })
 }
 
 function taskRow(name: string): HTMLElement | undefined {
@@ -53,7 +55,7 @@ function taskRow(name: string): HTMLElement | undefined {
 describe('fall crop checkboxes on Setup', () => {
   it('are always shown, one per plant with a fall planting, independent of Spring', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     const names = screen
       .getAllByRole('checkbox', { name: /^Fall / })
       .map((b) => b.getAttribute('aria-labelledby'))
@@ -79,7 +81,7 @@ describe('fall crop checkboxes on Setup', () => {
 
   it('comes right after its plant’s Spring checkbox in the tab order', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     const spring = screen.getByRole('checkbox', { name: 'Spring Lettuce' })
     await user.click(spring)
     expect(spring).toHaveFocus()
@@ -91,7 +93,7 @@ describe('fall crop checkboxes on Setup', () => {
 
   it('saves the opt-in and restores it after a reload', async () => {
     const user = userEvent.setup()
-    const storage = new MemoryStorage()
+    const storage = storageWithoutFertilizing()
     const first = render(<App storage={storage} />)
     await user.click(screen.getByRole('checkbox', { name: 'Fall Pea' }))
     expect(stored(storage).fallCropPlantIds).toEqual(['pea'])
@@ -105,7 +107,7 @@ describe('fall crop checkboxes on Setup', () => {
 
   it('has no axe violations with fall crops ticked', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     await user.click(screen.getByRole('button', { name: 'Select all' }))
     await user.click(screen.getByRole('checkbox', { name: 'Fall Broccoli' }))
     expect(await axeViolations()).toEqual([])
@@ -115,7 +117,7 @@ describe('fall crop checkboxes on Setup', () => {
 describe('fall crops in the plan', () => {
   it('adds and removes the fall tasks when the opt-in is toggled', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     setDate(/last spring frost/i, LAST_FROST)
     setDate(/first fall frost/i, FIRST_FROST)
     await user.click(screen.getByRole('checkbox', { name: 'Spring Lettuce' }))
@@ -177,7 +179,7 @@ describe('fall crops in the plan', () => {
 
   it('schedules a fall-only crop: fall tasks, no spring ones', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     setDate(/last spring frost/i, LAST_FROST)
     setDate(/first fall frost/i, FIRST_FROST)
     await user.click(screen.getByRole('checkbox', { name: 'Fall Lettuce' }))

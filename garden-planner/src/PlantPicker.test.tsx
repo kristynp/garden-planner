@@ -10,10 +10,12 @@ import { defaultState, saveState, STORAGE_KEY, type AppState } from './lib/stora
 import {
   axeViolations,
   copyIndexHtmlLangAndTitle,
+  FERTILIZE_OFF,
   goToPage,
   MemoryStorage,
   resetHash,
   setDate,
+  storageWithoutFertilizing,
 } from './test-utils'
 
 const LAST_FROST = '2027-05-05'
@@ -49,7 +51,7 @@ function box(name: string): HTMLInputElement {
 }
 
 function schedule(): HTMLElement {
-  return screen.getByRole('region', { name: 'Planting schedule' })
+  return screen.getByRole('region', { name: 'Plant schedule' })
 }
 
 function hasTask(name: string): boolean {
@@ -59,10 +61,11 @@ function hasTask(name: string): boolean {
 }
 
 function renderWithFrosts(extra: Partial<AppState> = {}) {
-  const storage = new MemoryStorage()
+  const storage = storageWithoutFertilizing()
   saveState(
     {
       ...defaultState(),
+      fertilize: FERTILIZE_OFF,
       settings: { lastFrost: LAST_FROST, firstFrost: FIRST_FROST },
       ...extra,
     },
@@ -75,7 +78,7 @@ function renderWithFrosts(extra: Partial<AppState> = {}) {
 
 describe('plant picker table', () => {
   it('is a table named by the Plants heading, with Plant, Spring and Fall columns', () => {
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     const table = pickerTable()
     expect(table).toHaveAttribute('aria-labelledby', 'plants-heading')
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
@@ -93,7 +96,7 @@ describe('plant picker table', () => {
   })
 
   it('names each checkbox by its column and plant', () => {
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     const lettuce = plantRow('Lettuce')
     const [spring, fall] = within(lettuce).getAllByRole('checkbox')
     expect(spring).toHaveAccessibleName('Spring Lettuce')
@@ -104,7 +107,7 @@ describe('plant picker table', () => {
   })
 
   it('gives a one-option plant a single box, and says so for the empty season', () => {
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     const tomato = plantRow('Tomato')
     expect(within(tomato).getAllByRole('checkbox')).toHaveLength(1)
     expect(box('Spring Tomato')).toBeInTheDocument()
@@ -127,27 +130,27 @@ describe('plant picker table', () => {
 
   it('has every checkbox in the tab order, row by row', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     await user.click(box('Fall Garlic'))
     await user.tab()
     expect(box('Spring Lettuce')).toHaveFocus()
   })
 
   it('is not a second "Plants" landmark: only the table is named', () => {
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     expect(screen.queryByRole('region', { name: 'Plants' })).not.toBeInTheDocument()
     expect(pickerTable().closest('section')).not.toHaveAttribute('aria-labelledby')
   })
 
   it('has no axe violations', async () => {
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     expect(await axeViolations()).toEqual([])
   })
 })
 
 describe('plant photos', () => {
   it('shows a decorative bundled photo beside each plant name', () => {
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     const header = within(plantRow('Tomato')).getByRole('rowheader')
     // alt="" makes the img presentational, so query it by tag.
     const img = header.querySelector('img')
@@ -167,7 +170,7 @@ describe('plant photos', () => {
   })
 
   it('leaves the checkbox names and row names as just the plant name', () => {
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     expect(box('Spring Tomato')).toHaveAccessibleName('Spring Tomato')
     expect(box('Fall Lettuce')).toHaveAccessibleName('Fall Lettuce')
     const [, nameId] = (box('Spring Tomato').getAttribute('aria-labelledby') ?? '').split(' ')
@@ -228,9 +231,9 @@ describe('toggling Spring and Fall', () => {
   })
 
   it('treats a fall-only crop as a plan when the app opens', () => {
-    const storage = new MemoryStorage()
+    const storage = storageWithoutFertilizing()
     saveState(
-      { ...defaultState(), settings: { lastFrost: LAST_FROST }, fallCropPlantIds: ['lettuce'] },
+      { ...defaultState(), fertilize: FERTILIZE_OFF, settings: { lastFrost: LAST_FROST }, fallCropPlantIds: ['lettuce'] },
       storage,
     )
     render(<App storage={storage} />)
@@ -259,7 +262,7 @@ describe('Select all and Clear', () => {
 describe('fall-only plants elsewhere', () => {
   it('get a row on the Notes page', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} today="2026-12-07" />)
+    render(<App storage={storageWithoutFertilizing()} today="2026-12-07" />)
     setDate(/last spring frost/i, LAST_FROST)
     await user.click(box('Fall Lettuce'))
     await goToPage(user, 'Notes')

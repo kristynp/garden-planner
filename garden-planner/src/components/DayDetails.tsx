@@ -32,14 +32,14 @@ export function DayDetails({ date, events, done, showCompleted, onDoneChange, an
         {announcement}
       </p>
       {date === undefined ? (
-        <p className="hint">Choose a day to see its planting tasks.</p>
+        <p className="hint">Choose a day to see its tasks.</p>
       ) : (
         <>
           {/* tabIndex -1: focus lands here if checking a box leaves its list empty. */}
           <h4 id={DAY_DETAILS_HEADING_ID} tabIndex={-1}>
             Tasks for {formatWeekdayDate(date)}
           </h4>
-          {events.length === 0 && <p>No planting tasks on this day.</p>}
+          {events.length === 0 && <p>No tasks on this day.</p>}
           {split.todo.length > 0 && (
             <TaskTable
               tableId="day-todo"

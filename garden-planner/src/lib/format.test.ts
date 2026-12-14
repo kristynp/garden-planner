@@ -96,6 +96,7 @@ describe('EVENT_LABELS', () => {
       fallHardenOff: 'Begin hardening off fall crop',
       fallTransplant: 'Transplant fall crop outdoors',
       fallDirectSow: 'Sow fall crop outdoors',
+      fertilize: 'Fertilize garden',
     })
   })
 
@@ -122,6 +123,7 @@ describe('CHIP_COLOR_KIND', () => {
       fallHardenOff: 'hardenOff',
       fallTransplant: 'transplant',
       fallDirectSow: 'directSow',
+      fertilize: 'fertilize',
     })
   })
 })

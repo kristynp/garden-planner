@@ -93,7 +93,7 @@ describe('PLANTS catalog', () => {
   })
 
   it('hasFallCrop needs at least one fall-crop range', () => {
-    const base: Plant = { id: 'x', name: 'X', directSow: { from: 0, to: 1 } }
+    const base: Plant = { id: 'x', name: 'X', feeding: 'light', directSow: { from: 0, to: 1 } }
     expect(hasFallCrop(base)).toBe(false)
     expect(hasFallCrop({ ...base, fallCrop: {} })).toBe(false)
     expect(hasFallCrop({ ...base, fallCrop: { directSow: { from: -6, to: -4 } } })).toBe(true)
@@ -133,6 +133,36 @@ describe('PLANTS catalog', () => {
         'tulip',
         'shasta-daisy',
       ].sort(),
+    )
+  })
+})
+
+describe('feeding levels', () => {
+  it('match the chosen heavy, moderate and light feeders', () => {
+    const byLevel = (level: string) =>
+      PLANTS.filter((p) => p.feeding === level)
+        .map((p) => p.id)
+        .sort()
+    expect(byLevel('heavy')).toEqual(
+      [
+        'tomato',
+        'pepper',
+        'eggplant',
+        'cucumber',
+        'zucchini',
+        'pumpkin',
+        'cantaloupe',
+        'bottle-gourd',
+        'luffa-gourd',
+        'ornamental-gourd',
+        'broccoli',
+        'onion',
+        'garlic',
+      ].sort(),
+    )
+    expect(byLevel('moderate')).toEqual(['basil', 'bok-choy', 'lettuce', 'spinach'])
+    expect(byLevel('light')).toEqual(
+      ['bush-bean', 'broad-bean', 'pea', 'carrot', 'shasta-daisy', 'tulip', 'foxtail-lily'].sort(),
     )
   })
 })

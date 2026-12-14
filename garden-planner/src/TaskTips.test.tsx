@@ -10,9 +10,11 @@ import { defaultState, saveState, type AppState, type ViewMode } from './lib/sto
 import {
   axeViolations,
   copyIndexHtmlLangAndTitle,
+  FERTILIZE_OFF,
   goToPage,
   MemoryStorage,
   resetHash,
+  storageWithoutFertilizing,
 } from './test-utils'
 
 // Before the schedule, so the week view opens on the week of the earliest to-do start.
@@ -34,8 +36,8 @@ beforeEach(() => {
 })
 
 function planStorage(view: ViewMode, extra: Partial<AppState> = {}): MemoryStorage {
-  const storage = new MemoryStorage()
-  const state = defaultState()
+  const storage = storageWithoutFertilizing()
+  const state = { ...defaultState(), fertilize: FERTILIZE_OFF }
   saveState(
     {
       ...state,
@@ -80,7 +82,7 @@ function rowHeaderOf(toggle: HTMLElement): HTMLElement {
 
 describe('Setup plant picker', () => {
   it('shows plain labelled checkboxes without the tips', () => {
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     const basil = screen.getByRole('checkbox', { name: 'Spring Basil' })
     expect(basil).not.toHaveAttribute('aria-describedby')
     expect(basil).toHaveAccessibleDescription('')

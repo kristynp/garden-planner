@@ -1,10 +1,11 @@
 // Turns the user's settings and plant selection into a ready-to-render agenda.
 
 import { parseIsoDate } from './dates'
+import { defaultFertilizeSettings, fertilizeEvents, type FertilizeSettings } from './fertilize'
 import { formatMonthYear } from './format'
 import { PLANTS } from './plants'
 import { gardenPlants } from './plantSelection'
-import { computeGardenSchedule, type ScheduleEvent } from './schedule'
+import { compareEvents, computeGardenSchedule, type ScheduleEvent } from './schedule'
 import type { StoredSettings } from './storage'
 
 export type MonthGroup = {
@@ -43,11 +44,13 @@ export type Agenda =
  * Builds the agenda from the frost dates as entered. Plants in `selectedPlantIds` get their
  * own steps (spring, or a fall-only plant's fall planting); plants in `fallCropPlantIds`
  * get their fall crop. The two are independent, so a plant can have either or both.
+ * The garden-wide fertilizing reminders (see lib/fertilize) are mixed in by date.
  */
 export function buildAgenda(
   settings: StoredSettings,
   selectedPlantIds: readonly string[],
   fallCropPlantIds: readonly string[] = [],
+  fertilize: FertilizeSettings = defaultFertilizeSettings(),
 ): Agenda {
   // Catalog order, so plants that share a date always list in the same order.
   const plants = gardenPlants({ selectedPlantIds, fallCropPlantIds })
@@ -60,12 +63,19 @@ export function buildAgenda(
     }
   }
   try {
-    const { events, warnings } = computeGardenSchedule(
+    const schedule = computeGardenSchedule(
       plants,
       { lastFrost, firstFrost },
       new Set(fallCropPlantIds),
       new Set(selectedPlantIds),
     )
+    const events: ScheduleEvent[] = [
+      ...schedule.events,
+      ...fertilizeEvents({ lastFrost, firstFrost }, fertilize, plants),
+    ]
+    // Stable, so plant steps keep their order and fertilizing comes after a day's steps.
+    events.sort(compareEvents)
+    const { warnings } = schedule
     return {
       status: 'ready',
       groups: groupEventsByMonth(events),
@@ -89,13 +99,19 @@ export function plantTips(id: string): string | undefined {
   return notes ? notes : undefined
 }
 
+/** A task's tips: a fertilize task's own, or its plant's (undefined if none). */
+export function eventTips(event: ScheduleEvent): string | undefined {
+  return event.kind === 'fertilize' ? event.tips : plantTips(event.plantId)
+}
+
 function plural(count: number, singular: string, pluralForm: string): string {
   return `${count} ${count === 1 ? singular : pluralForm}`
 }
 
 /**
- * One short sentence describing the agenda, for the polite live region and the empty state:
- * what's missing, or e.g. "12 planting dates for 3 plants."
+ * A short description of the agenda, for the polite live region and the empty state:
+ * what's missing, or e.g. "12 planting dates for 3 plants." with "Plus 10 fertilizing
+ * reminders." after it when there are any.
  */
 export function summarizeAgenda(agenda: Agenda): string {
   switch (agenda.status) {
@@ -103,15 +119,21 @@ export function summarizeAgenda(agenda: Agenda): string {
       return `Couldn't build a schedule from these dates: ${agenda.message}`
     case 'incomplete':
       if (agenda.missingLastFrost && agenda.missingPlants) {
-        return 'Enter your last spring frost date and pick at least one plant to see your planting schedule.'
+        return 'Enter your last spring frost date and pick at least one plant to see your plant schedule.'
       }
-      if (agenda.missingLastFrost) return 'Enter your last spring frost date to see your planting schedule.'
-      return 'Pick at least one plant to see your planting schedule.'
+      if (agenda.missingLastFrost) return 'Enter your last spring frost date to see your plant schedule.'
+      return 'Pick at least one plant to see your plant schedule.'
     case 'ready': {
-      const eventCount = agenda.groups.reduce((sum, g) => sum + g.events.length, 0)
+      const events = agenda.groups.flatMap((g) => g.events)
+      const fertilizeCount = events.filter((e) => e.kind === 'fertilize').length
+      const plantingCount = events.length - fertilizeCount
       const plants = plural(agenda.plantCount, 'plant', 'plants')
-      if (eventCount === 0) return `No planting dates for ${plants}.`
-      return `${plural(eventCount, 'planting date', 'planting dates')} for ${plants}.`
+      const planting =
+        plantingCount === 0
+          ? `No planting dates for ${plants}.`
+          : `${plural(plantingCount, 'planting date', 'planting dates')} for ${plants}.`
+      if (fertilizeCount === 0) return planting
+      return `${planting} Plus ${plural(fertilizeCount, 'fertilizing reminder', 'fertilizing reminders')}.`
     }
   }
 }

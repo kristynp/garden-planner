@@ -73,6 +73,7 @@ export const EVENT_LABELS: Record<EventKind, string> = {
   fallHardenOff: 'Begin hardening off fall crop',
   fallTransplant: 'Transplant fall crop outdoors',
   fallDirectSow: 'Sow fall crop outdoors',
+  fertilize: 'Fertilize garden',
 }
 
 /** One or two words for the compact calendar chips; the full label is in EVENT_LABELS. */
@@ -86,6 +87,7 @@ export const SHORT_EVENT_LABELS: Record<EventKind, string> = {
   fallHardenOff: 'Fall harden',
   fallTransplant: 'Fall set out',
   fallDirectSow: 'Fall sow',
+  fertilize: 'Fertilize',
 }
 
 /**
@@ -102,4 +104,5 @@ export const CHIP_COLOR_KIND: Record<EventKind, EventKind> = {
   fallHardenOff: 'hardenOff',
   fallTransplant: 'transplant',
   fallDirectSow: 'directSow',
+  fertilize: 'fertilize',
 }

@@ -4,7 +4,7 @@ import { formatWeekdayDate } from '../lib/calendar'
 import { parseIsoDate, type IsoDate } from '../lib/dates'
 import { CHIP_COLOR_KIND, SHORT_EVENT_LABELS } from '../lib/format'
 import type { ScheduleEvent } from '../lib/schedule'
-import { countDone, isDone } from '../lib/tasks'
+import { countDone, isDone, taskKey } from '../lib/tasks'
 
 const MAX_CHIPS = 3
 
@@ -21,7 +21,7 @@ type Props = {
 }
 
 function taskCount(count: number, doneCount: number): string {
-  const tasks = `${count} planting ${count === 1 ? 'task' : 'tasks'}`
+  const tasks = `${count} ${count === 1 ? 'task' : 'tasks'}`
   return doneCount > 0 ? `${tasks}, ${doneCount} done` : tasks
 }
 
@@ -68,12 +68,13 @@ export function CalendarDay({ date, events, done, isToday, isActive, isSelected,
                 const chipDone = isDone(e, done)
                 return (
                   <span
-                    key={`${e.plantId}-${e.kind}`}
+                    key={taskKey(e)}
                     className={`chip chip-${CHIP_COLOR_KIND[e.kind]}${chipDone ? ' chip-done' : ''}`}
                   >
                     <span className="visually-hidden">, </span>
                     {chipDone && <span aria-hidden="true">✓ </span>}
-                    {plantName(e.plantId)} <span className="chip-step">{SHORT_EVENT_LABELS[e.kind]}</span>
+                    {e.kind !== 'fertilize' && `${plantName(e.plantId)} `}
+                    <span className="chip-step">{SHORT_EVENT_LABELS[e.kind]}</span>
                     {chipDone && <span className="visually-hidden"> (done)</span>}
                   </span>
                 )

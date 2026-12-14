@@ -9,10 +9,12 @@ import { defaultState, saveState, STORAGE_KEY, type AppState } from './lib/stora
 import {
   axeViolations,
   copyIndexHtmlLangAndTitle,
+  FERTILIZE_OFF,
   goToPage,
   MemoryStorage,
   resetHash,
   setDate,
+  storageWithoutFertilizing,
 } from './test-utils'
 
 // Outside the schedule, so the calendar opens on the first event month (March 2027).
@@ -37,8 +39,8 @@ beforeEach(() => {
 
 /** Storage for a user with a last frost date and these plants, who lands on My plan. */
 function planStorage(plantIds: string[] = ['tomato'], extra: Partial<AppState> = {}): MemoryStorage {
-  const storage = new MemoryStorage()
-  const state = defaultState()
+  const storage = storageWithoutFertilizing()
+  const state = { ...defaultState(), fertilize: FERTILIZE_OFF }
   saveState(
     {
       ...state,
@@ -158,7 +160,7 @@ describe('done checkboxes in the list', () => {
     // The live summary stays schedule-level; the done count is in a separate, non-live line.
     expect(summary()).toHaveTextContent('3 planting dates for 1 plant.')
     expect(summary()).not.toHaveTextContent('done')
-    expect(progress()).toHaveTextContent('1 planting date done, 2 to do.')
+    expect(progress()).toHaveTextContent('1 task done, 2 to do.')
     expect(progress()?.closest('[aria-live]')).toBeNull()
     expect(stored(storage).done).toEqual(['tomato-startIndoors-2027'])
   })
@@ -243,7 +245,7 @@ describe('all tasks done', () => {
       }),
     )
     expect(summary()).toHaveTextContent('3 planting dates for 1 plant.')
-    expect(progress()).toHaveTextContent('All 3 planting dates are done.')
+    expect(progress()).toHaveTextContent('All 3 tasks are done.')
     const message = screen.getByText(
       'Nothing left to do. Turn on Show completed below to see your done tasks.',
     )
@@ -348,7 +350,7 @@ describe('done state persistence', () => {
     setDate(/last spring frost/i, '2027-05-23')
     await goToPage(user, 'My plan')
     expect(screen.queryByRole('checkbox', { name: START })).not.toBeInTheDocument()
-    expect(progress()).toHaveTextContent('1 planting date done, 2 to do.')
+    expect(progress()).toHaveTextContent('1 task done, 2 to do.')
   })
 
   it('treats a start moved into another year as a new task', async () => {
@@ -374,14 +376,14 @@ describe('done tasks in the calendar', () => {
   it('hides a task checked in day details from the chips, counts and details', async () => {
     const { user } = await openCalendar()
     expect(day('2027-03-24')).toHaveTextContent('Tomato Start')
-    expect(day('2027-03-24')).toHaveAccessibleName(/1 planting task/)
+    expect(day('2027-03-24')).toHaveAccessibleName(/1 task/)
 
     await user.click(day('2027-03-24'))
     await user.click(within(dayDetails()).getByRole('checkbox', { name: START }))
 
     for (const date of ['2027-03-24', '2027-03-31']) {
       expect(day(date)).not.toHaveTextContent('Tomato')
-      expect(day(date)).not.toHaveAccessibleName(/planting task/)
+      expect(day(date)).not.toHaveAccessibleName(/\d+ tasks?\b/)
       expect(day(date).querySelector('.day-count')).toBeNull()
     }
     expect(within(dayDetails()).queryByRole('checkbox')).not.toBeInTheDocument()
@@ -452,7 +454,7 @@ describe('done tasks in the calendar', () => {
     const chip = day('2027-03-24').querySelector('.chip')
     expect(chip).toHaveClass('chip-done')
     expect(chip).toHaveTextContent('✓ Tomato Start (done)')
-    expect(day('2027-03-24')).toHaveAccessibleName(/1 planting task, 1 done/)
+    expect(day('2027-03-24')).toHaveAccessibleName(/1 task, 1 done/)
     const box = within(dayDetails()).getByRole('checkbox', { name: START })
     expect(box).toBeChecked()
     expect(box.closest('table')).toHaveAccessibleName('Completed')
@@ -613,7 +615,7 @@ describe('done bar', () => {
     // Set from the measured height (0px in jsdom, which has no layout).
     expect(barHeight()).toMatch(/^\d+(\.\d+)?px$/)
     // Last in the card, so it follows the tasks in reading and tab order.
-    const card = screen.getByRole('region', { name: 'Planting schedule' })
+    const card = screen.getByRole('region', { name: 'Plant schedule' })
     expect(card.lastElementChild).toBe(shown)
   })
 
@@ -624,7 +626,7 @@ describe('done bar', () => {
     expect(doneStatus()).toHaveClass('visually-hidden')
     expect(bar()?.closest('[aria-live]')).toBeNull()
     expect(bar()?.querySelector('[aria-live]')).toBeNull()
-    const card = screen.getByRole('region', { name: 'Planting schedule' })
+    const card = screen.getByRole('region', { name: 'Plant schedule' })
     const live = [...card.querySelectorAll('[aria-live]')].filter((el) =>
       el.textContent?.includes('marked done'),
     )

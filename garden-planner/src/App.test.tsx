@@ -9,10 +9,12 @@ import { defaultState, saveState, STORAGE_KEY } from './lib/storage'
 import {
   axeViolations,
   copyIndexHtmlLangAndTitle,
+  FERTILIZE_OFF,
   goToPage,
   MemoryStorage,
   resetHash,
   setDate,
+  storageWithoutFertilizing,
 } from './test-utils'
 
 beforeEach(resetHash)
@@ -22,7 +24,7 @@ afterEach(() => {
 })
 
 function agendaRow(plant: string, step: string): HTMLElement {
-  const schedule = screen.getByRole('region', { name: 'Planting schedule' })
+  const schedule = screen.getByRole('region', { name: 'Plant schedule' })
   const row = within(schedule)
     .getAllByRole('row')
     .find((tr) => tr.textContent?.includes(plant) && tr.textContent.includes(step))
@@ -32,8 +34,8 @@ function agendaRow(plant: string, step: string): HTMLElement {
 
 /** Storage for a user who already has a last frost date and tomatoes picked. */
 function readyStorage(): MemoryStorage {
-  const storage = new MemoryStorage()
-  const state = defaultState()
+  const storage = storageWithoutFertilizing()
+  const state = { ...defaultState(), fertilize: FERTILIZE_OFF }
   saveState(
     { ...state, settings: { ...state.settings, lastFrost: '2027-05-05' }, selectedPlantIds: ['tomato'] },
     storage,
@@ -53,7 +55,7 @@ function pageHeading(): HTMLElement {
 describe('App', () => {
   it('shows an empty state saying both the frost date and plants are missing', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     await goToPage(user, 'My plan')
     expect(screen.getByRole('status')).toHaveTextContent(
       'Enter your last spring frost date and pick at least one plant',
@@ -62,7 +64,7 @@ describe('App', () => {
 
   it('asks for plants once a last frost date is set', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     setDate(/last spring frost/i, '2027-05-05')
     await goToPage(user, 'My plan')
     expect(screen.getByRole('status')).toHaveTextContent('Pick at least one plant')
@@ -70,17 +72,17 @@ describe('App', () => {
 
   it('asks for a last frost date once a plant is picked', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     await goToPage(user, 'My plan')
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Enter your last spring frost date to see your planting schedule.',
+      'Enter your last spring frost date to see your plant schedule.',
     )
   })
 
   it('shows tomato start-indoors dates from the last frost as entered', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     setDate(/last spring frost/i, '2027-05-05')
     await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
 
@@ -93,7 +95,7 @@ describe('App', () => {
 
   it('shows fall planting from the first fall frost as entered, and schedule warnings', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     setDate(/last spring frost/i, '2027-05-05')
     await user.click(screen.getByRole('checkbox', { name: 'Fall Garlic' }))
     await goToPage(user, 'My plan')
@@ -108,11 +110,17 @@ describe('App', () => {
     expect(agendaRow('Garlic', 'Plant in fall')).toHaveTextContent('Oct 7 – Oct 28')
   })
 
-  it('shows the ZIP lookup and the two frost date fields, used as entered', () => {
-    render(<App storage={new MemoryStorage()} />)
+  it('shows the ZIP lookup, the two frost date fields (used as entered) and the fertilizing settings', () => {
+    render(<App storage={storageWithoutFertilizing()} />)
     const form = screen.getByRole('region', { name: 'Frost dates' })
     const fields = form.querySelectorAll('input')
-    expect([...fields].map((f) => f.id)).toEqual(['zip-code', 'last-frost', 'first-frost'])
+    expect([...fields].map((f) => f.id)).toEqual([
+      'zip-code',
+      'last-frost',
+      'first-frost',
+      'fertilize-enabled',
+      'fertilize-weeks',
+    ])
     // One visible label per input.
     for (const field of fields) expect(form.querySelectorAll(`label[for="${field.id}"]`)).toHaveLength(1)
     expect(within(form).getByLabelText('Last spring frost (required)')).toHaveAttribute('type', 'date')
@@ -129,7 +137,7 @@ describe('App', () => {
 
   it('selects all and clears plants', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     await user.click(screen.getByRole('button', { name: 'Select all' }))
     // Each plant's main planting: its Spring box, or a fall-only plant's Fall box.
     const boxes = PLANTS.map((p) =>
@@ -142,7 +150,7 @@ describe('App', () => {
 
   it('restores inputs and the schedule after a reload', async () => {
     const user = userEvent.setup()
-    const storage = new MemoryStorage()
+    const storage = storageWithoutFertilizing()
     const first = render(<App storage={storage} />)
     setDate(/last spring frost/i, '2027-05-05')
     setDate(/first fall frost/i, '2027-10-07')
@@ -163,7 +171,7 @@ describe('App', () => {
   })
 
   it('falls back to defaults when stored data is corrupt', () => {
-    const storage = new MemoryStorage()
+    const storage = storageWithoutFertilizing()
     storage.setItem(STORAGE_KEY, '{oops')
     render(<App storage={storage} />)
     expect(screen.getByLabelText(/last spring frost/i)).toHaveValue('')
@@ -171,7 +179,7 @@ describe('App', () => {
   })
 
   it('links to the Farmer’s Almanac lookup in a new tab', () => {
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     const link = screen.getByRole('link', { name: /frost date lookup/i })
     expect(link).toHaveAttribute('href', 'https://www.almanac.com/gardening/frostdates')
     expect(link).toHaveAttribute('target', '_blank')
@@ -182,18 +190,18 @@ describe('App', () => {
 
 describe('pages', () => {
   it('opens on Setup for a new user, with only the setup content', () => {
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     expect(pageHeading()).toHaveTextContent('Setup')
     expect(screen.getByRole('heading', { name: 'Frost dates' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Plants' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Planting schedule' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Plant schedule' })).not.toBeInTheDocument()
     expect(window.location.hash).toBe('')
   })
 
   it('opens on My plan for a user with a frost date and a plant, with only the plan', () => {
     render(<App storage={readyStorage()} />)
     expect(pageHeading()).toHaveTextContent('My plan')
-    expect(screen.getByRole('heading', { name: 'Planting schedule' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Plant schedule' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Frost dates' })).not.toBeInTheDocument()
     expect(screen.queryByRole('table', { name: 'Plants' })).not.toBeInTheDocument()
     // The default doesn't rewrite the URL.
@@ -207,7 +215,7 @@ describe('pages', () => {
     cleanup()
 
     window.history.replaceState(null, '', '#plan')
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     expect(pageHeading()).toHaveTextContent('My plan')
   })
 
@@ -219,7 +227,7 @@ describe('pages', () => {
 
   it('stays on Setup while the user finishes setting up', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     setDate(/last spring frost/i, '2027-05-05')
     await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     expect(pageHeading()).toHaveTextContent('Setup')
@@ -227,7 +235,7 @@ describe('pages', () => {
 
   it('switches pages with the nav links and marks the current one', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     expect(pageLink('Setup')).toHaveAttribute('href', '#setup')
     expect(pageLink('My plan')).toHaveAttribute('href', '#plan')
     expect(pageLink('Setup')).toHaveAttribute('aria-current', 'page')
@@ -237,17 +245,17 @@ describe('pages', () => {
     expect(window.location.hash).toBe('#plan')
     expect(pageLink('My plan')).toHaveAttribute('aria-current', 'page')
     expect(pageLink('Setup')).not.toHaveAttribute('aria-current')
-    expect(screen.getByRole('heading', { name: 'Planting schedule' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Plant schedule' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Frost dates' })).not.toBeInTheDocument()
 
     await goToPage(user, 'Setup')
     expect(pageLink('Setup')).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('heading', { name: 'Frost dates' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Planting schedule' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Plant schedule' })).not.toBeInTheDocument()
   })
 
   it('follows the browser hash, as back and forward do', async () => {
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     act(() => {
       window.location.hash = '#plan'
     })
@@ -256,7 +264,7 @@ describe('pages', () => {
 
   it('returns to the page shown at load when Back leads to the hash-less URL', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     setDate(/last spring frost/i, '2027-05-05')
     await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     await goToPage(user, 'My plan')
@@ -269,7 +277,7 @@ describe('pages', () => {
 
   it('moves focus to the page heading on a switch, but not on first load', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     expect(pageHeading()).not.toHaveFocus()
     expect(document.body).toHaveFocus()
 
@@ -283,7 +291,7 @@ describe('pages', () => {
 
   it('sets the document title for each page', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     expect(document.title).toBe('Setup – Garden planner')
     await goToPage(user, 'My plan')
     expect(document.title).toBe('My plan – Garden planner')
@@ -293,7 +301,7 @@ describe('pages', () => {
 
   it('ends Setup with a link to the plan', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     const main = screen.getByRole('main')
     const seePlan = within(main).getByRole('link', { name: 'See my plan' })
     // After the plant picker, so it's where the user ends up once they've chosen.
@@ -307,7 +315,7 @@ describe('pages', () => {
 
   it('links back to Setup while the plan is incomplete', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     await goToPage(user, 'My plan')
     const goToSetup = within(screen.getByRole('main')).getByRole('link', { name: 'Go to Setup' })
     expect(goToSetup).toHaveAttribute('href', '#setup')
@@ -336,7 +344,7 @@ describe('accessibility', () => {
 
   it('has one h1, a main landmark, a labelled nav and a labelled plant table', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     // The seedling emoji is decorative (aria-hidden), so it isn't part of the name.
     expect(screen.getByRole('heading', { level: 1, name: 'Garden planner' })).toBeInTheDocument()
@@ -349,7 +357,7 @@ describe('accessibility', () => {
 
   it('keeps headings in order with no skipped levels on both pages', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     setDate(/last spring frost/i, '2027-05-05')
     await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     const levels = () =>
@@ -373,7 +381,7 @@ describe('accessibility', () => {
 
   it('does not turn each month into a landmark', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     setDate(/last spring frost/i, '2027-05-05')
     await user.click(screen.getByRole('button', { name: 'Select all' }))
     // The plant picker is named by its table, not as a region (it would repeat "Plants").
@@ -389,7 +397,7 @@ describe('accessibility', () => {
 
   it('has no axe violations on either page in the empty state', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     expect(await axeViolations()).toEqual([])
     await goToPage(user, 'My plan')
     expect(await axeViolations()).toEqual([])
@@ -397,7 +405,7 @@ describe('accessibility', () => {
 
   it('has no axe violations with a filled-in schedule and warnings, on both pages', async () => {
     const user = userEvent.setup()
-    render(<App storage={new MemoryStorage()} />)
+    render(<App storage={storageWithoutFertilizing()} />)
     setDate(/last spring frost/i, '2027-05-05')
     await user.click(screen.getByRole('button', { name: 'Select all' }))
     expect(await axeViolations()).toEqual([])

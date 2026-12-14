@@ -11,9 +11,18 @@ export type FallCrop = {
   directSow?: WeekRange
 }
 
+/**
+ * How much liquid feed a plant wants over the season: heavy feeders get the most, light
+ * feeders little or none (too much nitrogen gives beans and peas leaves instead of pods).
+ * Only used for the garden-wide fertilizing tips; see lib/fertilize.
+ */
+export type FeedingLevel = 'heavy' | 'moderate' | 'light'
+
 export type Plant = {
   id: string
   name: string
+  /** Required, so every new plant has to choose one. */
+  feeding: FeedingLevel
   /** Relative to the last spring frost. */
   startIndoors?: WeekRange
   /** Relative to the last spring frost. */
@@ -49,6 +58,7 @@ export const PLANTS: readonly Plant[] = [
   {
     id: 'basil',
     name: 'Basil',
+    feeding: 'moderate',
     startIndoors: { from: -8, to: -6 },
     transplant: { from: 1, to: 2 },
     notes: 'Very frost-tender.',
@@ -56,6 +66,7 @@ export const PLANTS: readonly Plant[] = [
   {
     id: 'bok-choy',
     name: 'Bok choy',
+    feeding: 'moderate',
     startIndoors: { from: -6, to: -4 },
     transplant: { from: -2, to: 0 },
     directSow: { from: -4, to: -2 },
@@ -65,6 +76,7 @@ export const PLANTS: readonly Plant[] = [
   {
     id: 'bottle-gourd',
     name: 'Bottle gourd (birdhouse/hard-shell)',
+    feeding: 'heavy',
     startIndoors: { from: -6, to: -4 },
     transplant: { from: 2, to: 3 },
     notes: 'Long season.',
@@ -72,12 +84,14 @@ export const PLANTS: readonly Plant[] = [
   {
     id: 'broad-bean',
     name: 'Broad bean (fava)',
+    feeding: 'light',
     directSow: { from: -6, to: -4 },
     notes: 'Cold-hardy; sow as soon as the soil can be worked. Struggles in summer heat.',
   },
   {
     id: 'broccoli',
     name: 'Broccoli',
+    feeding: 'heavy',
     startIndoors: { from: -8, to: -6 },
     transplant: { from: -2, to: 0 },
     fallCrop: { startIndoors: { from: -16, to: -14 }, transplant: { from: -12, to: -10 } },
@@ -85,6 +99,7 @@ export const PLANTS: readonly Plant[] = [
   {
     id: 'bush-bean',
     name: 'Bush bean',
+    feeding: 'light',
     directSow: { from: 1, to: 3 },
     // Frost-tender, so the fall crop is sown early enough to mature before the first frost.
     fallCrop: { directSow: { from: -12, to: -10 } },
@@ -92,6 +107,7 @@ export const PLANTS: readonly Plant[] = [
   {
     id: 'cantaloupe',
     name: 'Cantaloupe',
+    feeding: 'heavy',
     startIndoors: { from: -4, to: -2 },
     transplant: { from: 2, to: 3 },
     directSow: { from: 2, to: 3 },
@@ -101,12 +117,14 @@ export const PLANTS: readonly Plant[] = [
   {
     id: 'carrot',
     name: 'Carrot',
+    feeding: 'light',
     directSow: { from: -3, to: -1 },
     fallCrop: { directSow: { from: -12, to: -10 } },
   },
   {
     id: 'cucumber',
     name: 'Cucumber',
+    feeding: 'heavy',
     startIndoors: { from: -4, to: -3 },
     transplant: { from: 1, to: 2 },
     directSow: { from: 1, to: 2 },
@@ -115,12 +133,14 @@ export const PLANTS: readonly Plant[] = [
   {
     id: 'eggplant',
     name: 'Eggplant',
+    feeding: 'heavy',
     startIndoors: { from: -10, to: -8 },
     transplant: { from: 2, to: 3 },
   },
   {
     id: 'foxtail-lily',
     name: 'Foxtail lily (Eremurus)',
+    feeding: 'light',
     fallPlant: { from: -3, to: 1 },
     notes:
       'Plant the starfish-shaped crowns in early fall while the soil is still warm, about 6 inches deep in very well-drained soil; handle the brittle roots gently. Flowers in early summer.',
@@ -128,6 +148,7 @@ export const PLANTS: readonly Plant[] = [
   {
     id: 'garlic',
     name: 'Garlic',
+    feeding: 'heavy',
     fallPlant: { from: 0, to: 3 },
     notes:
       'Plant cloves in fall around the first frost, before the ground freezes; harvest next summer.',
@@ -135,6 +156,7 @@ export const PLANTS: readonly Plant[] = [
   {
     id: 'lettuce',
     name: 'Lettuce',
+    feeding: 'moderate',
     startIndoors: { from: -6, to: -4 },
     transplant: { from: -3, to: -1 },
     directSow: { from: -4, to: -2 },
@@ -143,6 +165,7 @@ export const PLANTS: readonly Plant[] = [
   {
     id: 'luffa-gourd',
     name: 'Luffa gourd',
+    feeding: 'heavy',
     startIndoors: { from: -6, to: -4 },
     transplant: { from: 2, to: 3 },
     notes:
@@ -151,6 +174,7 @@ export const PLANTS: readonly Plant[] = [
   {
     id: 'onion',
     name: 'Onion',
+    feeding: 'heavy',
     startIndoors: { from: -12, to: -10 },
     transplant: { from: -4, to: -2 },
     notes:
@@ -159,6 +183,7 @@ export const PLANTS: readonly Plant[] = [
   {
     id: 'ornamental-gourd',
     name: 'Ornamental gourd',
+    feeding: 'heavy',
     startIndoors: { from: -4, to: -3 },
     transplant: { from: 1, to: 2 },
     directSow: { from: 1, to: 2 },
@@ -166,18 +191,21 @@ export const PLANTS: readonly Plant[] = [
   {
     id: 'pea',
     name: 'Pea',
+    feeding: 'light',
     directSow: { from: -6, to: -4 },
     fallCrop: { directSow: { from: -12, to: -10 } },
   },
   {
     id: 'pepper',
     name: 'Pepper',
+    feeding: 'heavy',
     startIndoors: { from: -10, to: -8 },
     transplant: { from: 2, to: 3 },
   },
   {
     id: 'pumpkin',
     name: 'Pumpkin',
+    feeding: 'heavy',
     startIndoors: { from: -4, to: -3 },
     transplant: { from: 1, to: 2 },
     directSow: { from: 1, to: 2 },
@@ -185,6 +213,7 @@ export const PLANTS: readonly Plant[] = [
   {
     id: 'shasta-daisy',
     name: 'Shasta daisy',
+    feeding: 'light',
     startIndoors: { from: -10, to: -8 },
     transplant: { from: 0, to: 2 },
     directSow: { from: 0, to: 2 },
@@ -194,18 +223,21 @@ export const PLANTS: readonly Plant[] = [
   {
     id: 'spinach',
     name: 'Spinach',
+    feeding: 'moderate',
     directSow: { from: -6, to: -4 },
     fallCrop: { directSow: { from: -6, to: -4 } },
   },
   {
     id: 'tomato',
     name: 'Tomato',
+    feeding: 'heavy',
     startIndoors: { from: -8, to: -6 },
     transplant: { from: 1, to: 2 },
   },
   {
     id: 'tulip',
     name: 'Tulip',
+    feeding: 'light',
     fallPlant: { from: 0, to: 4 },
     notes:
       'Plant bulbs pointy end up, about 6 to 8 inches deep, once the soil has cooled in fall and before the ground freezes. Flowers in spring.',
@@ -213,6 +245,7 @@ export const PLANTS: readonly Plant[] = [
   {
     id: 'zucchini',
     name: 'Zucchini',
+    feeding: 'heavy',
     startIndoors: { from: -4, to: -3 },
     transplant: { from: 1, to: 2 },
     directSow: { from: 1, to: 2 },
