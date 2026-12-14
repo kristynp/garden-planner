@@ -178,6 +178,12 @@ describe('fertilizeTips', () => {
     expect(fertilizeTips([])).toBe(INTRO)
   })
 
+  it('lists winter savory with the light feeders', () => {
+    expect(fertilizeTips(plants('winter-savory', 'tomato', 'carrot'))).toBe(
+      `${INTRO} Heavy feeders, give these the most: Tomato. Go light or skip: Carrot, Winter savory.`,
+    )
+  })
+
   it('uses full display names', () => {
     expect(fertilizeTips(plants('bottle-gourd', 'broad-bean', 'foxtail-lily'))).toBe(
       `${INTRO} Heavy feeders, give these the most: Bottle gourd (birdhouse/hard-shell). Go light or skip: Broad bean (fava), Foxtail lily (Eremurus).`,

@@ -243,6 +243,15 @@ export const PLANTS: readonly Plant[] = [
       'Plant bulbs pointy end up, about 6 to 8 inches deep, once the soil has cooled in fall and before the ground freezes. Flowers in spring.',
   },
   {
+    id: 'winter-savory',
+    name: 'Winter savory',
+    feeding: 'light',
+    startIndoors: { from: -10, to: -6 },
+    transplant: { from: 1, to: 2 },
+    notes:
+      'Perennial; comes back each year. Seeds need light to sprout, so press them onto the soil surface.',
+  },
+  {
     id: 'zucchini',
     name: 'Zucchini',
     feeding: 'heavy',

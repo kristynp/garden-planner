@@ -27,4 +27,5 @@ Every photo comes from Wikimedia Commons and is marked public domain or CC0, so 
 | spinach | `spinach.jpg` | CC0 | [File:Spinach Plant Nourishment Meal Fresh Healthy Bio.jpg](https://commons.wikimedia.org/wiki/File:Spinach_Plant_Nourishment_Meal_Fresh_Healthy_Bio.jpg) |
 | tomato | `tomato.jpg` | CC0 | [File:Tomatoes at a market in Maracaibo.jpg](https://commons.wikimedia.org/wiki/File:Tomatoes_at_a_market_in_Maracaibo.jpg) |
 | tulip | `tulip.jpg` | CC0 | [File:צבעונים.JPG](https://commons.wikimedia.org/wiki/File:%D7%A6%D7%91%D7%A2%D7%95%D7%A0%D7%99%D7%9D.JPG) |
+| winter-savory | `winter-savory.jpg` | Public domain | [File:Satureja montana (Samoens).jpg](https://commons.wikimedia.org/wiki/File:Satureja_montana_(Samoens).jpg) |
 | zucchini | `zucchini.jpg` | CC0 | [File:Zucchini - Massachusetts.jpg](https://commons.wikimedia.org/wiki/File:Zucchini_-_Massachusetts.jpg) |

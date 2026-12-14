@@ -1,7 +1,7 @@
 import { plantPhotoUrl } from '../lib/plantPhotos'
 
 /** Shown at 56px (the files are 112px, for sharp 2x screens); CSS shrinks it on narrow screens. */
-const PHOTO_SIZE = 56
+export const PHOTO_SIZE = 56
 
 /**
  * A small photo of a plant, beside its name. Decorative (alt=""), since the name is right

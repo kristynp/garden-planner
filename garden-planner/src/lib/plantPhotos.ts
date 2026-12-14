@@ -1,6 +1,7 @@
 /**
- * Small plant photos for the Setup page's plant table, bundled by Vite from
- * src/assets/plants/<plant-id>.jpg (sources and licenses in src/assets/plants/CREDITS.md).
+ * Small plant photos for the Setup page's plant table and the My plan list view, bundled by
+ * Vite from src/assets/plants/<plant-id>.jpg (sources and licenses in
+ * src/assets/plants/CREDITS.md).
  * Nothing is fetched from another site.
  */
 const PHOTO_URLS: Record<string, string> = import.meta.glob<string>('../assets/plants/*.jpg', {

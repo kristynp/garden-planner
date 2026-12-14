@@ -154,6 +154,7 @@ export function Agenda({
                 events={group.events}
                 done={doneSet}
                 onDoneChange={feedback.handleDoneChange}
+                showPhotos
               />
             </div>
           ))}
@@ -188,6 +189,7 @@ export function Agenda({
             done={doneSet}
             onDoneChange={feedback.handleDoneChange}
             isTaskList
+            showPhotos
           />
         </div>
       )}

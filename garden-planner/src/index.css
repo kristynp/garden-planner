@@ -494,18 +494,32 @@ button:hover {
 }
 
 /* Body rows: a small decorative photo left of each plant name. The rows are as tall as the
-   56px photo plus the 4px padding; everything in a row (name, checkboxes) is centred on it.
+   56px photo plus the 4px padding; on Setup the name and checkboxes are centred on it.
    No border or shadow on the photo, to keep the table quiet. The name wraps beside the
-   photo (min-width: 0) rather than pushing the row wider. */
+   photo (min-width: 0) rather than pushing the row wider. The My plan list view's task
+   table (.task-photo-cell, .task-text) shares the photo, gap and wrapping rules, but pins
+   its photo to the top instead of centring it (see .task-photo-cell below). */
 .plant-table tbody th,
 .plant-table tbody td {
   vertical-align: middle;
 }
 
-.plant-cell {
+.plant-cell,
+.task-photo-cell {
   display: flex;
-  align-items: center;
   gap: 0.75rem;
+}
+
+.plant-cell {
+  align-items: center;
+}
+
+/* Task rows have a Tips toggle that makes the row taller. The user doesn't want anything
+   to move when Tips opens, so the photo is pinned to the top (not centred); keep it that
+   way. The dates and Done box are pushed down to line up with the photo's middle instead
+   (see .task-table-photos below). */
+.task-photo-cell {
+  align-items: flex-start;
 }
 
 .plant-photo {
@@ -522,14 +536,22 @@ button:hover {
   background: var(--header-bg);
 }
 
-.plant-name {
+.plant-name,
+.task-text {
   min-width: 0;
+}
+
+/* The watering can for fertilize tasks: drawn on a transparent background, so no tile and
+   no cropping. */
+.task-photo-icon {
+  object-fit: contain;
 }
 
 /* At 320px the plant column is about 150px; a smaller photo leaves the name room to wrap
    between words instead of mid-word. */
 @media (max-width: 30rem) {
-  .plant-cell {
+  .plant-cell,
+  .task-photo-cell {
     gap: 0.5rem;
   }
 
@@ -626,6 +648,24 @@ button:hover {
    matches the 1.5 line height of the first line. */
 .task-table .done-cell {
   vertical-align: top;
+}
+
+/* With photos (the list view), cells stay top-aligned, NOT vertical-align: middle: the
+   user doesn't want the photo, dates or Done box to move when Tips opens and the row grows
+   taller. Instead the dates and Done box get 16px more top padding, which centres their
+   24px line (one line of dates, the 24px box) on the 56px photo in a closed row:
+   (56 - 24) / 2 = 16. On narrow screens the photo is 40px, so 8px (see the media query
+   below). Column widths are fixed, so nothing moves sideways either. */
+.task-table.task-table-photos .dates-cell,
+.task-table.task-table-photos .done-cell {
+  padding-top: calc(0.625rem + 16px);
+}
+
+@media (max-width: 30rem) {
+  .task-table.task-table-photos .dates-cell,
+  .task-table.task-table-photos .done-cell {
+    padding-top: calc(0.625rem + 8px);
+  }
 }
 
 /* 24px boxes; the Show completed label is at least 24px tall too. */

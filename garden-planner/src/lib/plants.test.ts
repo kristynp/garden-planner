@@ -132,6 +132,7 @@ describe('PLANTS catalog', () => {
         'foxtail-lily',
         'tulip',
         'shasta-daisy',
+        'winter-savory',
       ].sort(),
     )
   })
@@ -162,7 +163,16 @@ describe('feeding levels', () => {
     )
     expect(byLevel('moderate')).toEqual(['basil', 'bok-choy', 'lettuce', 'spinach'])
     expect(byLevel('light')).toEqual(
-      ['bush-bean', 'broad-bean', 'pea', 'carrot', 'shasta-daisy', 'tulip', 'foxtail-lily'].sort(),
+      [
+        'bush-bean',
+        'broad-bean',
+        'pea',
+        'carrot',
+        'shasta-daisy',
+        'tulip',
+        'foxtail-lily',
+        'winter-savory',
+      ].sort(),
     )
   })
 })

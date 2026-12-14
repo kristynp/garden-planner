@@ -336,6 +336,30 @@ describe('worked example', () => {
   })
 })
 
+describe('winter savory', () => {
+  it('starts indoors 10 to 6 weeks before last frost and transplants 1 to 2 weeks after', () => {
+    const result = computeSchedule(plant('winter-savory'), { lastFrost: '2027-05-05' })
+    expect(result.warnings).toEqual([])
+    expect(result.events).toEqual([
+      { plantId: 'winter-savory', kind: 'startIndoors', start: '2027-02-24', end: '2027-03-24' },
+      { plantId: 'winter-savory', kind: 'hardenOff', start: '2027-05-02', end: '2027-05-11' },
+      { plantId: 'winter-savory', kind: 'transplant', start: '2027-05-12', end: '2027-05-19' },
+    ])
+  })
+
+  it('lands on a leap day', () => {
+    const { events } = computeSchedule(plant('winter-savory'), { lastFrost: '2028-05-09' })
+    expect(eventOf(events, 'startIndoors')).toMatchObject({ start: '2028-02-29', end: '2028-03-28' })
+  })
+
+  it('has no direct sow and no fall crop', () => {
+    const savory = plant('winter-savory')
+    expect(savory.feeding).toBe('light')
+    expect(savory.directSow).toBeUndefined()
+    expect(savory.fallCrop).toBeUndefined()
+  })
+})
+
 describe('sorting', () => {
   function isSorted(events: PlantEvent[]): boolean {
     return events.every((e, i) => i === 0 || events[i - 1].start <= e.start)
