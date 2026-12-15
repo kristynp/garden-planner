@@ -1,4 +1,4 @@
-// Year-to-year garden notes: what worked and what to change, per season year and plant.
+// Year-to-year garden notes: general notes and what to change, per season year and plant.
 // Pure functions only; the Notes page and the storage module call these.
 
 import { isValidIsoDate, type IsoDate } from './dates'
@@ -183,7 +183,7 @@ export function sanitizeNotes(raw: unknown): Notes {
 export const SNIPPET_LENGTH = 40
 
 /**
- * A one-line plain-text preview of a plant's note: the first non-blank field (what worked,
+ * A one-line plain-text preview of a plant's note: the first non-blank field (notes,
  * then what to change), with runs of whitespace and line breaks joined into single spaces,
  * cut to `maxLength` code points with an ellipsis when longer. Empty when there's no note.
  */

@@ -186,7 +186,7 @@ function PlantNotes({ plant, year, note, notes, onChange }: PlantNotesProps) {
       <div id={`${id}-panel`} className="plant-notes-panel" hidden={!open}>
         <div className="note-field">
           <label htmlFor={`${id}-worked`}>
-            What worked{' '}<span className="visually-hidden">{forPlant}</span>
+            Notes{' '}<span className="visually-hidden">{forPlant}</span>
           </label>
           <textarea
             id={`${id}-worked`}
@@ -220,7 +220,7 @@ function PlantNotes({ plant, year, note, notes, onChange }: PlantNotesProps) {
                 <dl>
                   {entry.worked.trim() !== '' && (
                     <>
-                      <dt>What worked</dt>
+                      <dt>Notes</dt>
                       <dd className="note-text">{entry.worked}</dd>
                     </>
                   )}

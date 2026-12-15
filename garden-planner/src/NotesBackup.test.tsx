@@ -192,7 +192,7 @@ describe('notes restore', () => {
     )
     // The whole year was replaced: the old "Cages" note is gone.
     await user.click(screen.getByRole('button', { name: 'Tomato' }))
-    expect(screen.getByRole('textbox', { name: 'What worked for Tomato in 2026' })).toHaveValue('')
+    expect(screen.getByRole('textbox', { name: 'Notes for Tomato in 2026' })).toHaveValue('')
   })
 
   it('changes nothing on Cancel and returns focus to the file input', async () => {
@@ -275,7 +275,7 @@ describe('notes restore', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Year' }), '2026')
     await user.clear(screen.getByRole('textbox', { name: 'General notes for 2026' }))
     await user.click(screen.getByRole('button', { name: 'Tomato' }))
-    await user.clear(screen.getByRole('textbox', { name: 'What worked for Tomato in 2026' }))
+    await user.clear(screen.getByRole('textbox', { name: 'Notes for Tomato in 2026' }))
     await user.click(screen.getByRole('button', { name: 'Replace notes for 2026 with the backup' }))
     // Nothing here would be overwritten, so the restore goes ahead.
     expect(fileInput()).toHaveFocus()

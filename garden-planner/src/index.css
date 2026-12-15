@@ -1338,8 +1338,13 @@ body {
   width: 1em;
 }
 
+/* Pushed to the right edge of the row, away from the plant name. If the row is too narrow
+   it wraps onto its own line, still on the right. The row's hover tint spans the whole
+   width, which links the status back to its plant. */
 .plant-notes-status {
-  flex: 1 1 12rem;
+  flex: 0 1 auto;
+  margin-left: auto;
+  text-align: right;
   min-width: 0;
   color: var(--text-muted);
   font-size: 0.95rem;

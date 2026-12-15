@@ -142,7 +142,7 @@ describe('Notes page', () => {
     await user.type(screen.getByRole('textbox', { name: 'General notes for 2027' }), 'Hot July')
     await expandPlant(user, 'Tomato')
     await user.type(
-      screen.getByRole('textbox', { name: 'What worked for Tomato in 2027' }),
+      screen.getByRole('textbox', { name: 'Notes for Tomato in 2027' }),
       'Cages{Enter}Mulch',
     )
     await user.type(
@@ -160,7 +160,7 @@ describe('Notes page', () => {
     renderNotes(storage)
     expect(screen.getByRole('textbox', { name: 'General notes for 2027' })).toHaveValue('Hot July')
     await expandPlant(user, 'Tomato')
-    expect(screen.getByRole('textbox', { name: 'What worked for Tomato in 2027' })).toHaveValue(
+    expect(screen.getByRole('textbox', { name: 'Notes for Tomato in 2027' })).toHaveValue(
       'Cages\nMulch',
     )
     expect(
@@ -173,7 +173,7 @@ describe('Notes page', () => {
     const storage = notesStorage()
     renderNotes(storage)
     await expandPlant(user, 'Tomato')
-    const worked = screen.getByRole('textbox', { name: 'What worked for Tomato in 2027' })
+    const worked = screen.getByRole('textbox', { name: 'Notes for Tomato in 2027' })
     await user.type(worked, 'x')
     await user.clear(worked)
     // Still shown while being edited.
@@ -191,14 +191,14 @@ describe('Notes page', () => {
       '2025',
     ])
     await expandPlant(user, 'Tomato')
-    expect(screen.getByRole('textbox', { name: 'What worked for Tomato in 2027' })).toHaveValue('')
+    expect(screen.getByRole('textbox', { name: 'Notes for Tomato in 2027' })).toHaveValue('')
 
     await user.selectOptions(yearSelect(), '2026')
     await expandPlant(user, 'Tomato')
     expect(screen.getByRole('textbox', { name: 'General notes for 2026' })).toHaveValue(
       'Wet spring.\nLate frost.',
     )
-    expect(screen.getByRole('textbox', { name: 'What worked for Tomato in 2026' })).toHaveValue(
+    expect(screen.getByRole('textbox', { name: 'Notes for Tomato in 2026' })).toHaveValue(
       'Cages\nheld up',
     )
     expect(
@@ -229,7 +229,7 @@ describe('Notes page', () => {
     expect(text.textContent).toBe('Cages\nheld up')
     expect(text).toHaveClass('note-text')
     // A blank field from an earlier year isn't listed.
-    expect(within(details).getAllByText('What worked')).toHaveLength(2)
+    expect(within(details).getAllByText('Notes')).toHaveLength(2)
     expect(within(details).getAllByText("What I'd do differently")).toHaveLength(1)
 
     const season = screen.getByRole('region', { name: 'Season notes' })
@@ -257,7 +257,7 @@ describe('Notes page', () => {
     expect(plantHeadings[0]).toHaveAccessibleName('Pea')
     expect(plantHeadings[1]).toHaveAccessibleName('Tomato')
     await expandPlant(user, 'Pea')
-    expect(screen.getByRole('textbox', { name: 'What worked for Pea in 2027' })).toHaveValue(
+    expect(screen.getByRole('textbox', { name: 'Notes for Pea in 2027' })).toHaveValue(
       'Early sowing',
     )
   })
@@ -287,7 +287,7 @@ describe('Notes page', () => {
     })
     expect(new Set(names).size).toBe(names.length)
     for (const [i, box] of boxes.entries()) expect(box).toHaveAccessibleName(names[i])
-    expect(names).toContain('What worked for Garlic in 2027')
+    expect(names).toContain('Notes for Garlic in 2027')
   })
 
   it('shows an error when saving fails, and clears it once saving works again', async () => {
@@ -382,7 +382,7 @@ describe('Notes page plant rows', () => {
     await user.click(button)
     expect(button).toHaveAttribute('aria-expanded', 'true')
     expect(button).toHaveFocus()
-    const worked = screen.getByRole('textbox', { name: 'What worked for Tomato in 2027' })
+    const worked = screen.getByRole('textbox', { name: 'Notes for Tomato in 2027' })
     expect(worked).toBeVisible()
     expect(
       screen.getByRole('textbox', { name: "What I'd do differently for Tomato in 2027" }),
@@ -401,7 +401,7 @@ describe('Notes page plant rows', () => {
     button.focus()
     await user.keyboard('{Enter}')
     expect(button).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('textbox', { name: 'What worked for Tomato in 2027' })).toBeVisible()
+    expect(screen.getByRole('textbox', { name: 'Notes for Tomato in 2027' })).toBeVisible()
     await user.keyboard(' ')
     expect(button).toHaveAttribute('aria-expanded', 'false')
     await user.keyboard(' ')
@@ -418,10 +418,10 @@ describe('Notes page plant rows', () => {
     await expandPlant(user, 'Garlic')
     expect(plantButton('Tomato')).toHaveAttribute('aria-expanded', 'true')
     expect(plantButton('Pea')).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByRole('textbox', { name: 'What worked for Tomato in 2027' })).toBeVisible()
-    expect(screen.getByRole('textbox', { name: 'What worked for Garlic in 2027' })).toBeVisible()
+    expect(screen.getByRole('textbox', { name: 'Notes for Tomato in 2027' })).toBeVisible()
+    expect(screen.getByRole('textbox', { name: 'Notes for Garlic in 2027' })).toBeVisible()
     expect(
-      screen.queryByRole('textbox', { name: 'What worked for Pea in 2027' }),
+      screen.queryByRole('textbox', { name: 'Notes for Pea in 2027' }),
     ).not.toBeInTheDocument()
   })
 
@@ -449,12 +449,12 @@ describe('Notes page plant rows', () => {
     await user.type(change, 'Stake')
     expect(button).toHaveAccessibleDescription('Notes: Stake')
     await user.type(
-      screen.getByRole('textbox', { name: 'What worked for Tomato in 2027' }),
+      screen.getByRole('textbox', { name: 'Notes for Tomato in 2027' }),
       'Mulch{Enter}early',
     )
     expect(button).toHaveAccessibleDescription('Notes: Mulch early')
     await user.clear(change)
-    await user.clear(screen.getByRole('textbox', { name: 'What worked for Tomato in 2027' }))
+    await user.clear(screen.getByRole('textbox', { name: 'Notes for Tomato in 2027' }))
     expect(button).toHaveAccessibleDescription('No notes yet')
   })
 
