@@ -1,4 +1,4 @@
-import type { ProblemInfo } from '../lib/problems'
+import type { PhotoCredit, ProblemInfo } from '../lib/problems'
 import { SmallPhoto } from './PlantPhoto'
 
 /** The open row's photo is shown at 160px (the files are 320px, for sharp 2x screens). */
@@ -51,9 +51,13 @@ export function ProblemRow({ problem, photoUrl, detail }: Props) {
   )
 }
 
-/** The open row's photo, described by the problem's photoAlt. */
+/**
+ * The open row's photo. A CC BY photo (one with a photoCredit) gets a small caption under
+ * it crediting the author (linked to the file's Commons page) and the license (linked to
+ * its deed). Public-domain and CC0 photos need no credit, so they get no caption.
+ */
 function LargePhoto({ problem, url }: { problem: ProblemInfo; url: string }) {
-  return (
+  const img = (
     <img
       className="problem-photo-large"
       src={url}
@@ -63,5 +67,24 @@ function LargePhoto({ problem, url }: { problem: ProblemInfo; url: string }) {
       loading="lazy"
       decoding="async"
     />
+  )
+  if (problem.photoCredit === undefined) return img
+  return (
+    <figure className="problem-figure">
+      {img}
+      <figcaption className="photo-credit">
+        <PhotoCreditText credit={problem.photoCredit} />
+      </figcaption>
+    </figure>
+  )
+}
+
+/** "Photo: <author>, <license>, cropped" (every credited photo was cropped to a square). */
+function PhotoCreditText({ credit }: { credit: PhotoCredit }) {
+  return (
+    <>
+      Photo: <a href={credit.sourceUrl}>{credit.author}</a>,{' '}
+      <a href={credit.licenseUrl}>{credit.license}</a>, cropped
+    </>
   )
 }

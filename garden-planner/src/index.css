@@ -1595,6 +1595,24 @@ body {
   border-radius: 6px;
 }
 
+/* A CC BY photo with its credit: the caption is as wide as the photo (160px), small and
+   --text-muted (7.3:1 on surface), with underlined --link links (5.4:1). The links are
+   inline in the caption's text, so the target-size inline exception applies (2.5.8), and
+   the caption's 1.4 line height keeps them apart. */
+.problem-figure {
+  flex: none;
+  margin: 0;
+  max-width: 160px;
+}
+
+.photo-credit {
+  margin-top: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 .problem-text {
   flex: 1 1 15rem;
   min-width: 0;

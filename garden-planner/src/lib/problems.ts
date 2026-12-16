@@ -23,8 +23,23 @@ export type ProblemInfo = {
   whatToDo: readonly string[]
   /** Describes the problem's photo (in src/assets/), when there is one. */
   photoAlt?: string
+  /**
+   * Credit for a CC BY photo, shown under the photo. Public-domain and CC0 photos have none.
+   * Recorded in the photo folder's CREDITS.md too.
+   */
+  photoCredit?: PhotoCredit
 }
 
+/** Who made a CC BY photo, under which license, and its Wikimedia Commons page. */
+export type PhotoCredit = {
+  /** As the source credits them. */
+  author: string
+  /** Short license name, e.g. "CC BY 3.0 US". */
+  license: string
+  licenseUrl: string
+  /** The file's Wikimedia Commons page. */
+  sourceUrl: string
+}
 
 /** A garden problem; its photo, if any, is src/assets/problems/<id>.jpg. */
 export type Problem = ProblemInfo & {
@@ -255,6 +270,14 @@ export const PROBLEMS: readonly Problem[] = [
       'Use fresh seed-starting mix and clean containers.',
       'Don’t sow too thickly.',
     ],
+    photoAlt: 'Seedling stems that are thin, pinched and discolored near the base.',
+    photoCredit: {
+      author: 'Howard F. Schwartz, Colorado State University, Bugwood.org',
+      license: 'CC BY 3.0 US',
+      licenseUrl: 'https://creativecommons.org/licenses/by/3.0/us/',
+      sourceUrl:
+        'https://commons.wikimedia.org/wiki/File:Pythium_5361373.png',
+    },
   },
   {
     id: 'downy-mildew',
@@ -272,6 +295,14 @@ export const PROBLEMS: readonly Problem[] = [
       'Space plants so air can move between them.',
       'Next year, choose resistant varieties, especially for basil and cucumber.',
     ],
+    photoAlt: 'A cucumber leaf with angular yellow patches between the veins.',
+    photoCredit: {
+      author: 'Wanpen Srichart, Department of Agriculture, Thailand (PaDIL)',
+      license: 'CC BY 3.0 AU',
+      licenseUrl: 'https://creativecommons.org/licenses/by/3.0/au/',
+      sourceUrl:
+        'https://commons.wikimedia.org/wiki/File:Pseudoperonospora_cubensis_host_symptones.jpg',
+    },
   },
   {
     id: 'early-blight',
@@ -291,6 +322,14 @@ export const PROBLEMS: readonly Problem[] = [
       'Don’t plant tomatoes, peppers or eggplant in the same spot more than once every 3 years.',
       'A fungicide labeled for early blight can slow it; follow the label.',
     ],
+    photoAlt: 'A tomato leaf with brown, ring-patterned spots.',
+    photoCredit: {
+      author: 'Clemson University – USDA Cooperative Extension Slide Series, Bugwood.org',
+      license: 'CC BY 3.0 US',
+      licenseUrl: 'https://creativecommons.org/licenses/by/3.0/us/',
+      sourceUrl:
+        'https://commons.wikimedia.org/wiki/File:Alternaria_solani_-_leaf_lesions.jpg',
+    },
   },
   {
     id: 'late-blight',
@@ -408,6 +447,14 @@ export const PROBLEMS: readonly Problem[] = [
       'Next time, sow cool-season crops early so they mature before hot, long days, or sow again in late summer for fall.',
       'Choose bolt-resistant varieties, and give afternoon shade.',
     ],
+    photoAlt: 'A lettuce plant sending up a tall flower stalk.',
+    photoCredit: {
+      author: 'Forest and Kim Starr',
+      license: 'CC BY 3.0 US',
+      licenseUrl: 'https://creativecommons.org/licenses/by/3.0/us/',
+      sourceUrl:
+        'https://commons.wikimedia.org/wiki/File:Starr-081031-0394-Lactuca_sativa-lettuce_bolting-Makawao-Maui_(24559048979).jpg',
+    },
   },
   {
     id: 'fruit-cracking',
