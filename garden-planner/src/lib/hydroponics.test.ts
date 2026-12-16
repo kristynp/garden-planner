@@ -3,6 +3,9 @@ import {
   addEntry,
   catalogPlantForName,
   catalogPlantSummary,
+  clearedUnitMessage,
+  clearUnit,
+  clearUnitQuestion,
   customEntries,
   defaultHydroponics,
   duplicateNameError,
@@ -109,6 +112,35 @@ describe('setSlot and plantedCount', () => {
     expect(plantedCountText(12)).toBe('12 of 36 slots planted')
     expect(plantedCountText(0)).toBe('0 of 36 slots planted')
     expect(plantedCountText(36)).toBe('36 of 36 slots planted')
+  })
+})
+
+describe('clearUnit', () => {
+  it('empties one unit, leaving the other unit, the plant list and notes alone', () => {
+    let state = setGeneralNotes(withPlants('Lemon balm'), 'Keep me')
+    state = setEntryNotes(state, 'p1', 'Mine too')
+    state = setSlot(state, 'low', 0, catalog('basil'))
+    state = setSlot(state, 'low', 35, own('p1'))
+    state = setSlot(state, 'high', 3, catalog('tomato'))
+    const after = clearUnit(state, 'low')
+    expect(after.units.low).toEqual(emptyUnit())
+    expect(after.units.high).toEqual(state.units.high)
+    expect(after.plants).toEqual(state.plants)
+    expect(after.notes).toBe('Keep me')
+    // The state passed in is unchanged.
+    expect(plantedCount(state.units.low)).toBe(2)
+  })
+
+  it('leaves an empty unit empty', () => {
+    expect(clearUnit(defaultHydroponics(), 'high')).toEqual(defaultHydroponics())
+  })
+
+  it('asks and confirms in words', () => {
+    expect(clearUnitQuestion('low', 12)).toBe('Clear all 12 planted slots in the low nutrient unit?')
+    expect(clearUnitQuestion('high', 36)).toBe('Clear all 36 planted slots in the high nutrient unit?')
+    expect(clearUnitQuestion('high', 1)).toBe('Clear the 1 planted slot in the high nutrient unit?')
+    expect(clearedUnitMessage('low')).toBe('Cleared the low nutrient unit.')
+    expect(clearedUnitMessage('high')).toBe('Cleared the high nutrient unit.')
   })
 })
 

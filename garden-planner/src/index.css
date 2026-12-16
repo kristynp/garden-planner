@@ -1766,9 +1766,31 @@ body {
   margin-top: 1.5rem;
 }
 
+/* The unit heading with Clear unit on the right, wrapping under it when narrow. The button
+   is a compact secondary button, 36px tall (over the 24px target). The header keeps the
+   button's height when the button isn't shown (empty unit), so the diagram doesn't jump. */
+.hydro-unit-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  min-height: 2.25rem;
+}
+
 .hydro-unit h4 {
   margin: 0;
   font-size: 1rem;
+}
+
+.hydro-clear {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.95rem;
+}
+
+.hydro-clear-confirm {
+  margin-top: 0.5rem;
 }
 
 .hydro-level {

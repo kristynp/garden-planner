@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { HYDRO_PLANTS, HYDRO_UNIT_NAMES, HYDRO_UNITS, type HydroUnit } from '../lib/hydroPlants'
 import {
+  clearedUnitMessage,
+  clearUnitQuestion,
   customEntries,
   levelsTopDown,
   mismatchAnnouncement,
@@ -24,6 +26,8 @@ const CATALOG_OPTIONS = [...HYDRO_PLANTS].sort((a, b) =>
 type Props = {
   hydroponics: HydroponicsState
   onSlotChange: (unit: HydroUnit, index: number, slot: Slot) => void
+  /** Empties every slot of a unit. */
+  onClearUnit: (unit: HydroUnit) => void
 }
 
 /** Delay before setting the message, so the same message twice in a row is read again. */
@@ -36,7 +40,7 @@ const ANNOUNCE_DELAY_MS = 100
  * menu's own new value. The full notes under each diagram are not live, so they're never
  * re-read as they grow.
  */
-export function HydroUnits({ hydroponics, onSlotChange }: Props) {
+export function HydroUnits({ hydroponics, onSlotChange, onClearUnit }: Props) {
   const ownPlants = customEntries(hydroponics.plants)
   const [message, setMessage] = useState('')
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -56,6 +60,11 @@ export function HydroUnits({ hydroponics, onSlotChange }: Props) {
     if (announcement !== undefined) announce(announcement)
   }
 
+  function handleClear(unit: HydroUnit) {
+    onClearUnit(unit)
+    announce(clearedUnitMessage(unit))
+  }
+
   return (
     <section className="card" aria-labelledby="hydro-units-heading">
       <h3 id="hydro-units-heading">My units</h3>
@@ -66,6 +75,7 @@ export function HydroUnits({ hydroponics, onSlotChange }: Props) {
           slots={hydroponics.units[unit]}
           ownPlants={ownPlants}
           onSlotChange={(index, slot) => handleSlotChange(unit, index, slot)}
+          onClear={() => handleClear(unit)}
         />
       ))}
       <p className="visually-hidden" aria-live="polite" data-testid="hydro-units-message">
@@ -80,6 +90,7 @@ type UnitDiagramProps = {
   slots: readonly Slot[]
   ownPlants: readonly HydroPlantEntry[]
   onSlotChange: (index: number, slot: Slot) => void
+  onClear: () => void
 }
 
 /**
@@ -87,14 +98,84 @@ type UnitDiagramProps = {
  * by the unit heading, the level legend and its own visible label ("Low nutrient unit
  * Level 6 Slot 1"), so it makes sense out of context, such as in a screen reader's list of
  * form fields.
+ *
+ * "Clear unit" beside the heading empties every slot after an inline confirmation (the same
+ * pattern as a plant's Remove). It is left out while the unit is empty.
  */
-function UnitDiagram({ unit, slots, ownPlants, onSlotChange }: UnitDiagramProps) {
+function UnitDiagram({ unit, slots, ownPlants, onSlotChange, onClear }: UnitDiagramProps) {
   const headingId = `hydro-unit-${unit}`
   const notes = unitMismatchNotes(unit, slots)
   const planted = plantedCount(slots)
+  const unitName = HYDRO_UNIT_NAMES[unit]
+  const [confirming, setConfirming] = useState(false)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const clearRef = useRef<HTMLButtonElement>(null)
+  const confirmRef = useRef<HTMLParagraphElement>(null)
+  // Where focus goes once the confirmation closes: back to Clear unit, or the heading.
+  const focusAfter = useRef<'button' | 'heading' | undefined>(undefined)
+
+  // Focus the confirmation's message when it appears, so it's read out. When it closes,
+  // Cancel returns focus to Clear unit; clearing removes that button (the unit is empty),
+  // so focus goes to the unit heading instead.
+  useEffect(() => {
+    if (confirming) {
+      confirmRef.current?.focus()
+      return
+    }
+    const target = focusAfter.current
+    focusAfter.current = undefined
+    if (target === 'button') (clearRef.current ?? headingRef.current)?.focus()
+    if (target === 'heading') headingRef.current?.focus()
+  }, [confirming])
+
   return (
     <div className="hydro-unit">
-      <h4 id={headingId}>{HYDRO_UNIT_NAMES[unit]}</h4>
+      <div className="hydro-unit-header">
+        {/* tabIndex -1: focusable by script after clearing, not in the tab order. */}
+        <h4 id={headingId} ref={headingRef} tabIndex={-1}>
+          {unitName}
+        </h4>
+        {/* Only offered when something is planted, so it never does nothing. */}
+        {planted > 0 && (
+          <button
+            ref={clearRef}
+            type="button"
+            className="hydro-clear"
+            onClick={() => setConfirming(true)}
+          >
+            Clear unit<span className="visually-hidden">: {unitName}</span>
+          </button>
+        )}
+      </div>
+      {confirming && planted > 0 && (
+        <div className="restore-confirm hydro-clear-confirm">
+          <p ref={confirmRef} tabIndex={-1} className="restore-confirm-message">
+            {clearUnitQuestion(unit, planted)}
+          </p>
+          <div className="button-row">
+            <button
+              type="button"
+              onClick={() => {
+                focusAfter.current = 'heading'
+                setConfirming(false)
+                onClear()
+              }}
+            >
+              Yes, clear{' '}
+              <span className="visually-hidden">the {unitName.toLocaleLowerCase('en')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                focusAfter.current = 'button'
+                setConfirming(false)
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
       {levelsTopDown().map((level) => {
         const legendId = `${headingId}-level-${level}`
         return (

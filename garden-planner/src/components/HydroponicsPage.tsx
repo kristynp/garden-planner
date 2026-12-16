@@ -11,6 +11,7 @@ import { hydroProblemPhotoUrl } from '../lib/hydroProblemPhotos'
 import { HYDRO_PROBLEMS } from '../lib/hydroProblems'
 import {
   addEntry,
+  clearUnit,
   removeEntry,
   setEntryNotes,
   setGeneralNotes,
@@ -62,6 +63,7 @@ export function HydroponicsPage({ hydroponics, onChange, saveFailed }: Props) {
       <HydroUnits
         hydroponics={hydroponics}
         onSlotChange={(unit, index, slot) => onChange((h) => setSlot(h, unit, index, slot))}
+        onClearUnit={(unit) => onChange((h) => clearUnit(h, unit))}
       />
       <HydroponicsNotes
         generalNotes={hydroponics.notes}

@@ -198,6 +198,26 @@ export function setSlot(
   return { ...state, units: { ...state.units, [unit]: slots } }
 }
 
+/** Empties every slot of one unit. The other unit, the plant list and notes are unchanged. */
+export function clearUnit(state: HydroponicsState, unit: HydroUnit): HydroponicsState {
+  return { ...state, units: { ...state.units, [unit]: emptyUnit() } }
+}
+
+function unitNameLower(unit: HydroUnit): string {
+  return HYDRO_UNIT_NAMES[unit].toLocaleLowerCase('en')
+}
+
+/** "Clear all 12 planted slots in the low nutrient unit?" (singular for one slot). */
+export function clearUnitQuestion(unit: HydroUnit, plantedSlots: number): string {
+  const slots = plantedSlots === 1 ? 'the 1 planted slot' : `all ${plantedSlots} planted slots`
+  return `Clear ${slots} in the ${unitNameLower(unit)}?`
+}
+
+/** "Cleared the low nutrient unit." */
+export function clearedUnitMessage(unit: HydroUnit): string {
+  return `Cleared the ${unitNameLower(unit)}.`
+}
+
 export function plantedCount(slots: readonly Slot[]): number {
   return slots.filter((s) => s !== null).length
 }
