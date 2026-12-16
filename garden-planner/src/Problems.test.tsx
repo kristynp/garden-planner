@@ -72,6 +72,7 @@ describe('Plant health page navigation', () => {
       'My plan',
       'Notes',
       'Plant health',
+      'Hydroponics',
     ])
     const link = within(nav).getByRole('link', { name: 'Plant health' })
     expect(link).toHaveAttribute('href', '#plant-health')

@@ -7,12 +7,8 @@ import {
   problemCountText,
   PROBLEMS,
   problemsForPlants,
-  type Problem,
 } from '../lib/problems'
-import { SmallPhoto } from './PlantPhoto'
-
-/** The open row's photo is shown at 160px (the files are 320px, for sharp 2x screens). */
-const LARGE_PHOTO_SIZE = 160
+import { ProblemRow } from './ProblemRow'
 
 const EXTENSION_URL = 'https://extension.org/find-cooperative-extension-in-your-state/'
 
@@ -73,62 +69,17 @@ export function ProblemsPage({ gardenPlantIds }: Props) {
             <h3 id={headingId}>{PROBLEM_KIND_NAMES[group.kind]}</h3>
             <ul className="problem-list">
               {group.problems.map((problem) => (
-                <ProblemRow key={problem.id} problem={problem} />
+                <ProblemRow
+                  key={problem.id}
+                  problem={problem}
+                  photoUrl={problemPhotoUrl(problem.id)}
+                  detail={`Affects: ${affectsText(problem)}`}
+                />
               ))}
             </ul>
           </section>
         )
       })}
     </>
-  )
-}
-
-/**
- * One problem as a native disclosure: the summary row shows a small decorative photo, the
- * name and what it affects; the body shows a larger photo (when there is one), the signs
- * and what to do.
- */
-function ProblemRow({ problem }: { problem: Problem }) {
-  const photoUrl = problemPhotoUrl(problem.id)
-  return (
-    <li>
-      <details className="problem">
-        <summary>
-          <span className="problem-icon" aria-hidden="true" />
-          <SmallPhoto url={photoUrl} />
-          <span className="problem-summary-text">
-            <span className="problem-name">{problem.name}</span>
-            <span className="problem-affects">Affects: {affectsText(problem)}</span>
-          </span>
-        </summary>
-        <div className="problem-body">
-          {photoUrl !== undefined && (
-            <img
-              className="problem-photo-large"
-              src={photoUrl}
-              alt={problem.photoAlt ?? ''}
-              width={LARGE_PHOTO_SIZE}
-              height={LARGE_PHOTO_SIZE}
-              loading="lazy"
-              decoding="async"
-            />
-          )}
-          <div className="problem-text">
-            <h4>Signs</h4>
-            <ul>
-              {problem.signs.map((sign) => (
-                <li key={sign}>{sign}</li>
-              ))}
-            </ul>
-            <h4>What to do</h4>
-            <ul>
-              {problem.whatToDo.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </details>
-    </li>
   )
 }

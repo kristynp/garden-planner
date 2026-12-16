@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Agenda } from './components/Agenda'
 import { NotesPage } from './components/NotesPage'
 import { PlantPicker } from './components/PlantPicker'
+import { HydroponicsPage } from './components/HydroponicsPage'
 import { ProblemsPage } from './components/ProblemsPage'
 import { SettingsForm } from './components/SettingsForm'
 import { buildAgenda } from './lib/agenda'
@@ -43,7 +44,8 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
   const [localToday] = useState(() => localIsoDate(new Date()))
   const today = injectedToday ?? localToday
   const [state, setState] = useState<AppState>(() => loadState(storage))
-  // Whether the last save failed; the Notes page shows an error, since notes are typed text.
+  // Whether the last save failed; the Notes and Hydroponics pages show an error, since notes
+  // are typed text.
   const [saveFailed, setSaveFailed] = useState(false)
 
   useEffect(() => {
@@ -53,9 +55,9 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
     setSaveFailed(!saveState(state, storage))
   }, [state, storage])
 
-  // The page comes from the URL hash. "#setup", "#plan", "#notes" or "#plant-health" pins it; any
-  // other hash gets the default chosen at load, so finishing setup doesn't jump the user away
-  // mid-task, and Back to the hash-less entry returns to the page it showed.
+  // The page comes from the URL hash. "#setup", "#plan", "#notes", "#plant-health" or
+  // "#hydroponics" pins it; any other hash gets the default chosen at load, so finishing setup
+  // doesn't jump the user away mid-task, and Back to the hash-less entry returns to the page it showed.
   const [readyAtLoad] = useState(() => hasPlanInputs(state.settings, state))
   const [page, setPage] = useState<Page>(() => pageFromHash(window.location.hash, readyAtLoad))
   const pageHeadingRef = useRef<HTMLHeadingElement>(null)
@@ -175,6 +177,12 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
           />
         ) : page === 'plant-health' ? (
           <ProblemsPage gardenPlantIds={gardenPlantIds(state)} />
+        ) : page === 'hydroponics' ? (
+          <HydroponicsPage
+            hydroponics={state.hydroponics}
+            onChange={(update) => setState((s) => ({ ...s, hydroponics: update(s.hydroponics) }))}
+            saveFailed={saveFailed}
+          />
         ) : (
           <Agenda
             agenda={agenda}

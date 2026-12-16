@@ -12,15 +12,24 @@ export type ProblemKind = 'pest' | 'disease' | 'growing'
  */
 export type ProblemPlants = readonly string[] | 'started-indoors' | 'all'
 
-export type Problem = {
+/**
+ * What every problem has, garden or hydroponic: a name, its signs and what to do. Shown as a
+ * row on the Plant health and Hydroponics pages (see ProblemRow).
+ */
+export type ProblemInfo = {
   id: string
   name: string
-  kind: ProblemKind
-  plants: ProblemPlants
   signs: readonly string[]
   whatToDo: readonly string[]
-  /** Describes the problem's photo (src/assets/problems/<id>.jpg), when there is one. */
+  /** Describes the problem's photo (in src/assets/), when there is one. */
   photoAlt?: string
+}
+
+
+/** A garden problem; its photo, if any, is src/assets/problems/<id>.jpg. */
+export type Problem = ProblemInfo & {
+  kind: ProblemKind
+  plants: ProblemPlants
 }
 
 /** Section order on the Problems page. */

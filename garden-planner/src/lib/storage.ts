@@ -4,6 +4,7 @@
 import { isValidIsoDate, type IsoDate } from './dates'
 import { defaultFertilizeSettings, isValidFertilizeWeeks, type FertilizeSettings } from './fertilize'
 import { sanitizeFrostCache, type FrostLookupCache } from './frostLookup'
+import { defaultHydroponics, sanitizeHydroponics, type HydroponicsState } from './hydroponics'
 import { pruneNotes, sanitizeNotes, type Notes } from './notes'
 import { hasFallCrop, PLANTS } from './plants'
 import { isTaskKey } from './tasks'
@@ -45,6 +46,11 @@ export type AppState = {
   notes: Notes
   /** Fertilizing reminders (see lib/fertilize). Optional in older saves, which get the defaults. */
   fertilize: FertilizeSettings
+  /**
+   * The hydroponic units' slots, plant list and general notes (see lib/hydroponics).
+   * Optional in older saves, which get empty units, no plants and no notes.
+   */
+  hydroponics: HydroponicsState
 }
 
 /** The subset of the Web Storage API this module needs. */
@@ -60,6 +66,7 @@ export function defaultState(): AppState {
     showCompleted: false,
     notes: {},
     fertilize: defaultFertilizeSettings(),
+    hydroponics: defaultHydroponics(),
   }
 }
 
@@ -127,6 +134,7 @@ function sanitize(raw: unknown): AppState {
       state.fertilize.everyWeeks = fertilize.everyWeeks
     }
   }
+  state.hydroponics = sanitizeHydroponics(raw.hydroponics)
   return state
 }
 
@@ -159,6 +167,12 @@ export function saveState(
     // Empty notes (e.g. a field typed into and cleared) aren't stored.
     notes: pruneNotes(state.notes),
     fertilize: { enabled: state.fertilize.enabled, everyWeeks: state.fertilize.everyWeeks },
+    // Notes are kept as typed, even when blank: the plant itself is the user's choice.
+    hydroponics: {
+      units: state.hydroponics.units,
+      plants: state.hydroponics.plants,
+      notes: state.hydroponics.notes,
+    },
   }
   try {
     storage.setItem(STORAGE_KEY, JSON.stringify(data))

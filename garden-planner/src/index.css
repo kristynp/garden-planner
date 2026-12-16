@@ -163,9 +163,9 @@ a {
   margin-bottom: 1rem;
 }
 
-/* Page links in the band. Four short links ("Setup", "My plan", "Notes", "Problems"); at
-   320px or 200% zoom they don't all fit on one line, so they wrap onto a new line rather
-   than overflow. Other links are --text-muted (5.3:1 on header-bg). The current page is bold
+/* Page links in the band. Five short links ("Setup", "My plan", "Notes", "Plant health",
+   "Hydroponics"); at 320px or 200% zoom they don't all fit on one line, so they wrap onto
+   new lines rather than overflow. Other links are --text-muted (5.3:1 on header-bg). The current page is bold
    --text (10.9:1) with a 4px clay bar (--accent, 4.9:1 on header-bg), so it differs in
    weight and shape, not color alone. Each link is a 44px-tall target; the bar replaces
    4px of bottom padding so both stay the same height. (No transparent border on the other
@@ -1612,4 +1612,320 @@ body {
 .problem-text ul {
   margin: 0;
   padding-left: 1.25rem;
+}
+
+/* Hydroponics page. The nutrient tables are kept quiet like the task tables: no borders or
+   stripes, hairline row dividers in --divider (decorative), small --text-muted headers (7.3:1
+   on surface). Numbers are tabular so ranges line up, and never break at the en dash.
+   Captions are semi-bold --text (15.1:1). The seedling note is a .hint (--text-muted). */
+.hydro-section > p {
+  margin: 0 0 1rem;
+}
+
+.hydro-section > p.hint {
+  margin: 0.75rem 0 0;
+}
+
+.nutrient-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.nutrient-table + .nutrient-table {
+  margin-top: 1.25rem;
+}
+
+.nutrient-table caption {
+  text-align: left;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.nutrient-table th,
+.nutrient-table td {
+  padding: 0.375rem 0.75rem 0.375rem 0;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+  border-bottom: 1px solid var(--divider);
+}
+
+.nutrient-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.nutrient-table thead th {
+  padding-bottom: 0.375rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+
+.nutrient-table td {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Narrow screens (and 200% zoom on small windows): the five columns don't fit, so each row
+   stacks into the plant name and one "label value" line per column. The header row is
+   hidden visually (still read by screen readers); each value's label comes from its
+   data-label, as generated content with empty alt text (the second content line), so
+   screen readers don't read it as well as the header. Explicit table roles in the markup
+   keep the table semantics that display: block would drop in some browsers. Below 36rem
+   (576px) the table would be tighter than its content at 200% zoom, so stack there. */
+@media (max-width: 36rem) {
+  .nutrient-table,
+  .nutrient-table caption,
+  .nutrient-table tbody,
+  .nutrient-table tr,
+  .nutrient-table th,
+  .nutrient-table td {
+    display: block;
+  }
+
+  .nutrient-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .nutrient-table tbody tr {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--divider);
+  }
+
+  .nutrient-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .nutrient-table tbody th,
+  .nutrient-table td {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .nutrient-table tbody th {
+    font-weight: 600;
+  }
+
+  .nutrient-table td {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    white-space: normal;
+  }
+
+  .nutrient-table td::before {
+    content: attr(data-label);
+    content: attr(data-label) / '';
+    flex: 0 0 8rem;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-variant-numeric: normal;
+  }
+}
+
+.hydro-care {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+/* My units: each unit is a stack of levels (fieldsets), each a grid of six slot menus.
+   Menus share the date input's look (--border 4.6:1 on surface, --text 15.1:1) at a
+   compact 36px tall (over the 24px target size), with the global focus ring. Three per row
+   on narrow screens (about 85px each at 320px), six per row from 40rem (so at 200% zoom on
+   a 1280px window), so nothing scrolls sideways. A long plant name is cut off inside its
+   menu, like any select; the menu itself lists it in full. The menu's text says what's in
+   the slot ("Empty" or a name), so nothing is shown by color. */
+.hydro-unit + .hydro-unit {
+  margin-top: 1.5rem;
+}
+
+.hydro-unit h4 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.hydro-level {
+  margin-top: 0.75rem;
+}
+
+.hydro-level legend {
+  margin-bottom: 0.25rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.hydro-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.375rem 0.5rem;
+}
+
+@media (min-width: 40rem) {
+  .hydro-slots {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.hydro-slot {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.hydro-slot label {
+  font-size: 0.8rem;
+  color: var(--text-muted); /* 7.3:1 on surface */
+}
+
+.hydro-slot select {
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: 0.25rem 0.375rem;
+  min-height: 2.25rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.hydro-count {
+  margin: 0.75rem 0 0;
+}
+
+/* Notes for plants outside their guide unit: quiet --text-muted text (7.3:1); the words
+   carry the meaning. */
+.hydro-unit-notes {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+/* Hydroponics notes: the general notes field (a .note-field), then the Plants subheading
+   over the plant list. */
+.hydro-plants-heading {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+/* The plant list's add form: the name field and Add sit side by side, wrapping at 320px
+   and 200% zoom. Entries are split by --divider hairlines (decorative). */
+.hydro-add {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.hydro-add label {
+  font-weight: 600;
+}
+
+.hydro-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.hydro-add-row input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border); /* 4.6:1 on surface (1.4.11) */
+  border-radius: var(--radius-control);
+  padding: 0.5rem 0.75rem;
+  min-height: 2.75rem;
+}
+
+.hydro-add .hint {
+  margin: 0;
+}
+
+.hydro-empty {
+  margin: 1rem 0 0;
+}
+
+.hydro-plant-list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+}
+
+/* Plant rows, dense like the Notes page's: rows split by --divider hairlines (decorative).
+   Each row is the name (with the muted guide line, --text-muted 7.3:1) on the left, and the
+   Notes toggle and Remove on the right; at 320px or 200% zoom the buttons wrap under the
+   name. The notes panel and the remove confirmation sit below the row, so opening either
+   never moves the row. The toggle shows ▸ closed and ▾ open (shape, not color) and says
+   "Notes" or "Add notes" in words; it is a 36px-tall text button, so a 24px+ target, with
+   the global focus ring and the same hover as the Notes page rows (tint plus underline). */
+.hydro-plant-list > li + li {
+  border-top: 1px solid var(--divider);
+}
+
+.hydro-plant-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  padding: 0.375rem 0;
+}
+
+.hydro-plant-title {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.hydro-plant-name {
+  margin: 0;
+  font-weight: 600;
+}
+
+.hydro-plant-guide {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hydro-notes-toggle,
+.hydro-remove {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.95rem;
+}
+
+.hydro-notes-toggle {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  color: var(--text);
+  font-weight: 400;
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+.hydro-notes-toggle:hover {
+  background: var(--button-tint);
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.hydro-notes-panel .note-field {
+  margin: 0 0 0.75rem;
+}
+
+.hydro-remove-confirm {
+  margin: 0 0 0.75rem;
 }

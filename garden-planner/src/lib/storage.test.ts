@@ -12,6 +12,7 @@ import {
   type StorageLike,
 } from './storage'
 import { MAX_NOTE_LENGTH } from './notes'
+import { defaultHydroponics, emptyUnit } from './hydroponics'
 
 class MemoryStorage implements StorageLike {
   private data = new Map<string, string>()
@@ -38,6 +39,7 @@ const DEFAULTS: AppState = {
   showCompleted: false,
   notes: {},
   fertilize: { enabled: true, everyWeeks: 2 },
+  hydroponics: { units: { low: emptyUnit(), high: emptyUnit() }, plants: [], notes: '' },
 }
 
 describe('defaultState', () => {
@@ -67,6 +69,11 @@ describe('saveState / loadState', () => {
         '2027': { general: '', plants: { garlic: { worked: '', change: 'Plant\ndeeper' } } },
       },
       fertilize: { enabled: false, everyWeeks: 5 },
+      hydroponics: {
+        units: { low: [{ kind: 'catalog', id: 'basil' }, ...emptyUnit().slice(1)], high: emptyUnit() },
+        plants: [{ id: 'p1', name: 'Shiso', notes: 'Bolted\nfast' }],
+        notes: 'Pump\nreplaced',
+      },
     }
     expect(saveState(state, storage)).toBe(true)
     expect(loadState(storage)).toEqual(state)
@@ -83,6 +90,7 @@ describe('saveState / loadState', () => {
       showCompleted: false,
       notes: {},
       fertilize: { enabled: true, everyWeeks: 2 },
+      hydroponics: defaultHydroponics(),
     }
     saveState(state, storage)
     expect(loadState(storage)).toEqual(state)
@@ -99,6 +107,7 @@ describe('saveState / loadState', () => {
       showCompleted: false,
       notes: {},
       fertilize: { enabled: true, everyWeeks: 2 },
+      hydroponics: defaultHydroponics(),
     }
     saveState(state, storage)
     expect(loadState(storage)).toEqual(state)
@@ -258,6 +267,7 @@ describe('old saves with a safety buffer', () => {
       showCompleted: true,
       notes: {},
       fertilize: { enabled: true, everyWeeks: 2 },
+      hydroponics: defaultHydroponics(),
     })
   })
 
@@ -287,6 +297,7 @@ describe('view', () => {
       showCompleted: false,
       notes: {},
       fertilize: { enabled: true, everyWeeks: 2 },
+      hydroponics: defaultHydroponics(),
     })
   })
 
@@ -340,6 +351,7 @@ describe('done and showCompleted', () => {
       showCompleted: false,
       notes: {},
       fertilize: { enabled: true, everyWeeks: 2 },
+      hydroponics: defaultHydroponics(),
     })
   })
 
@@ -611,5 +623,75 @@ describe('fertilize settings', () => {
     const saved: unknown = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')
     expect(saved).toMatchObject({ fertilize: { enabled: true, everyWeeks: 3 } })
     expect(JSON.stringify(saved)).not.toContain('colour')
+  })
+})
+
+describe('hydroponics', () => {
+  it('loads saves from before hydroponics existed with empty units and no plants', () => {
+    const state = loadState(storageWith({ settings: { lastFrost: '2027-05-05' }, selectedPlantIds: ['tomato'] }))
+    expect(state.hydroponics).toEqual(defaultHydroponics())
+    expect(state.selectedPlantIds).toEqual(['tomato'])
+  })
+
+  it('round trips slots and plants, notes as typed', () => {
+    const storage = new MemoryStorage()
+    const low = emptyUnit()
+    low[0] = { kind: 'catalog', id: 'lettuce' }
+    low[35] = { kind: 'entry', id: 'p2' }
+    const hydroponics = {
+      units: { low, high: emptyUnit() },
+      plants: [
+        { id: 'p1', name: 'Basil', notes: '' },
+        { id: 'p2', name: 'Lemon balm', notes: '  Grew fast\nin spring ' },
+      ],
+      notes: ' Top off on Sundays.\n',
+    }
+    expect(saveState({ ...defaultState(), hydroponics }, storage)).toBe(true)
+    expect(loadState(storage).hydroponics).toEqual(hydroponics)
+  })
+
+  it('sanitizes stored hydroponics without touching the other fields', () => {
+    const state = loadState(
+      storageWith({
+        showCompleted: true,
+        hydroponics: {
+          units: { low: [{ kind: 'catalog', id: 'nope' }, { kind: 'entry', id: 'p7' }], high: 'x' },
+          plants: [{ id: 'p1', name: '' }],
+        },
+      }),
+    )
+    expect(state.showCompleted).toBe(true)
+    expect(state.hydroponics).toEqual(defaultHydroponics())
+  })
+
+  it('loads a hydroponics save from before general notes existed with empty notes', () => {
+    const state = loadState(
+      storageWith({
+        hydroponics: { units: { low: [{ kind: 'catalog', id: 'kale' }] }, plants: [{ id: 'p1', name: 'Shiso', notes: 'A' }] },
+      }),
+    )
+    expect(state.hydroponics.notes).toBe('')
+    expect(state.hydroponics.units.low[0]).toEqual({ kind: 'catalog', id: 'kale' })
+    expect(state.hydroponics.plants).toEqual([{ id: 'p1', name: 'Shiso', notes: 'A' }])
+  })
+
+  it.each([42, null, ['x']])('replaces non-string general notes %j with empty', (notes) => {
+    expect(loadState(storageWith({ hydroponics: { notes } })).hydroponics.notes).toBe('')
+  })
+
+  it('caps general notes at MAX_NOTE_LENGTH characters', () => {
+    const notes = 'x'.repeat(MAX_NOTE_LENGTH + 10)
+    expect(loadState(storageWith({ hydroponics: { notes } })).hydroponics.notes).toHaveLength(MAX_NOTE_LENGTH)
+  })
+
+  it.each([null, 'x', [1], 3])('ignores a non-object %j', (hydroponics) => {
+    expect(loadState(storageWith({ hydroponics })).hydroponics).toEqual(defaultHydroponics())
+  })
+
+  it('saves only the known hydroponics fields', () => {
+    const storage = new MemoryStorage()
+    const extra = { ...defaultHydroponics(), colour: 'green' }
+    saveState({ ...defaultState(), hydroponics: extra }, storage)
+    expect(storage.getItem(STORAGE_KEY)).not.toContain('colour')
   })
 })

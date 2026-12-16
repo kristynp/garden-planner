@@ -69,7 +69,10 @@ type Clicker = { click: (element: Element) => Promise<void> }
  * Clicks a page link in the "Pages" nav and waits for that page's heading. jsdom fires
  * hashchange asynchronously, like a browser.
  */
-export async function goToPage(user: Clicker, name: 'Setup' | 'My plan' | 'Notes' | 'Plant health') {
+export async function goToPage(
+  user: Clicker,
+  name: 'Setup' | 'My plan' | 'Notes' | 'Plant health' | 'Hydroponics',
+) {
   const nav = screen.getByRole('navigation', { name: 'Pages' })
   await user.click(within(nav).getByRole('link', { name }))
   await screen.findByRole('heading', { level: 2, name })

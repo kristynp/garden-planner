@@ -13,7 +13,7 @@ export function PlantPhoto({ plantId }: { plantId: string }) {
 
 /**
  * The small decorative photo (or same-size placeholder) used beside a name: by PlantPhoto,
- * and by the Problems page's rows.
+ * and by the problem rows on the Plant health and Hydroponics pages.
  */
 export function SmallPhoto({ url }: { url: string | undefined }) {
   if (url === undefined) {

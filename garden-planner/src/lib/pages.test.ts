@@ -11,11 +11,13 @@ describe('pageFromHash', () => {
     ['#notes', true, 'notes'],
     ['#plant-health', false, 'plant-health'],
     ['#plant-health', true, 'plant-health'],
+    ['#hydroponics', false, 'hydroponics'],
+    ['#hydroponics', true, 'hydroponics'],
   ] as const)('%s (ready: %s) picks %s', (hash, ready, expected) => {
     expect(pageFromHash(hash, ready)).toBe(expected)
   })
 
-  it.each(['', '#', '#unknown', '#Plan', '#plan/', 'plan', '#setup#plan', '#Notes', 'notes', '#note', '#Plant-health', '#plant'])(
+  it.each(['', '#', '#unknown', '#Plan', '#plan/', 'plan', '#setup#plan', '#Notes', 'notes', '#note', '#Plant-health', '#plant', '#Hydroponics', '#hydro'])(
     'falls back to the default for %j',
     (hash) => {
       expect(pageFromHash(hash, false)).toBe('setup')
@@ -56,7 +58,9 @@ describe('pageHash and pageTitle', () => {
     expect(pageFromHash(pageHash('notes'), false)).toBe('notes')
     expect(pageFromHash(pageHash('plant-health'), true)).toBe('plant-health')
     expect(pageHash('notes')).toBe('#notes')
+    expect(pageFromHash(pageHash('hydroponics'), false)).toBe('hydroponics')
     expect(pageHash('plant-health')).toBe('#plant-health')
+    expect(pageHash('hydroponics')).toBe('#hydroponics')
   })
 
   it('names the page first, then the app', () => {
@@ -64,12 +68,19 @@ describe('pageHash and pageTitle', () => {
     expect(pageTitle('plan')).toBe('My plan – Garden planner')
     expect(pageTitle('notes')).toBe('Notes – Garden planner')
     expect(pageTitle('plant-health')).toBe('Plant health – Garden planner')
+    expect(pageTitle('hydroponics')).toBe('Hydroponics – Garden planner')
   })
 })
 
 describe('PAGES', () => {
-  it('lists Notes after My plan and Problems after Notes, each with a name', () => {
-    expect(PAGES).toEqual(['setup', 'plan', 'notes', 'plant-health'])
-    expect(PAGES.map((p) => PAGE_NAMES[p])).toEqual(['Setup', 'My plan', 'Notes', 'Plant health'])
+  it('lists Notes after My plan, then Plant health, then Hydroponics, each with a name', () => {
+    expect(PAGES).toEqual(['setup', 'plan', 'notes', 'plant-health', 'hydroponics'])
+    expect(PAGES.map((p) => PAGE_NAMES[p])).toEqual([
+      'Setup',
+      'My plan',
+      'Notes',
+      'Plant health',
+      'Hydroponics',
+    ])
   })
 })

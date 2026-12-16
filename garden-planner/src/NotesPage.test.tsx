@@ -89,7 +89,13 @@ describe('Notes page navigation', () => {
     render(<App storage={notesStorage()} today={TODAY} />)
     const nav = screen.getByRole('navigation', { name: 'Pages' })
     const links = within(nav).getAllByRole('link')
-    expect(links.map((l) => l.textContent)).toEqual(['Setup', 'My plan', 'Notes', 'Plant health'])
+    expect(links.map((l) => l.textContent)).toEqual([
+      'Setup',
+      'My plan',
+      'Notes',
+      'Plant health',
+      'Hydroponics',
+    ])
     const notesLink = within(nav).getByRole('link', { name: 'Notes' })
     expect(notesLink).toHaveAttribute('href', '#notes')
     expect(notesLink).not.toHaveAttribute('aria-current')
