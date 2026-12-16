@@ -7,6 +7,7 @@ const FALL_CROP_IDS = new Set([
   'broccoli',
   'bush-bean',
   'carrot',
+  'kohlrabi',
   'lettuce',
   'pea',
   'spinach',
@@ -81,6 +82,7 @@ describe('PLANTS catalog', () => {
       broccoli: { startIndoors: { from: -16, to: -14 }, transplant: { from: -12, to: -10 } },
       'bush-bean': { directSow: { from: -12, to: -10 } },
       carrot: { directSow: { from: -12, to: -10 } },
+      kohlrabi: { directSow: { from: -10, to: -8 } },
       lettuce: { directSow: { from: -8, to: -6 } },
       pea: { directSow: { from: -12, to: -10 } },
       spinach: { directSow: { from: -6, to: -4 } },
@@ -111,6 +113,7 @@ describe('PLANTS catalog', () => {
         'tomato',
         'pepper',
         'eggplant',
+        'kohlrabi',
         'lettuce',
         'broccoli',
         'cucumber',
@@ -161,7 +164,7 @@ describe('feeding levels', () => {
         'garlic',
       ].sort(),
     )
-    expect(byLevel('moderate')).toEqual(['basil', 'bok-choy', 'lettuce', 'spinach'])
+    expect(byLevel('moderate')).toEqual(['basil', 'bok-choy', 'kohlrabi', 'lettuce', 'spinach'])
     expect(byLevel('light')).toEqual(
       [
         'bush-bean',

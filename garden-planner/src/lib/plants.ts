@@ -154,6 +154,16 @@ export const PLANTS: readonly Plant[] = [
       'Plant cloves in fall around the first frost, before the ground freezes; harvest next summer.',
   },
   {
+    id: 'kohlrabi',
+    name: 'Kohlrabi',
+    feeding: 'moderate',
+    startIndoors: { from: -6, to: -4 },
+    transplant: { from: -3, to: -1 },
+    directSow: { from: -4, to: -2 },
+    fallCrop: { directSow: { from: -10, to: -8 } },
+    notes: 'Harvest when the bulb is 2 to 3 inches across; larger ones turn woody.',
+  },
+  {
     id: 'lettuce',
     name: 'Lettuce',
     feeding: 'moderate',

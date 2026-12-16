@@ -50,6 +50,7 @@ export const PROBLEMS: readonly Problem[] = [
       'cantaloupe',
       'cucumber',
       'eggplant',
+      'kohlrabi',
       'lettuce',
       'pea',
       'pepper',
@@ -77,7 +78,7 @@ export const PROBLEMS: readonly Problem[] = [
     id: 'cabbage-worm',
     name: 'Cabbage worms',
     kind: 'pest',
-    plants: ['bok-choy', 'broccoli'],
+    plants: ['bok-choy', 'broccoli', 'kohlrabi'],
     signs: [
       'Velvety green caterpillars the same color as the leaves.',
       'Ragged holes in leaves, and dark green droppings at the base of leaves and in heads.',
@@ -122,7 +123,7 @@ export const PROBLEMS: readonly Problem[] = [
     id: 'flea-beetle',
     name: 'Flea beetles',
     kind: 'pest',
-    plants: ['bok-choy', 'broccoli', 'eggplant'],
+    plants: ['bok-choy', 'broccoli', 'eggplant', 'kohlrabi'],
     signs: [
       'Many tiny round holes in leaves, as if hit with buckshot.',
       'Tiny dark beetles that jump when disturbed.',
@@ -139,7 +140,7 @@ export const PROBLEMS: readonly Problem[] = [
     id: 'slugs',
     name: 'Slugs and snails',
     kind: 'pest',
-    plants: ['basil', 'bok-choy', 'broccoli', 'lettuce', 'spinach'],
+    plants: ['basil', 'bok-choy', 'broccoli', 'kohlrabi', 'lettuce', 'spinach'],
     signs: [
       'Ragged holes with smooth edges, usually made overnight.',
       'Shiny slime trails on leaves and soil.',

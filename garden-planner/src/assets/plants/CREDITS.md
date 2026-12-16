@@ -16,6 +16,7 @@ Every photo comes from Wikimedia Commons and is marked public domain or CC0, so 
 | eggplant | `eggplant.jpg` | CC0 | [File:Eggplant - Arlington, MA.jpg](https://commons.wikimedia.org/wiki/File:Eggplant_-_Arlington,_MA.jpg) |
 | foxtail-lily | `foxtail-lily.jpg` | CC0 | [File:Эремурус в парке 2026-06-11 17-51-28 Саратов.jpg](https://commons.wikimedia.org/wiki/File:%D0%AD%D1%80%D0%B5%D0%BC%D1%83%D1%80%D1%83%D1%81_%D0%B2_%D0%BF%D0%B0%D1%80%D0%BA%D0%B5_2026-06-11_17-51-28_%D0%A1%D0%B0%D1%80%D0%B0%D1%82%D0%BE%D0%B2.jpg) |
 | garlic | `garlic.jpg` | Public domain | [File:Garlic plant allium sativum.jpg](https://commons.wikimedia.org/wiki/File:Garlic_plant_allium_sativum.jpg) |
+| kohlrabi | `kohlrabi.jpg` | CC0 | [File:Brassica oleracea var. gongylodes (kohlrabi).jpg](https://commons.wikimedia.org/wiki/File:Brassica_oleracea_var._gongylodes_(kohlrabi).jpg) |
 | lettuce | `lettuce.jpg` | CC0 | [File:Lettuce in a stack.jpg](https://commons.wikimedia.org/wiki/File:Lettuce_in_a_stack.jpg) |
 | luffa-gourd | `luffa-gourd.jpg` | CC0 | [File:RIDGE GOURD.jpg](https://commons.wikimedia.org/wiki/File:RIDGE_GOURD.jpg) |
 | onion | `onion.jpg` | Public domain | [File:Yellow onions vegetables.jpg](https://commons.wikimedia.org/wiki/File:Yellow_onions_vegetables.jpg) |

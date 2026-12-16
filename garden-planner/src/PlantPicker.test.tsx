@@ -133,7 +133,7 @@ describe('plant picker table', () => {
     render(<App storage={storageWithoutFertilizing()} />)
     await user.click(box('Fall Garlic'))
     await user.tab()
-    expect(box('Spring Lettuce')).toHaveFocus()
+    expect(box('Spring Kohlrabi')).toHaveFocus()
   })
 
   it('is not a second "Plants" landmark: only the table is named', () => {
