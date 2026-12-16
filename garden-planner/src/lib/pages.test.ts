@@ -9,11 +9,13 @@ describe('pageFromHash', () => {
     ['#plan', true, 'plan'],
     ['#notes', false, 'notes'],
     ['#notes', true, 'notes'],
+    ['#plant-health', false, 'plant-health'],
+    ['#plant-health', true, 'plant-health'],
   ] as const)('%s (ready: %s) picks %s', (hash, ready, expected) => {
     expect(pageFromHash(hash, ready)).toBe(expected)
   })
 
-  it.each(['', '#', '#unknown', '#Plan', '#plan/', 'plan', '#setup#plan', '#Notes', 'notes', '#note'])(
+  it.each(['', '#', '#unknown', '#Plan', '#plan/', 'plan', '#setup#plan', '#Notes', 'notes', '#note', '#Plant-health', '#plant'])(
     'falls back to the default for %j',
     (hash) => {
       expect(pageFromHash(hash, false)).toBe('setup')
@@ -52,19 +54,22 @@ describe('pageHash and pageTitle', () => {
     expect(pageFromHash(pageHash('setup'), true)).toBe('setup')
     expect(pageFromHash(pageHash('plan'), false)).toBe('plan')
     expect(pageFromHash(pageHash('notes'), false)).toBe('notes')
+    expect(pageFromHash(pageHash('plant-health'), true)).toBe('plant-health')
     expect(pageHash('notes')).toBe('#notes')
+    expect(pageHash('plant-health')).toBe('#plant-health')
   })
 
   it('names the page first, then the app', () => {
     expect(pageTitle('setup')).toBe('Setup – Garden planner')
     expect(pageTitle('plan')).toBe('My plan – Garden planner')
     expect(pageTitle('notes')).toBe('Notes – Garden planner')
+    expect(pageTitle('plant-health')).toBe('Plant health – Garden planner')
   })
 })
 
 describe('PAGES', () => {
-  it('lists Notes after My plan, each with a name', () => {
-    expect(PAGES).toEqual(['setup', 'plan', 'notes'])
-    expect(PAGES.map((p) => PAGE_NAMES[p])).toEqual(['Setup', 'My plan', 'Notes'])
+  it('lists Notes after My plan and Problems after Notes, each with a name', () => {
+    expect(PAGES).toEqual(['setup', 'plan', 'notes', 'plant-health'])
+    expect(PAGES.map((p) => PAGE_NAMES[p])).toEqual(['Setup', 'My plan', 'Notes', 'Plant health'])
   })
 })

@@ -163,9 +163,9 @@ a {
   margin-bottom: 1rem;
 }
 
-/* Page links in the band. Two short links ("Setup", "My plan", about 150px together with
-   the gap), and they wrap onto a new line rather than overflow, so they fit at 320px and
-   200% zoom. Other links are --text-muted (5.3:1 on header-bg). The current page is bold
+/* Page links in the band. Four short links ("Setup", "My plan", "Notes", "Problems"); at
+   320px or 200% zoom they don't all fit on one line, so they wrap onto a new line rather
+   than overflow. Other links are --text-muted (5.3:1 on header-bg). The current page is bold
    --text (10.9:1) with a 4px clay bar (--accent, 4.9:1 on header-bg), so it differs in
    weight and shape, not color alone. Each link is a 44px-tall target; the bar replaces
    4px of bottom padding so both stay the same height. (No transparent border on the other
@@ -1494,4 +1494,122 @@ body {
   color: var(--warning-text);
   border: 1px solid var(--warning-text);
   border-radius: var(--radius-control);
+}
+
+/* Problems page. Each problem is a native <details> in a list, rows split by --divider
+   lines (decorative). The whole summary row is the click target: at least the 56px photo
+   (40px on narrow screens) plus padding, so well over 24px. Closed it shows a ▸, open a ▾
+   (the same shapes as the Notes and Tips toggles), so the state is shown by shape, and the
+   browser tells assistive tech whether it's open. Hover: the --button-tint fill plus an
+   underlined name, so it isn't color alone. Focus: the global 3px --focus ring. Text: the
+   name in --text (15.1:1 on surface, 13.3:1 on the tint), "Affects" in --text-muted (7.3:1
+   on surface, 6.5:1 on the tint). Name and Affects wrap beside the photo, and the open
+   body's photo and lists wrap onto separate lines when there's no room for both, so
+   nothing scrolls sideways at 320px or 200% zoom. No transitions. */
+.problems-top > p:last-of-type {
+  margin-bottom: 0;
+}
+
+.problems-top .check-field {
+  margin-top: 0.75rem;
+}
+
+.problem-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.problem-list > li + li {
+  border-top: 1px solid var(--divider);
+}
+
+.problem > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.25rem 0;
+  padding: 0.5rem;
+  border-radius: var(--radius-control);
+  list-style: none;
+  cursor: pointer;
+}
+
+.problem > summary::-webkit-details-marker {
+  display: none;
+}
+
+.problem > summary:hover {
+  background: var(--button-tint);
+}
+
+.problem > summary:hover .problem-name {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.problem-icon {
+  flex: none;
+  width: 1em;
+}
+
+.problem-icon::before {
+  content: '▸';
+  content: '▸' / '';
+}
+
+.problem[open] > summary .problem-icon::before {
+  content: '▾';
+  content: '▾' / '';
+}
+
+.problem-summary-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.problem-name {
+  font-weight: 600;
+}
+
+.problem-affects {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.problem-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem 1rem;
+  padding: 0.25rem 0.5rem 1rem;
+}
+
+.problem-photo-large {
+  flex: none;
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+.problem-text {
+  flex: 1 1 15rem;
+  min-width: 0;
+}
+
+.problem-text h4 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.problem-text ul + h4 {
+  margin-top: 0.75rem;
+}
+
+.problem-text ul {
+  margin: 0;
+  padding-left: 1.25rem;
 }

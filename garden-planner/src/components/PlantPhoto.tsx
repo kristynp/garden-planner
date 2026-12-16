@@ -8,7 +8,14 @@ export const PHOTO_SIZE = 56
  * next to it. A plant without a photo gets a same-size plain tint so names stay aligned.
  */
 export function PlantPhoto({ plantId }: { plantId: string }) {
-  const url = plantPhotoUrl(plantId)
+  return <SmallPhoto url={plantPhotoUrl(plantId)} />
+}
+
+/**
+ * The small decorative photo (or same-size placeholder) used beside a name: by PlantPhoto,
+ * and by the Problems page's rows.
+ */
+export function SmallPhoto({ url }: { url: string | undefined }) {
   if (url === undefined) {
     return <span className="plant-photo plant-photo-placeholder" aria-hidden="true" />
   }

@@ -4,15 +4,16 @@
 import { gardenPlants, type PlantSelection } from './plantSelection'
 import type { StoredSettings } from './storage'
 
-export type Page = 'setup' | 'plan' | 'notes'
+export type Page = 'setup' | 'plan' | 'notes' | 'plant-health'
 
-export const PAGES: readonly Page[] = ['setup', 'plan', 'notes']
+export const PAGES: readonly Page[] = ['setup', 'plan', 'notes', 'plant-health']
 
 /** Visible name of each page, used for the nav link, the page heading and the title. */
 export const PAGE_NAMES: Record<Page, string> = {
   setup: 'Setup',
   plan: 'My plan',
   notes: 'Notes',
+  'plant-health': 'Plant health',
 }
 
 /** The hash that links to a page, e.g. "#plan". */
@@ -33,9 +34,9 @@ export function hasPlanInputs(
 }
 
 /**
- * The page for a `location.hash` value. "#setup", "#plan" and "#notes" pick that page;
- * anything else (empty, "#", unknown) falls back to the plan once the user has one,
- * otherwise setup. Notes is never the default.
+ * The page for a `location.hash` value. "#setup", "#plan", "#notes" and "#plant-health" pick
+ * that page; anything else (empty, "#", unknown) falls back to the plan once the user has
+ * one, otherwise setup. Notes and Plant health are never the default.
  */
 export function pageFromHash(hash: string, ready: boolean): Page {
   for (const page of PAGES) {

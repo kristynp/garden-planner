@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Agenda } from './components/Agenda'
 import { NotesPage } from './components/NotesPage'
 import { PlantPicker } from './components/PlantPicker'
+import { ProblemsPage } from './components/ProblemsPage'
 import { SettingsForm } from './components/SettingsForm'
 import { buildAgenda } from './lib/agenda'
 import { localIsoDate } from './lib/calendar'
@@ -52,9 +53,9 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
     setSaveFailed(!saveState(state, storage))
   }, [state, storage])
 
-  // The page comes from the URL hash. "#setup", "#plan" or "#notes" pins it; any other hash gets
-  // the default chosen at load, so finishing setup doesn't jump the user away mid-task, and
-  // Back to the hash-less entry returns to the page it showed.
+  // The page comes from the URL hash. "#setup", "#plan", "#notes" or "#plant-health" pins it; any
+  // other hash gets the default chosen at load, so finishing setup doesn't jump the user away
+  // mid-task, and Back to the hash-less entry returns to the page it showed.
   const [readyAtLoad] = useState(() => hasPlanInputs(state.settings, state))
   const [page, setPage] = useState<Page>(() => pageFromHash(window.location.hash, readyAtLoad))
   const pageHeadingRef = useRef<HTMLHeadingElement>(null)
@@ -172,6 +173,8 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
               setState((s) => ({ ...s, notes: restoreYears(s.notes, backup, years) }))
             }
           />
+        ) : page === 'plant-health' ? (
+          <ProblemsPage gardenPlantIds={gardenPlantIds(state)} />
         ) : (
           <Agenda
             agenda={agenda}
