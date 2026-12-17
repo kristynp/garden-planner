@@ -20,6 +20,67 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
     ],
   },
   {
+    id: 'aphids',
+    name: 'Aphids',
+    signs: [
+      'Clusters of tiny soft-bodied insects on new growth and under leaves.',
+      'On brassicas, gray, waxy clusters that can look like mildew until you see them move.',
+      'Curled or puckered leaves, and sticky residue.',
+    ],
+    whatToDo: [
+      'Rinse them off at the sink or with a spray bottle, and repeat every few days.',
+      'Pinch off leaves that are heavily covered.',
+      'Spray insecticidal soap labeled for edible plants, covering the undersides of leaves, and keep it out of the reservoir.',
+      'Check new plants before adding them to a unit.',
+    ],
+    photoAlt: 'Clusters of black aphids on broad bean flowers and stems.',
+  },
+  {
+    id: 'damping-off',
+    name: 'Damping off',
+    signs: [
+      'Seedlings collapse where the stem meets the plug or rockwool.',
+      'Stems are pinched, thin and dark at the base.',
+    ],
+    whatToDo: [
+      'Remove affected seedlings and their plugs.',
+      'Let plugs dry slightly between waterings, and don’t keep them sitting in water.',
+      'Keep air moving with a small fan.',
+      'Use fresh plugs, and clean trays between batches.',
+    ],
+    photoAlt: 'Seedling stems that are thin, pinched and discolored near the base.',
+    photoCredit: {
+      author: 'Howard F. Schwartz, Colorado State University, Bugwood.org',
+      license: 'CC BY 3.0 US',
+      licenseUrl: 'https://creativecommons.org/licenses/by/3.0/us/',
+      sourceUrl:
+        'https://commons.wikimedia.org/wiki/File:Pythium_5361373.png',
+    },
+  },
+  {
+    id: 'downy-mildew',
+    name: 'Downy mildew',
+    signs: [
+      'Yellow patches on top of leaves, often angular and bounded by veins.',
+      'Gray or purple fuzz under the same patches.',
+      'Common on basil and lettuce in cool, humid conditions.',
+    ],
+    whatToDo: [
+      'Remove infected leaves, or whole plants if it has spread, and bag them.',
+      'Lower the humidity and add a fan.',
+      'Avoid wetting the leaves.',
+      'Next time, choose resistant varieties, especially for basil.',
+    ],
+    photoAlt: 'A cucumber leaf with angular yellow patches between the veins.',
+    photoCredit: {
+      author: 'Wanpen Srichart, Department of Agriculture, Thailand (PaDIL)',
+      license: 'CC BY 3.0 AU',
+      licenseUrl: 'https://creativecommons.org/licenses/by/3.0/au/',
+      sourceUrl:
+        'https://commons.wikimedia.org/wiki/File:Pseudoperonospora_cubensis_host_symptones.jpg',
+    },
+  },
+  {
     id: 'fungus-gnats',
     name: 'Fungus gnats',
     signs: [
@@ -30,6 +91,34 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
       'Hang yellow sticky traps near the plants.',
       'Keep the surface of the grow media as dry as possible, or cover it.',
       'For larvae, use a product with BTI (Bacillus thuringiensis israelensis), following the label.',
+    ],
+  },
+  {
+    id: 'gray-mold',
+    name: 'Gray mold',
+    signs: [
+      'Soft, brown rot on leaves, stems or fruit.',
+      'Fuzzy gray growth in humid conditions.',
+      'Worst where leaves are crowded and air doesn’t move.',
+    ],
+    whatToDo: [
+      'Remove affected parts right away, and bag them.',
+      'Thin crowded plants, and add a fan.',
+      'Keep humidity moderate.',
+      'Clean up fallen leaves from trays and lids.',
+    ],
+  },
+  {
+    id: 'light-burn',
+    name: 'Light burn',
+    signs: [
+      'Top leaves closest to the light turn pale, yellow or bleached.',
+      'Lower leaves look healthy.',
+    ],
+    whatToDo: [
+      'Raise the light or lower the plants.',
+      'Shorten the hours the light is on if plants are close to it.',
+      'Trim badly bleached leaves; new growth will come in normally.',
     ],
   },
   {
@@ -76,6 +165,24 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
     ],
   },
   {
+    id: 'powdery-mildew',
+    name: 'Powdery mildew',
+    signs: [
+      'White, powdery spots on leaves that spread until leaves look dusted with flour.',
+      'The spots wipe off easily.',
+      'Leaves yellow, then brown and dry.',
+      'Common indoors with still air and high humidity.',
+    ],
+    whatToDo: [
+      'Remove the worst leaves.',
+      'Add a fan to move air, and space plants so leaves don’t touch.',
+      'Keep humidity moderate, and avoid wetting the leaves.',
+      'Spray a fungicide labeled for powdery mildew that’s safe for edible plants, such as potassium bicarbonate, and keep it out of the reservoir.',
+      'On brassicas, check for gray, waxy cabbage aphids, which look similar but move.',
+    ],
+    photoAlt: 'Pumpkin leaves dusted with white powdery patches.',
+  },
+  {
     id: 'root-rot',
     name: 'Root rot',
     signs: [
@@ -105,6 +212,35 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
     ],
   },
   {
+    id: 'spider-mites',
+    name: 'Spider mites',
+    signs: [
+      'Fine pale speckles on leaves.',
+      'Leaves turn bronze or yellow and dry out.',
+      'Fine webbing under leaves and at shoot tips in bad cases.',
+      'Worst in warm, dry rooms.',
+    ],
+    whatToDo: [
+      'Rinse the undersides of leaves regularly.',
+      'Spray insecticidal soap or horticultural oil labeled for edible plants on the undersides, and repeat weekly.',
+      'Raise the humidity a little if the room is very dry.',
+    ],
+    photoAlt: 'A spider mite on a leaf, seen up close.',
+  },
+  {
+    id: 'stretching',
+    name: 'Stretched plants',
+    signs: [
+      'Long, thin stems with leaves spaced far apart.',
+      'Plants leaning toward the light, or pale new growth.',
+    ],
+    whatToDo: [
+      'Lower the light closer to the plants, or raise the plants.',
+      'Run the light longer each day, within what the plant likes.',
+      'Check that the light isn’t old or dimmed.',
+    ],
+  },
+  {
     id: 'wilting',
     name: 'Sudden wilting',
     signs: ['Whole plants wilt suddenly.'],
@@ -113,6 +249,19 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
       'Check that the water level reaches the roots.',
       'Check the water temperature; warm water holds less oxygen.',
       'Keep a spare air pump on hand.',
+    ],
+  },
+  {
+    id: 'thrips',
+    name: 'Thrips',
+    signs: [
+      'Silvery or bronze streaks and tiny black specks on leaves.',
+      'Tiny, slender insects that move quickly when disturbed.',
+    ],
+    whatToDo: [
+      'Hang blue or yellow sticky traps near the plants.',
+      'Rinse leaves, and remove badly damaged ones.',
+      'Spray insecticidal soap labeled for edible plants, and repeat weekly.',
     ],
   },
   {
@@ -137,6 +286,19 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
       'Wipe it off.',
       'Flush the grow media with plain, pH-adjusted water.',
       'Keep EC within range so it doesn’t keep building up.',
+    ],
+  },
+  {
+    id: 'whiteflies',
+    name: 'Whiteflies',
+    signs: [
+      'Tiny white insects that fly up when the plant is brushed.',
+      'Sticky leaves, and yellowing.',
+    ],
+    whatToDo: [
+      'Hang yellow sticky traps near the plants.',
+      'Vacuum adults gently with a handheld vacuum in the morning.',
+      'Spray insecticidal soap labeled for edible plants under the leaves, and repeat weekly.',
     ],
   },
 ]

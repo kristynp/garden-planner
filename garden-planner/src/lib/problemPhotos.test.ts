@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { problemPhotoUrl } from './problemPhotos'
 import { PROBLEMS } from './problems'
 import creditsMarkdown from '../assets/problems/CREDITS.md?raw'
+import { CC_BY_LICENSE, parseCreditsTable } from './creditsTable'
 
 describe('problemPhotoUrl', () => {
   it('returns a bundled photo or nothing for each problem', () => {
@@ -30,20 +31,7 @@ describe('problemPhotoUrl', () => {
 })
 
 /** The rows of src/assets/problems/CREDITS.md's table, by problem id. */
-function creditRows(): Map<string, { license: string; author: string; source: string }> {
-  const rows = new Map<string, { license: string; author: string; source: string }>()
-  for (const line of creditsMarkdown.split('\n')) {
-    const cells = line.split('|').map((c) => c.trim())
-    // "| id | `file` | license | author | [title](url) |" splits into 7 cells.
-    if (cells.length !== 7 || !/^[a-z-]+$/.test(cells[1])) continue
-    const source = /\]\((https:\/\/\S+)\)$/.exec(cells[5])?.[1] ?? ''
-    rows.set(cells[1], { license: cells[3], author: cells[4], source })
-  }
-  return rows
-}
-
-// Plain CC BY only: not BY-SA, NC or ND (see CLAUDE.md).
-const CC_BY = /^CC BY \d\.\d( [A-Z]{2})?$/
+const creditRows = () => parseCreditsTable(creditsMarkdown)
 
 describe('CC BY photo credits', () => {
   const credited = PROBLEMS.filter((p) => p.photoCredit !== undefined)
@@ -57,7 +45,7 @@ describe('CC BY photo credits', () => {
     ])
     for (const { id, photoCredit, photoAlt } of credited) {
       expect(photoCredit?.author.trim(), id).toBeTruthy()
-      expect(photoCredit?.license, id).toMatch(CC_BY)
+      expect(photoCredit?.license, id).toMatch(CC_BY_LICENSE)
       expect(photoCredit?.licenseUrl, id).toMatch(/^https:\/\/creativecommons\.org\/licenses\/by\/\d\.\d\//)
       expect(photoCredit?.sourceUrl, id).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/)
       expect(photoAlt?.trim(), id).toBeTruthy()
@@ -88,7 +76,7 @@ describe('CC BY photo credits', () => {
   it('has every CC BY row in CREDITS.md credited in the app', () => {
     for (const [id, row] of creditRows()) {
       if (!row.license.startsWith('CC BY')) continue
-      expect(row.license, id).toMatch(CC_BY)
+      expect(row.license, id).toMatch(CC_BY_LICENSE)
       expect(row.author, id).not.toBe('—')
       expect(row.author.trim(), id).toBeTruthy()
       expect(PROBLEMS.find((p) => p.id === id)?.photoCredit, id).toBeDefined()

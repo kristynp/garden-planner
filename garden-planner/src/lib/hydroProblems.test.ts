@@ -4,9 +4,9 @@ import { HYDRO_PROBLEMS } from './hydroProblems'
 const byName = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' })
 
 describe('HYDRO_PROBLEMS catalog', () => {
-  it('has the ten hydroponic problems, with unique ids', () => {
+  it('has the twenty hydroponic problems, with unique ids', () => {
     const ids = HYDRO_PROBLEMS.map((p) => p.id)
-    expect(ids).toHaveLength(10)
+    expect(ids).toHaveLength(20)
     expect(new Set(ids).size).toBe(ids.length)
   })
 
@@ -27,7 +27,10 @@ describe('HYDRO_PROBLEMS catalog', () => {
     const names = HYDRO_PROBLEMS.map((p) => p.name)
     expect(names).toEqual([...names].sort(byName))
     expect(names[0]).toBe('Algae')
-    expect(names.at(-1)).toBe('White crust')
+    expect(names.at(-1)).toBe('Whiteflies')
+    // A name with a space sorts before a longer word with the same start.
+    expect(names.indexOf('White crust')).toBe(names.length - 2)
+    expect(names.indexOf('Root rot')).toBeLessThan(names.indexOf('Roots filling the reservoir'))
   })
 
   it('uses typographic apostrophes, like the rest of the app’s text', () => {

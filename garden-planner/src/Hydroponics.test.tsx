@@ -14,10 +14,12 @@ import {
   resetHash,
 } from './test-utils'
 
-// Only Root rot has a photo here, whatever files are in src/assets/hydro-problems, so the
-// tests cover rows with and without one.
+// Only Root rot (no credit) and Downy mildew (a credited CC BY photo) have photos here,
+// whatever files are in src/assets/hydro-problems, so the tests cover rows with and
+// without a photo, and with and without a credit.
 vi.mock('./lib/hydroProblemPhotos', () => ({
-  hydroProblemPhotoUrl: (id: string) => (id === 'root-rot' ? '/photos/root-rot.jpg' : undefined),
+  hydroProblemPhotoUrl: (id: string) =>
+    id === 'root-rot' || id === 'downy-mildew' ? `/photos/${id}.jpg` : undefined,
 }))
 // Garden problem photos never show on this page; mocked so no asset files are needed.
 vi.mock('./lib/problemPhotos', () => ({ problemPhotoUrl: () => undefined }))
@@ -189,7 +191,9 @@ describe('Hydroponics problems', () => {
     const section = screen.getByRole('region', { name: 'Problems' })
     const names = Array.from(section.querySelectorAll('.problem-name'), (el) => el.textContent)
     expect(names).toEqual(HYDRO_PROBLEMS.map((p) => p.name))
+    expect(names).toHaveLength(20)
     expect(names[0]).toBe('Algae')
+    expect(names.slice(-2)).toEqual(['White crust', 'Whiteflies'])
     expect(section.querySelector('.problem-affects')).toBeNull()
     expect(section).not.toHaveTextContent('Affects')
   })
@@ -229,6 +233,38 @@ describe('Hydroponics problems', () => {
     expect(large).toHaveAttribute('src', '/photos/root-rot.jpg')
     expect(large).toHaveAttribute('width', '160')
     expect(large).toBeVisible()
+    // Not a CC BY photo, so no credit.
+    expect(details.querySelector('figcaption')).toBeNull()
+  })
+
+  it('credits a CC BY photo under the large photo when its row is open', async () => {
+    const user = userEvent.setup()
+    renderHydroponics()
+    const details = detailsFor('Downy mildew')
+    await user.click(details.querySelector('summary')!)
+    const caption = details.querySelector('figcaption')
+    expect(caption).toHaveTextContent(
+      'Photo: Wanpen Srichart, Department of Agriculture, Thailand (PaDIL), CC BY 3.0 AU, cropped',
+    )
+    expect(caption).toBeVisible()
+    expect(
+      within(caption!).getByRole('link', {
+        name: 'Wanpen Srichart, Department of Agriculture, Thailand (PaDIL)',
+      }),
+    ).toHaveAttribute(
+      'href',
+      'https://commons.wikimedia.org/wiki/File:Pseudoperonospora_cubensis_host_symptones.jpg',
+    )
+    expect(within(caption!).getByRole('link', { name: 'CC BY 3.0 AU' })).toHaveAttribute(
+      'href',
+      'https://creativecommons.org/licenses/by/3.0/au/',
+    )
+    expect(
+      within(details).getByRole('img', {
+        name: 'A cucumber leaf with angular yellow patches between the veins.',
+      }),
+    ).toBeVisible()
+    expect(await axeViolations()).toEqual([])
   })
 })
 
@@ -239,6 +275,7 @@ describe('Hydroponics page accessibility', () => {
     expect(await axeViolations()).toEqual([])
     await user.click(detailsFor('Algae').querySelector('summary')!)
     await user.click(detailsFor('Root rot').querySelector('summary')!)
+    await user.click(detailsFor('Downy mildew').querySelector('summary')!)
     expect(await axeViolations()).toEqual([])
   })
 })
