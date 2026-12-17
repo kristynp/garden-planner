@@ -9,6 +9,7 @@ import { buildAgenda } from './lib/agenda'
 import { localIsoDate } from './lib/calendar'
 import { isValidIsoDate, type IsoDate } from './lib/dates'
 import type { FetchLike } from './lib/frostLookup'
+import { restoreHydroNotes } from './lib/hydroponics'
 import { currentSeasonYear, setGeneralNote, setPlantNote } from './lib/notes'
 import { restoreYears } from './lib/notesBackup'
 import { hasPlanInputs, PAGE_NAMES, pageFromHash, pageHash, PAGES, pageTitle, type Page } from './lib/pages'
@@ -171,8 +172,16 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
             }
             saveFailed={saveFailed}
             today={today}
-            onRestore={(backup, years) =>
-              setState((s) => ({ ...s, notes: restoreYears(s.notes, backup, years) }))
+            hydroponics={state.hydroponics}
+            onRestore={(backup, years, withHydroponics) =>
+              setState((s) => ({
+                ...s,
+                notes: restoreYears(s.notes, backup.notes, years),
+                hydroponics:
+                  withHydroponics && backup.hydroponics !== undefined
+                    ? restoreHydroNotes(s.hydroponics, backup.hydroponics)
+                    : s.hydroponics,
+              }))
             }
           />
         ) : page === 'plant-health' ? (

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import type { Notes } from './lib/notes'
 import { MAX_BACKUP_BYTES } from './lib/notesBackup'
+import { defaultHydroponics, emptyUnit, type HydroponicsState } from './lib/hydroponics'
 import { defaultState, loadState, saveState } from './lib/storage'
 import { axeViolations, copyIndexHtmlLangAndTitle, MemoryStorage, resetHash } from './test-utils'
 
@@ -97,7 +98,9 @@ describe('Backup card', () => {
     renderNotes(storageWith(MINE))
     const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
     expect(headings).toEqual(['Season notes', 'Plants', 'Back up and restore'])
-    expect(backupCard()).toHaveTextContent('Notes are stored only in this browser')
+    expect(backupCard()).toHaveTextContent(
+      'Notes, including your hydroponics notes and plant list, are stored only in this browser',
+    )
     expect(backupCard()).toHaveTextContent('nothing is uploaded')
   })
 
@@ -124,9 +127,10 @@ describe('notes backup download', () => {
     expect(JSON.parse(await blob.text())).toEqual({
       app: 'garden-planner',
       kind: 'notes',
-      version: 1,
+      version: 2,
       exportedOn: '2026-12-07',
       notes: MINE,
+      hydroponics: { notes: '', plants: [] },
     })
     await waitFor(() => expect(message()).toHaveTextContent('Notes backup downloaded'))
   })
@@ -294,7 +298,7 @@ describe('notes restore', () => {
   it.each([
     ['a file that is not a backup', jsonFile('{"hello":1}'), "This file isn't a Garden planner notes backup."],
     ['a file that is not JSON', jsonFile('not json'), "This file couldn't be read."],
-    ['a newer backup', backupFile(BACKUP_NOTES, { version: 2 }), 'made by a newer version'],
+    ['a newer backup', backupFile(BACKUP_NOTES, { version: 3 }), 'made by a newer version'],
   ])('shows an error tied to the input for %s', async (_, file, error) => {
     const storage = storageWith(MINE)
     const { user } = renderNotes(storage)
@@ -382,5 +386,152 @@ describe('Backup card accessibility', () => {
     await user.upload(fileInput(), jsonFile('nope'))
     await waitFor(() => expect(message()).toHaveTextContent("couldn't be read"))
     expect(await axeViolations()).toEqual([])
+  })
+})
+
+describe('hydroponics notes in backups', () => {
+  const HYDRO = {
+    notes: 'Backup: top off on Sundays.',
+    plants: [
+      { id: 'p1', name: 'Basil', notes: 'Backup basil' },
+      { id: 'p2', name: 'Shiso', notes: 'Backup shiso' },
+    ],
+  }
+
+  function hydroFile(notes: unknown, hydroponics: unknown): File {
+    return backupFile(notes, { version: 2, hydroponics })
+  }
+
+  function storageWithHydro(hydroponics: Partial<HydroponicsState>, notes: Notes = {}): MemoryStorage {
+    const storage = new MemoryStorage()
+    saveState(
+      {
+        ...defaultState(),
+        settings: { lastFrost: '2027-05-05' },
+        notes,
+        hydroponics: { ...defaultHydroponics(), ...hydroponics },
+      },
+      storage,
+    )
+    return storage
+  }
+
+  it('says hydroponics plants merge by name and slots stay', () => {
+    renderNotes(storageWith(MINE))
+    expect(fileInput()).toHaveAccessibleDescription(
+      /Hydroponics plants are matched by name and none are removed; your units’ slots don’t change\./,
+    )
+  })
+
+  it('backs up hydroponics notes and plants without the slots, even with no year notes', async () => {
+    const low = emptyUnit()
+    low[0] = { kind: 'entry', id: 'p1' }
+    const { user } = renderNotes(
+      storageWithHydro({
+        notes: 'Mine',
+        plants: [{ id: 'p1', name: 'Lemon balm', notes: 'Spreads' }],
+        units: { low, high: emptyUnit() },
+      }),
+    )
+    await user.click(screen.getByRole('button', { name: DOWNLOAD }))
+    const data = JSON.parse(await createObjectURL.mock.calls[0][0].text())
+    expect(data.version).toBe(2)
+    expect(data.notes).toEqual({})
+    expect(data.hydroponics).toEqual({
+      notes: 'Mine',
+      plants: [{ id: 'p1', name: 'Lemon balm', notes: 'Spreads' }],
+    })
+    expect(JSON.stringify(data)).not.toContain('units')
+  })
+
+  it('restores hydroponics notes without asking when they replace nothing, keeping slots', async () => {
+    const low = emptyUnit()
+    low[3] = { kind: 'entry', id: 'p1' }
+    const storage = storageWithHydro({
+      plants: [{ id: 'p1', name: 'Lemon balm', notes: '' }],
+      units: { low, high: emptyUnit() },
+    })
+    const { user } = renderNotes(storage)
+    await user.upload(fileInput(), hydroFile(BACKUP_NOTES, HYDRO))
+
+    expect(screen.queryByRole('button', { name: /^Replace/ })).not.toBeInTheDocument()
+    await waitFor(() =>
+      expect(message()).toHaveTextContent('Restored notes for 2025, 2026 and hydroponics.'),
+    )
+    const saved = loadState(storage)
+    expect(saved.notes).toEqual(BACKUP_NOTES)
+    expect(saved.hydroponics.notes).toBe(HYDRO.notes)
+    expect(saved.hydroponics.plants).toEqual([
+      { id: 'p1', name: 'Lemon balm', notes: '' },
+      { id: 'p2', name: 'Basil', notes: 'Backup basil' },
+      { id: 'p3', name: 'Shiso', notes: 'Backup shiso' },
+    ])
+    expect(saved.hydroponics.units.low[3]).toEqual({ kind: 'entry', id: 'p1' })
+  })
+
+  it('asks before replacing hydroponics notes; Cancel changes nothing', async () => {
+    const storage = storageWithHydro({ notes: 'Mine' })
+    const { user } = renderNotes(storage)
+    await user.upload(fileInput(), hydroFile({}, HYDRO))
+
+    const question = screen.getByText(
+      'This backup has notes for hydroponics. You already have notes for hydroponics here.',
+    )
+    expect(question).toHaveFocus()
+    expect(await axeViolations()).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(loadState(storage).hydroponics.notes).toBe('Mine')
+    expect(loadState(storage).hydroponics.plants).toEqual([])
+  })
+
+  it('replaces hydroponics notes with years when confirmed, keeping plants only here', async () => {
+    const storage = storageWithHydro(
+      {
+        notes: 'Mine',
+        plants: [
+          { id: 'p1', name: 'basil', notes: 'Mine basil' },
+          { id: 'p2', name: 'Mint', notes: 'Mine mint' },
+        ],
+      },
+      MINE,
+    )
+    const { user } = renderNotes(storage)
+    await user.upload(fileInput(), hydroFile(BACKUP_NOTES, HYDRO))
+    expect(
+      screen.getByText(
+        'This backup has notes for 2025, 2026 and hydroponics. You already have notes for 2026 and hydroponics here.',
+      ),
+    ).toHaveFocus()
+    await user.click(
+      screen.getByRole('button', { name: 'Replace notes for 2026 and hydroponics with the backup' }),
+    )
+    await waitFor(() =>
+      expect(message()).toHaveTextContent('Restored notes for 2025, 2026 and hydroponics.'),
+    )
+    const saved = loadState(storage)
+    expect(saved.notes).toEqual(BACKUP_NOTES)
+    expect(saved.hydroponics.notes).toBe(HYDRO.notes)
+    expect(saved.hydroponics.plants).toEqual([
+      { id: 'p1', name: 'Basil', notes: 'Backup basil' },
+      { id: 'p2', name: 'Mint', notes: 'Mine mint' },
+      { id: 'p3', name: 'Shiso', notes: 'Backup shiso' },
+    ])
+  })
+
+  it('restores a version 1 backup exactly as before, leaving hydroponics alone', async () => {
+    const storage = storageWithHydro({ notes: 'Mine', plants: [{ id: 'p1', name: 'Basil', notes: 'B' }] })
+    const { user } = renderNotes(storage)
+    await user.upload(fileInput(), backupFile(BACKUP_NOTES, { hydroponics: HYDRO }))
+    await waitFor(() => expect(message()).toHaveTextContent('Restored notes for 2025 and 2026.'))
+    const saved = loadState(storage)
+    expect(saved.notes).toEqual(BACKUP_NOTES)
+    expect(saved.hydroponics.notes).toBe('Mine')
+    expect(saved.hydroponics.plants).toEqual([{ id: 'p1', name: 'Basil', notes: 'B' }])
+  })
+
+  it('says there are no notes for a version 2 backup with nothing in it', async () => {
+    const { user } = renderNotes(storageWith(MINE))
+    await user.upload(fileInput(), hydroFile({}, { notes: ' ', plants: [] }))
+    await waitFor(() => expect(message()).toHaveTextContent('That backup has no notes.'))
   })
 })

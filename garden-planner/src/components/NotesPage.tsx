@@ -11,6 +11,8 @@ import {
   type PlantNote,
 } from '../lib/notes'
 import type { IsoDate } from '../lib/dates'
+import type { HydroponicsState } from '../lib/hydroponics'
+import type { BackupContents } from '../lib/notesBackup'
 import { pageHash } from '../lib/pages'
 import { NotesBackup } from './NotesBackup'
 
@@ -26,8 +28,10 @@ type Props = {
   saveFailed: boolean
   /** Today's local date, for naming backup files. */
   today: IsoDate
-  /** Swaps each of `years`, whole, for the backup's notes. */
-  onRestore: (backup: Notes, years: string[]) => void
+  /** The hydroponics state, whose notes are backed up and restored with the year notes. */
+  hydroponics: HydroponicsState
+  /** Swaps each of `years`, whole, for the backup's notes; merges hydroponics notes if asked. */
+  onRestore: (backup: BackupContents, years: string[], withHydroponics: boolean) => void
 }
 
 export function NotesPage({
@@ -38,6 +42,7 @@ export function NotesPage({
   onPlantChange,
   saveFailed,
   today,
+  hydroponics,
   onRestore,
 }: Props) {
   const [year, setYear] = useState(currentYear)
@@ -128,7 +133,7 @@ export function NotesPage({
         )}
       </section>
 
-      <NotesBackup notes={notes} today={today} onRestore={onRestore} />
+      <NotesBackup notes={notes} hydroponics={hydroponics} today={today} onRestore={onRestore} />
     </>
   )
 }

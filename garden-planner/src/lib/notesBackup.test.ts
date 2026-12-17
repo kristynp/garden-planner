@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_NOTE_LENGTH, type Notes } from './notes'
+import { defaultHydroponics, emptyUnit, type HydroNotes, type HydroponicsState } from './hydroponics'
 import {
   BACKUP_ERRORS,
+  BACKUP_VERSION,
+  hasConflicts,
+  isEmptyPlan,
+  planFullRestore,
+  restoredItems,
   buildNotesBackup,
   conflictMessage,
   conflictsChangedMessage,
@@ -42,9 +48,10 @@ describe('buildNotesBackup', () => {
     expect(JSON.parse(text)).toEqual({
       app: 'garden-planner',
       kind: 'notes',
-      version: 1,
+      version: 2,
       exportedOn: '2026-12-07',
       notes: NOTES,
+      hydroponics: { notes: '', plants: [] },
     })
     expect(text).toContain('\n  "app": "garden-planner",\n')
     expect(text.endsWith('}\n')).toBe(true)
@@ -102,7 +109,7 @@ describe('parseNotesBackup', () => {
     expect(parseNotesBackup(text)).toEqual({ ok: false, error: BACKUP_ERRORS.notBackup })
   })
 
-  it.each([2, 10])('says version %i was made by a newer version', (version) => {
+  it.each([3, 10])('says version %i was made by a newer version', (version) => {
     expect(parseNotesBackup(backupText({ version, notes: NOTES }))).toEqual({
       ok: false,
       error: BACKUP_ERRORS.newerVersion,
@@ -322,5 +329,160 @@ describe('conflictsChangedMessage', () => {
     expect(conflictsChangedMessage(before, { newYears: ['2026'], conflictYears: ['2025'] })).toBe(
       'Your notes changed while this was open: you now also have notes for 2025, and you no longer have notes for 2026.',
     )
+  })
+})
+
+const HYDRO: HydroNotes = {
+  notes: 'Top off on Sundays.',
+  plants: [
+    { id: 'p1', name: 'Basil', notes: 'Grew fast.' },
+    { id: 'p2', name: 'Lemon balm', notes: '' },
+  ],
+}
+
+function hydroState(fields: Partial<HydroponicsState>): HydroponicsState {
+  return { ...defaultHydroponics(), ...fields }
+}
+
+describe('hydroponics notes in backups', () => {
+  it('writes version 2 with the hydroponics notes and plants, but not the slots', () => {
+    const text = buildNotesBackup(NOTES, '2026-12-07', HYDRO)
+    const data = JSON.parse(text)
+    expect(BACKUP_VERSION).toBe(2)
+    expect(data.version).toBe(2)
+    expect(data.hydroponics).toEqual(HYDRO)
+    expect(JSON.stringify(data)).not.toContain('units')
+  })
+
+  it('round-trips hydroponics notes through parseNotesBackup', () => {
+    expect(parseNotesBackup(buildNotesBackup(NOTES, '2026-12-07', HYDRO))).toEqual({
+      ok: true,
+      notes: NOTES,
+      hydroponics: HYDRO,
+    })
+  })
+
+  it('keeps plants from a hand-edited file that have no ids', () => {
+    const text = JSON.stringify({
+      ...JSON.parse(buildNotesBackup(NOTES, '2026-12-07', HYDRO)),
+      hydroponics: { notes: '', plants: [{ name: 'Thai basil', notes: 'Loved it.' }, { name: 'Mint' }] },
+    })
+    const parsed = parseNotesBackup(text)
+    expect(parsed.ok && parsed.hydroponics?.plants.map((p) => p.name)).toEqual(['Thai basil', 'Mint'])
+  })
+
+  it('leaves hydroponics out of the parsed backup when it has none', () => {
+    const parsed = parseNotesBackup(buildNotesBackup(NOTES, '2026-12-07', { notes: ' ', plants: [] }))
+    expect(parsed).toEqual({ ok: true, notes: NOTES })
+    expect(parsed.ok && 'hydroponics' in parsed).toBe(false)
+  })
+
+  it('reads a version 1 file exactly as before, ignoring any hydroponics field', () => {
+    expect(parseNotesBackup(backupText({ notes: NOTES, hydroponics: HYDRO }))).toEqual({
+      ok: true,
+      notes: NOTES,
+    })
+  })
+
+  it('sanitizes version 2 hydroponics data like a saved state, keeping the year notes', () => {
+    const text = backupText({
+      version: 2,
+      notes: NOTES,
+      hydroponics: {
+        notes: 42,
+        plants: [
+          { id: 'p1', name: 'basil', notes: 'B' },
+          { id: 'p2', name: 'BASIL', notes: 'duplicate' },
+          // Backup ids are replaced, so a bad id doesn't drop the plant.
+          { id: 'nope', name: 'Shiso', notes: 'x'.repeat(MAX_NOTE_LENGTH + 1) },
+          { id: 'p3', name: '', notes: '' },
+          { id: 'p4', name: 'shiso', notes: 'duplicate' },
+        ],
+        units: { low: [{ kind: 'catalog', id: 'basil' }] },
+      },
+    })
+    const parsed = parseNotesBackup(text)
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) return
+    expect(parsed.notes).toEqual(NOTES)
+    expect(parsed.hydroponics?.notes).toBe('')
+    expect(parsed.hydroponics?.plants.map((p) => [p.id, p.name])).toEqual([
+      ['p1', 'Basil'],
+      ['p3', 'Shiso'],
+    ])
+    expect(parsed.hydroponics?.plants[1].notes).toHaveLength(MAX_NOTE_LENGTH)
+  })
+
+  it.each([null, 'x', [1], 3])('ignores version 2 hydroponics data that is %j', (hydroponics) => {
+    expect(parseNotesBackup(backupText({ version: 2, notes: NOTES, hydroponics }))).toEqual({
+      ok: true,
+      notes: NOTES,
+    })
+  })
+})
+
+describe('planFullRestore', () => {
+  const empty = { notes: {}, hydroponics: defaultHydroponics() }
+
+  it('matches planRestore for a backup without hydroponics notes', () => {
+    const plan = planFullRestore({ notes: { '2025': NOTES['2025'] }, hydroponics: defaultHydroponics() }, { notes: NOTES })
+    expect(plan).toEqual({ newYears: ['2026'], conflictYears: ['2025'] })
+    expect('hydroponics' in plan).toBe(false)
+    expect(restoredItems(plan)).toEqual(['2025', '2026'])
+  })
+
+  it('adds hydroponics notes without asking when they replace nothing here', () => {
+    const plan = planFullRestore(empty, { notes: {}, hydroponics: HYDRO })
+    expect(plan).toEqual({ newYears: [], conflictYears: [], hydroponics: 'new' })
+    expect(hasConflicts(plan)).toBe(false)
+    expect(isEmptyPlan(plan)).toBe(false)
+    expect(restoredItems(plan)).toEqual(['hydroponics'])
+    expect(restoredMessage(restoredItems(plan))).toBe('Restored notes for hydroponics.')
+  })
+
+  it('asks first when hydroponics notes would replace text here', () => {
+    const current = { notes: {}, hydroponics: hydroState({ notes: 'Mine' }) }
+    const plan = planFullRestore(current, { notes: NOTES, hydroponics: HYDRO })
+    expect(plan.hydroponics).toBe('conflict')
+    expect(hasConflicts(plan)).toBe(true)
+    expect(conflictMessage(plan)).toBe(
+      'This backup has notes for 2025, 2026 and hydroponics. You already have notes for hydroponics here.',
+    )
+    expect(replaceButtonLabel(plan)).toBe('Replace notes for hydroponics with the backup')
+  })
+
+  it('names years first, then hydroponics, in messages', () => {
+    const plan = { newYears: ['2025'], conflictYears: ['2026'], hydroponics: 'conflict' as const }
+    expect(conflictMessage(plan)).toBe(
+      'This backup has notes for 2025, 2026 and hydroponics. You already have notes for 2026 and hydroponics here.',
+    )
+    expect(replaceButtonLabel(plan)).toBe('Replace notes for 2026 and hydroponics with the backup')
+    expect(restoredMessage(restoredItems(plan))).toBe('Restored notes for 2025, 2026 and hydroponics.')
+  })
+
+  it('is empty when the backup has nothing at all', () => {
+    expect(isEmptyPlan(planFullRestore(empty, { notes: {} }))).toBe(true)
+  })
+
+  it('counts a hydroponics conflict appearing or going away as a change', () => {
+    const before = { newYears: [], conflictYears: ['2026'] }
+    const after = { newYears: [], conflictYears: ['2026'], hydroponics: 'conflict' as const }
+    expect(sameConflicts(before, after)).toBe(false)
+    expect(sameConflicts(after, { ...after })).toBe(true)
+    // A new (not conflicting) hydroponics restore doesn't change what is replaced.
+    expect(sameConflicts(before, { ...before, hydroponics: 'new' })).toBe(true)
+    expect(conflictsChangedMessage(before, after)).toBe(
+      'Your notes changed while this was open: you now also have notes for hydroponics.',
+    )
+    expect(conflictsChangedMessage(after, before)).toBe(
+      'Your notes changed while this was open: you no longer have notes for hydroponics.',
+    )
+  })
+
+  it('ignores the slots here when planning', () => {
+    const low = emptyUnit()
+    low[0] = { kind: 'catalog', id: 'basil' }
+    const current = { notes: {}, hydroponics: hydroState({ units: { low, high: emptyUnit() } }) }
+    expect(planFullRestore(current, { notes: {}, hydroponics: HYDRO }).hydroponics).toBe('new')
   })
 })

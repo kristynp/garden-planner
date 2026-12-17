@@ -1,20 +1,25 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import type { IsoDate } from '../lib/dates'
+import { hasHydroNotes, hydroNotesOf, type HydroponicsState } from '../lib/hydroponics'
 import { pruneNotes, type Notes } from '../lib/notes'
 import {
   BACKUP_ERRORS,
   buildNotesBackup,
   conflictMessage,
   conflictsChangedMessage,
+  hasConflicts,
+  isEmptyPlan,
   MAX_BACKUP_BYTES,
   NO_NOTES_IN_BACKUP,
   notesBackupFileName,
   parseNotesBackup,
-  planRestore,
+  planFullRestore,
   replaceButtonLabel,
   RESTORE_CANCELLED,
+  restoredItems,
   restoredMessage,
   sameConflicts,
+  type BackupContents,
   type RestorePlan,
 } from '../lib/notesBackup'
 import { downloadFile } from './downloadFile'
@@ -24,23 +29,29 @@ const ANNOUNCE_DELAY_MS = 100
 
 type Props = {
   notes: Notes
+  /** The hydroponics state; its notes and plant list are backed up too (not its slots). */
+  hydroponics: HydroponicsState
   today: IsoDate
-  /** Swaps each of `years` in the saved notes, whole, for the backup's notes. */
-  onRestore: (backup: Notes, years: string[]) => void
+  /**
+   * Swaps each of `years` in the saved notes, whole, for the backup's notes, and when
+   * `withHydroponics` is true merges in the backup's hydroponics notes (see
+   * restoreHydroNotes).
+   */
+  onRestore: (backup: BackupContents, years: string[], withHydroponics: boolean) => void
 }
 
 type Message = { text: string; isError: boolean }
 
 /** A restore waiting for the user to confirm replacing years that already have notes. */
 type PendingRestore = {
-  backup: Notes
+  backup: BackupContents
   plan: RestorePlan
   /** Set when the user's notes changed while the confirmation was open (see handleReplace). */
   changed?: string
 }
 
 /** The Notes page's Backup card: download notes as a JSON file, and restore from one. */
-export function NotesBackup({ notes, today, onRestore }: Props) {
+export function NotesBackup({ notes, hydroponics, today, onRestore }: Props) {
   const [message, setMessage] = useState<Message | undefined>(undefined)
   const [pending, setPending] = useState<PendingRestore | undefined>(undefined)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -50,16 +61,23 @@ export function NotesBackup({ notes, today, onRestore }: Props) {
   const attempt = useRef(0)
   // The latest notes, for plans made after an await or while the confirmation is open: the
   // user can keep typing meanwhile, and a plan from older notes could overwrite that text.
-  const latestNotes = useRef(notes)
-  const hasNotes = Object.keys(pruneNotes(notes)).length > 0
+  const latest = useRef({ notes, hydroponics })
+  const hasNotes =
+    Object.keys(pruneNotes(notes)).length > 0 || hasHydroNotes(hydroNotesOf(hydroponics))
 
   useEffect(() => {
-    latestNotes.current = notes
-  }, [notes])
+    latest.current = { notes, hydroponics }
+  }, [notes, hydroponics])
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  function planAgainstLatest(backup: Notes): RestorePlan {
-    return planRestore(latestNotes.current, backup)
+  function planAgainstLatest(backup: BackupContents): RestorePlan {
+    return planFullRestore(latest.current, backup)
+  }
+
+  function restore(backup: BackupContents, plan: RestorePlan) {
+    const years = [...plan.newYears, ...plan.conflictYears].sort()
+    onRestore(backup, years, plan.hydroponics !== undefined)
+    announce(restoredMessage(restoredItems(plan)))
   }
 
   // Move focus to the confirmation's message when it appears, so it's read out.
@@ -80,7 +98,7 @@ export function NotesBackup({ notes, today, onRestore }: Props) {
 
   function handleDownload() {
     downloadFile(
-      buildNotesBackup(notes, today),
+      buildNotesBackup(notes, today, hydroNotesOf(hydroponics)),
       notesBackupFileName(today),
       'application/json;charset=utf-8',
     )
@@ -115,15 +133,18 @@ export function NotesBackup({ notes, today, onRestore }: Props) {
       announce(parsed.error, true)
       return
     }
-    const plan = planAgainstLatest(parsed.notes)
-    if (plan.newYears.length === 0 && plan.conflictYears.length === 0) {
+    const backup: BackupContents =
+      parsed.hydroponics === undefined
+        ? { notes: parsed.notes }
+        : { notes: parsed.notes, hydroponics: parsed.hydroponics }
+    const plan = planAgainstLatest(backup)
+    if (isEmptyPlan(plan)) {
       announce(NO_NOTES_IN_BACKUP)
-    } else if (plan.conflictYears.length > 0) {
+    } else if (hasConflicts(plan)) {
       // Nothing changes until the user chooses, not even the new years.
-      setPending({ backup: parsed.notes, plan })
+      setPending({ backup, plan })
     } else {
-      onRestore(parsed.notes, plan.newYears)
-      announce(restoredMessage(plan.newYears))
+      restore(backup, plan)
     }
   }
 
@@ -133,7 +154,7 @@ export function NotesBackup({ notes, today, onRestore }: Props) {
     // If that changed which years would be replaced, ask again instead of replacing years
     // the user wasn't told about. With no conflicts left, nothing here would be overwritten.
     const plan = planAgainstLatest(pending.backup)
-    if (plan.conflictYears.length > 0 && !sameConflicts(pending.plan, plan)) {
+    if (hasConflicts(plan) && !sameConflicts(pending.plan, plan)) {
       setPending({
         backup: pending.backup,
         plan,
@@ -141,10 +162,8 @@ export function NotesBackup({ notes, today, onRestore }: Props) {
       })
       return
     }
-    const years = [...plan.newYears, ...plan.conflictYears].sort()
-    onRestore(pending.backup, years)
+    restore(pending.backup, plan)
     setPending(undefined)
-    announce(restoredMessage(years))
     inputRef.current?.focus()
   }
 
@@ -161,9 +180,9 @@ export function NotesBackup({ notes, today, onRestore }: Props) {
     <section className="card notes-backup" aria-labelledby="backup-heading">
       <h3 id="backup-heading">Back up and restore</h3>
       <p className="hint">
-        Notes are stored only in this browser, so clearing browsing data or switching computers
-        loses them. Download a backup now and then. Backup files stay on your device; nothing is
-        uploaded.
+        Notes, including your hydroponics notes and plant list, are stored only in this
+        browser, so clearing browsing data or switching computers loses them. Download a
+        backup now and then. Backup files stay on your device; nothing is uploaded.
       </p>
       {hasNotes ? (
         <button type="button" className="backup-download" onClick={handleDownload}>
@@ -185,7 +204,8 @@ export function NotesBackup({ notes, today, onRestore }: Props) {
         />
         <p id="restore-hint" className="hint">
           Years you don’t have notes for are added. A year you already have notes for is
-          replaced whole, not merged, and you’ll be asked first.
+          replaced whole, not merged, and you’ll be asked first. Hydroponics plants are matched
+          by name and none are removed; your units’ slots don’t change.
         </p>
       </div>
 

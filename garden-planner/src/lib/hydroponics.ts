@@ -379,3 +379,67 @@ export function sanitizeHydroponics(raw: unknown): HydroponicsState {
   for (const unit of HYDRO_UNITS) state.units[unit] = sanitizeUnit(units[unit], entrySlots)
   return state
 }
+
+/**
+ * The hydroponics notes that go in a notes backup: the general notes and the plant list,
+ * with each plant's notes. Unit slots are left out (see buildNotesBackup).
+ */
+export type HydroNotes = { notes: string; plants: HydroPlantEntry[] }
+
+/** The hydroponics notes part of the state. */
+export function hydroNotesOf(state: HydroponicsState): HydroNotes {
+  return { notes: state.notes, plants: state.plants }
+}
+
+function isBlank(text: string): boolean {
+  return text.trim() === ''
+}
+
+/** Whether there are any hydroponics notes: general notes, or at least one plant. */
+export function hasHydroNotes(hydro: HydroNotes): boolean {
+  return !isBlank(hydro.notes) || hydro.plants.length > 0
+}
+
+/** The plant here with the same name as `name` (ignoring case and extra spaces). */
+function entryNamed(plants: readonly HydroPlantEntry[], name: string): HydroPlantEntry | undefined {
+  const key = nameKey(name)
+  return plants.find((e) => nameKey(e.name) === key)
+}
+
+/**
+ * Whether restoring `backup` (see restoreHydroNotes) would replace any text here: the
+ * general notes, or a same-named plant's notes, where both sides have different, non-blank
+ * text.
+ */
+export function hydroRestoreConflicts(current: HydroponicsState, backup: HydroNotes): boolean {
+  const replaces = (here: string, there: string) => !isBlank(here) && !isBlank(there) && here !== there
+  if (replaces(current.notes, backup.notes)) return true
+  return backup.plants.some((plant) => {
+    const here = entryNamed(current.plants, plant.name)
+    return here !== undefined && replaces(here.notes, plant.notes)
+  })
+}
+
+/**
+ * Restores hydroponics notes from a backup, merging plants by name (ignoring case):
+ * - the backup's general notes replace these, unless the backup's are blank;
+ * - a plant in both keeps its id (so its unit slots stay) and takes the backup's notes,
+ *   unless the backup's are blank;
+ * - a plant only in the backup is added, with a new id;
+ * - a plant only here is kept, notes and slots unchanged.
+ * Unit slots are never changed. Blank backup text never erases text here.
+ */
+export function restoreHydroNotes(current: HydroponicsState, backup: HydroNotes): HydroponicsState {
+  let state: HydroponicsState = isBlank(backup.notes) ? current : { ...current, notes: backup.notes }
+  for (const plant of backup.plants) {
+    const here = entryNamed(state.plants, plant.name)
+    if (here !== undefined) {
+      if (!isBlank(plant.notes)) state = setEntryNotes(state, here.id, plant.notes)
+      continue
+    }
+    const added = addEntry(state, plant.name)
+    if (!added.ok) continue
+    state = setEntryNotes(added.state, added.entry.id, plant.notes)
+  }
+  return state
+}
