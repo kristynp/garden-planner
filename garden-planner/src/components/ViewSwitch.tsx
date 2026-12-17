@@ -1,4 +1,5 @@
 import type { ViewMode } from '../lib/storage'
+import { ToggleSwitch } from './ToggleSwitch'
 
 type Props = {
   view: ViewMode
@@ -11,20 +12,7 @@ const OPTIONS: { value: ViewMode; label: string }[] = [
   { value: 'month', label: 'Month' },
 ]
 
-/** Toggle buttons (aria-pressed), not the tabs pattern: each just picks a view. */
+/** The My plan schedule's List / Week / Month switch. */
 export function ViewSwitch({ view, onChange }: Props) {
-  return (
-    <div role="group" aria-label="Schedule view" className="button-row view-switch">
-      {OPTIONS.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={view === option.value}
-          onClick={() => onChange(option.value)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  )
+  return <ToggleSwitch label="Schedule view" options={OPTIONS} value={view} onChange={onChange} />
 }
