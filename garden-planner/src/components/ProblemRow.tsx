@@ -1,3 +1,4 @@
+import { problemRowId, type LookAlikeItem } from '../lib/lookAlikes'
 import type { PhotoCredit, ProblemInfo } from '../lib/problems'
 import { SmallPhoto } from './PlantPhoto'
 
@@ -10,17 +11,19 @@ type Props = {
   photoUrl: string | undefined
   /** An optional line under the name in the summary, e.g. "Affects: Tomato". */
   detail?: string
+  /** "Could also be" look-alikes (see lookAlikeItems), shown after What to do. */
+  lookAlikes?: readonly LookAlikeItem[]
 }
 
 /**
  * One problem as a native disclosure, used by the Plant health and Hydroponics pages: the
  * summary row shows a small decorative photo, the name and an optional detail line; the body
- * shows a larger photo (when there is one), the signs and what to do.
+ * shows a larger photo (when there is one), the signs, what to do and any look-alikes.
  */
-export function ProblemRow({ problem, photoUrl, detail }: Props) {
+export function ProblemRow({ problem, photoUrl, detail, lookAlikes = [] }: Props) {
   return (
     <li>
-      <details className="problem">
+      <details className="problem" id={problemRowId(problem.id)}>
         <summary>
           <span className="problem-icon" aria-hidden="true" />
           <SmallPhoto url={photoUrl} />
@@ -44,6 +47,33 @@ export function ProblemRow({ problem, photoUrl, detail }: Props) {
                 <li key={step}>{step}</li>
               ))}
             </ul>
+            {lookAlikes.length > 0 && (
+              <>
+                <h4>Could also be</h4>
+                <ul className="problem-lookalikes">
+                  {lookAlikes.map((item) => (
+                    <li key={item.id}>
+                      {item.shown ? (
+                        <button
+                          type="button"
+                          className="link-button"
+                          onClick={() => openProblemRow(item.id)}
+                        >
+                          {item.name}
+                        </button>
+                      ) : (
+                        // Its row isn't on the page (filtered out), so there's nothing to open.
+                        <span className="problem-lookalike-name">
+                          {item.name}
+                          <span className="visually-hidden"> (not listed: filtered to your garden)</span>
+                        </span>
+                      )}
+                      : {item.how}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </div>
         </div>
       </details>
@@ -87,4 +117,26 @@ function PhotoCreditText({ credit }: { credit: PhotoCredit }) {
       <a href={credit.licenseUrl}>{credit.license}</a>, cropped
     </>
   )
+}
+
+/**
+ * Opens another problem's row, scrolls it into view (instantly under reduced motion) and
+ * moves focus to its summary, so keyboard and screen reader users land on it. It doesn't
+ * touch the URL hash, which picks the page and view, so the page stays as it is and Back
+ * still leaves the page as usual.
+ */
+function openProblemRow(problemId: string) {
+  const details = document.getElementById(problemRowId(problemId))
+  if (!(details instanceof HTMLDetailsElement)) return
+  details.open = true
+  const summary = details.querySelector('summary')
+  if (summary === null) return
+  const reduceMotion =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  summary.focus({ preventScroll: true })
+  // Not implemented in every environment (e.g. jsdom in tests).
+  if (typeof summary.scrollIntoView === 'function') {
+    summary.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
+  }
 }

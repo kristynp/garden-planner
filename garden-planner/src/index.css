@@ -1634,6 +1634,37 @@ body {
   padding-left: 1.25rem;
 }
 
+/* "Could also be": each look-alike's name is a button that opens its row, styled as an
+   inline link (--link 5.4:1 on surface, underlined, so not color alone) since it sits in a
+   sentence; as inline text it falls under the target-size exception (2.5.8). Hover thickens
+   the underline. The global 3px focus ring applies. A look-alike that's filtered out of the
+   list is plain semi-bold text instead. */
+.link-button {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  background: none;
+  box-shadow: none;
+  text-decoration-thickness: 2px;
+}
+
+.problem-lookalike-name {
+  font-weight: 600;
+}
+
 /* Hydroponics page. The nutrient tables are kept quiet like the task tables: no borders or
    stripes, hairline row dividers in --divider (decorative), small --text-muted headers (7.3:1
    on surface). Numbers are tabular so ranges line up, and never break at the en dash.

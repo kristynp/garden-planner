@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { hydroProblemPhotoUrl } from '../lib/hydroProblemPhotos'
 import { HYDRO_PROBLEMS } from '../lib/hydroProblems'
+import { lookAlikeItems } from '../lib/lookAlikes'
 import {
   PLANT_HEALTH_VIEW_NAMES,
   PLANT_HEALTH_VIEWS,
@@ -27,6 +28,9 @@ type Props = {
   view: PlantHealthView
   onViewChange: (view: PlantHealthView) => void
 }
+
+/** Every hydroponic problem is always shown, so every look-alike can be opened. */
+const HYDRO_IDS: ReadonlySet<string> = new Set(HYDRO_PROBLEMS.map((p) => p.id))
 
 const VIEW_OPTIONS = PLANT_HEALTH_VIEWS.map((value) => ({
   value,
@@ -69,6 +73,8 @@ export function ProblemsPage({ gardenPlantIds, view, onViewChange }: Props) {
   const filtering = hasGarden && onlyMine
   const shown = filtering ? problemsForPlants(PROBLEMS, gardenPlantIds) : PROBLEMS
   const groups = groupProblemsByKind(shown)
+  // A look-alike filtered out of the list is named without a link (see lookAlikeItems).
+  const shownIds = new Set(shown.map((p) => p.id))
 
   function handleFilterChange(checked: boolean) {
     setOnlyMine(checked)
@@ -101,6 +107,7 @@ export function ProblemsPage({ gardenPlantIds, view, onViewChange }: Props) {
                 key={problem.id}
                 problem={problem}
                 photoUrl={hydroProblemPhotoUrl(problem.id)}
+                lookAlikes={lookAlikeItems(problem, HYDRO_PROBLEMS, HYDRO_IDS)}
               />
             ))}
           </ul>
@@ -144,6 +151,7 @@ export function ProblemsPage({ gardenPlantIds, view, onViewChange }: Props) {
                   problem={problem}
                   photoUrl={problemPhotoUrl(problem.id)}
                   detail={`Affects: ${affectsText(problem)}`}
+                  lookAlikes={lookAlikeItems(problem, PROBLEMS, shownIds)}
                 />
               ))}
             </ul>
