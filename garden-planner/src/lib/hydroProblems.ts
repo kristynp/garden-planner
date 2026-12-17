@@ -18,6 +18,12 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
       'Clean off the algae, and change the solution.',
       'Algae competes with plants for nutrients and oxygen, so don’t ignore it.',
     ],
+    lookAlikes: [
+      {
+        id: 'salt-buildup',
+        how: 'White and crusty, not green or slimy.',
+      },
+    ],
   },
   {
     id: 'aphids',
@@ -34,6 +40,16 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
       'Check new plants before adding them to a unit.',
     ],
     photoAlt: 'Clusters of black aphids on broad bean flowers and stems.',
+    lookAlikes: [
+      {
+        id: 'powdery-mildew',
+        how: 'White powder that wipes off and doesn’t move.',
+      },
+      {
+        id: 'whiteflies',
+        how: 'Tiny white insects that fly up when the plant is brushed.',
+      },
+    ],
   },
   {
     id: 'damping-off',
@@ -56,6 +72,12 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
       sourceUrl:
         'https://commons.wikimedia.org/wiki/File:Pythium_5361373.png',
     },
+    lookAlikes: [
+      {
+        id: 'root-rot',
+        how: 'Older plants with brown, slimy roots.',
+      },
+    ],
   },
   {
     id: 'downy-mildew',
@@ -79,6 +101,16 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
       sourceUrl:
         'https://commons.wikimedia.org/wiki/File:Pseudoperonospora_cubensis_host_symptones.jpg',
     },
+    lookAlikes: [
+      {
+        id: 'powdery-mildew',
+        how: 'White powder on top of the leaf that wipes off, without yellow angular patches.',
+      },
+      {
+        id: 'pale-leaves',
+        how: 'Even paling of the leaves, with no patches or fuzz; check EC and pH.',
+      },
+    ],
   },
   {
     id: 'fungus-gnats',
@@ -107,6 +139,12 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
       'Keep humidity moderate.',
       'Clean up fallen leaves from trays and lids.',
     ],
+    lookAlikes: [
+      {
+        id: 'powdery-mildew',
+        how: 'Dry white powder on top of the leaves, not soft rot.',
+      },
+    ],
   },
   {
     id: 'light-burn',
@@ -119,6 +157,12 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
       'Raise the light or lower the plants.',
       'Shorten the hours the light is on if plants are close to it.',
       'Trim badly bleached leaves; new growth will come in normally.',
+    ],
+    lookAlikes: [
+      {
+        id: 'nutrient-burn',
+        how: 'Brown, crisp tips throughout the plant, with EC above range.',
+      },
     ],
   },
   {
@@ -135,6 +179,16 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
       'If it’s well above the range, replace the solution with a fresh, weaker mix.',
       'Remember that EC rises as water evaporates, so top off with plain water between changes.',
     ],
+    lookAlikes: [
+      {
+        id: 'tip-burn',
+        how: 'Browning only on the young inner leaves of lettuce and greens, even with EC in range.',
+      },
+      {
+        id: 'light-burn',
+        how: 'Bleaching only on the top leaves closest to the light.',
+      },
+    ],
   },
   {
     id: 'pale-leaves',
@@ -148,6 +202,16 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
       'Check pH first: if it’s out of range, plants can’t take up nutrients even when they’re there.',
       'Bring pH back into range, then check EC.',
       'If EC is low, raise it gradually with more nutrients.',
+    ],
+    lookAlikes: [
+      {
+        id: 'stretching',
+        how: 'Pale new growth on long, thin stems; more light is the fix.',
+      },
+      {
+        id: 'light-burn',
+        how: 'Paleness only at the top, closest to the light.',
+      },
     ],
   },
   {
@@ -181,6 +245,20 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
       'On brassicas, check for gray, waxy cabbage aphids, which look similar but move.',
     ],
     photoAlt: 'Pumpkin leaves dusted with white powdery patches.',
+    lookAlikes: [
+      {
+        id: 'downy-mildew',
+        how: 'Yellow patches on top of the leaf with gray or purple fuzz underneath.',
+      },
+      {
+        id: 'aphids',
+        how: 'Gray, waxy clusters on brassicas that move when you look closely.',
+      },
+      {
+        id: 'salt-buildup',
+        how: 'Crusty white spots where solution splashed, which don’t spread.',
+      },
+    ],
   },
   {
     id: 'root-rot',
@@ -196,6 +274,12 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
       'Keep the water between 65 and 70°F (18 to 21°C); warm water holds less oxygen.',
       'Add or check aeration, such as an air stone.',
       'Keep light out of the reservoir.',
+    ],
+    lookAlikes: [
+      {
+        id: 'wilting',
+        how: 'Sudden wilting with healthy white roots; check the pump, water level and temperature.',
+      },
     ],
   },
   {
@@ -226,6 +310,12 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
       'Raise the humidity a little if the room is very dry.',
     ],
     photoAlt: 'A spider mite on a leaf, seen up close.',
+    lookAlikes: [
+      {
+        id: 'thrips',
+        how: 'Silvery streaks with tiny black specks.',
+      },
+    ],
   },
   {
     id: 'stretching',
@@ -239,6 +329,12 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
       'Run the light longer each day, within what the plant likes.',
       'Check that the light isn’t old or dimmed.',
     ],
+    lookAlikes: [
+      {
+        id: 'pale-leaves',
+        how: 'Pale leaves on normal-length stems; check EC and pH.',
+      },
+    ],
   },
   {
     id: 'wilting',
@@ -249,6 +345,12 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
       'Check that the water level reaches the roots.',
       'Check the water temperature; warm water holds less oxygen.',
       'Keep a spare air pump on hand.',
+    ],
+    lookAlikes: [
+      {
+        id: 'root-rot',
+        how: 'Brown, slimy roots that may smell.',
+      },
     ],
   },
   {
@@ -262,6 +364,12 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
       'Hang blue or yellow sticky traps near the plants.',
       'Rinse leaves, and remove badly damaged ones.',
       'Spray insecticidal soap labeled for edible plants, and repeat weekly.',
+    ],
+    lookAlikes: [
+      {
+        id: 'spider-mites',
+        how: 'Fine pale speckles with webbing, without silvery streaks or black specks.',
+      },
     ],
   },
   {
@@ -277,6 +385,12 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
       'Keep EC within range; too high makes it worse.',
       'Harvest a little earlier.',
     ],
+    lookAlikes: [
+      {
+        id: 'nutrient-burn',
+        how: 'Brown tips and edges on older leaves too, with EC above range.',
+      },
+    ],
   },
   {
     id: 'salt-buildup',
@@ -286,6 +400,16 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
       'Wipe it off.',
       'Flush the grow media with plain, pH-adjusted water.',
       'Keep EC within range so it doesn’t keep building up.',
+    ],
+    lookAlikes: [
+      {
+        id: 'algae',
+        how: 'Green or brown and slimy.',
+      },
+      {
+        id: 'powdery-mildew',
+        how: 'Powder on leaves that spreads and wipes off soft.',
+      },
     ],
   },
   {
@@ -299,6 +423,12 @@ export const HYDRO_PROBLEMS: readonly ProblemInfo[] = [
       'Hang yellow sticky traps near the plants.',
       'Vacuum adults gently with a handheld vacuum in the morning.',
       'Spray insecticidal soap labeled for edible plants under the leaves, and repeat weekly.',
+    ],
+    lookAlikes: [
+      {
+        id: 'aphids',
+        how: 'Clusters that stay put on stems and leaves rather than flying.',
+      },
     ],
   },
 ]

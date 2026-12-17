@@ -28,7 +28,15 @@ export type ProblemInfo = {
    * Recorded in the photo folder's CREDITS.md too.
    */
   photoCredit?: PhotoCredit
+  /**
+   * Other problems in the same catalog that are easy to mistake for this one, each with one
+   * sentence on how to tell it apart. Shown as "Could also be" in the open row.
+   */
+  lookAlikes?: readonly LookAlike[]
 }
+
+/** A problem that looks similar: its id in the same catalog, and how to tell it apart. */
+export type LookAlike = { id: string; how: string }
 
 /** Who made a CC BY photo, under which license, and its Wikimedia Commons page. */
 export type PhotoCredit = {
@@ -115,6 +123,16 @@ export const PROBLEMS: readonly Problem[] = [
       'Soak harvested broccoli in salt water for a few minutes to bring out hidden caterpillars.',
     ],
     photoAlt: 'A velvety green caterpillar lying along a leaf vein.',
+    lookAlikes: [
+      {
+        id: 'slugs',
+        how: 'Ragged holes with slime trails, made overnight.',
+      },
+      {
+        id: 'flea-beetle',
+        how: 'Many tiny round holes rather than large ragged ones.',
+      },
+    ],
   },
   {
     id: 'cucumber-beetle',
@@ -142,6 +160,12 @@ export const PROBLEMS: readonly Problem[] = [
       'Clear away plant debris in fall, where adults spend the winter.',
     ],
     photoAlt: 'A yellow cucumber beetle with black stripes on a leaf.',
+    lookAlikes: [
+      {
+        id: 'squash-vine-borer',
+        how: 'A sudden wilt with a hole and sawdust-like droppings near the base of the stem.',
+      },
+    ],
   },
   {
     id: 'flea-beetle',
@@ -159,6 +183,16 @@ export const PROBLEMS: readonly Problem[] = [
       'Yellow sticky traps catch many adults.',
     ],
     photoAlt: 'A tiny shiny black flea beetle on a leaf.',
+    lookAlikes: [
+      {
+        id: 'slugs',
+        how: 'Larger, ragged holes with smooth edges and slime trails, made overnight.',
+      },
+      {
+        id: 'cabbage-worm',
+        how: 'Larger, irregular holes, green caterpillars and dark droppings.',
+      },
+    ],
   },
   {
     id: 'slugs',
@@ -178,6 +212,16 @@ export const PROBLEMS: readonly Problem[] = [
       'Clear hiding places such as weeds and debris near beds.',
     ],
     photoAlt: 'Several slugs, collected from one head of garden lettuce.',
+    lookAlikes: [
+      {
+        id: 'flea-beetle',
+        how: 'Many tiny round holes and tiny beetles that jump.',
+      },
+      {
+        id: 'cabbage-worm',
+        how: 'Green caterpillars and dark droppings, with damage during the day too.',
+      },
+    ],
   },
   {
     id: 'spider-mites',
@@ -197,6 +241,12 @@ export const PROBLEMS: readonly Problem[] = [
       'Avoid broad-spectrum insecticides, which kill the predators that eat mites.',
     ],
     photoAlt: 'A spider mite on a leaf, seen up close.',
+    lookAlikes: [
+      {
+        id: 'yellow-leaves',
+        how: 'Even yellowing of the older leaves, without speckles or webbing.',
+      },
+    ],
   },
   {
     id: 'squash-bug',
@@ -233,6 +283,12 @@ export const PROBLEMS: readonly Problem[] = [
       'Sow a second planting in early summer, after the moths are done laying eggs.',
     ],
     photoAlt: 'A white grub inside a squash stem that has been cut open.',
+    lookAlikes: [
+      {
+        id: 'cucumber-beetle',
+        how: 'Wilting vines with striped or spotted beetles feeding, but no hole or sawdust at the base of the stem.',
+      },
+    ],
   },
   {
     id: 'tomato-hornworm',
@@ -278,6 +334,12 @@ export const PROBLEMS: readonly Problem[] = [
       sourceUrl:
         'https://commons.wikimedia.org/wiki/File:Pythium_5361373.png',
     },
+    lookAlikes: [
+      {
+        id: 'leggy-seedlings',
+        how: 'Seedlings flop because their stems are long and thin, but stay green and firm at the base.',
+      },
+    ],
   },
   {
     id: 'downy-mildew',
@@ -303,6 +365,16 @@ export const PROBLEMS: readonly Problem[] = [
       sourceUrl:
         'https://commons.wikimedia.org/wiki/File:Pseudoperonospora_cubensis_host_symptones.jpg',
     },
+    lookAlikes: [
+      {
+        id: 'powdery-mildew',
+        how: 'White powder on top of the leaf that wipes off, without yellow angular patches.',
+      },
+      {
+        id: 'yellow-leaves',
+        how: 'Even yellowing of the older leaves, with no fuzz underneath.',
+      },
+    ],
   },
   {
     id: 'early-blight',
@@ -330,6 +402,12 @@ export const PROBLEMS: readonly Problem[] = [
       sourceUrl:
         'https://commons.wikimedia.org/wiki/File:Alternaria_solani_-_leaf_lesions.jpg',
     },
+    lookAlikes: [
+      {
+        id: 'late-blight',
+        how: 'Large, greasy-looking patches that spread within days, often with white fuzz underneath.',
+      },
+    ],
   },
   {
     id: 'late-blight',
@@ -348,6 +426,12 @@ export const PROBLEMS: readonly Problem[] = [
       'Next year, choose resistant varieties.',
     ],
     photoAlt: 'Tomato fruits with brown, rotting blotches on a blighted plant.',
+    lookAlikes: [
+      {
+        id: 'early-blight',
+        how: 'Smaller brown spots with rings like a target, starting on the lowest leaves and spreading slowly.',
+      },
+    ],
   },
   {
     id: 'powdery-mildew',
@@ -377,6 +461,16 @@ export const PROBLEMS: readonly Problem[] = [
       'Late in the season it often isn’t worth treating; plants keep producing.',
     ],
     photoAlt: 'Pumpkin leaves dusted with white powdery patches.',
+    lookAlikes: [
+      {
+        id: 'downy-mildew',
+        how: 'Yellow patches on top of the leaf with gray or purple fuzz underneath; powdery mildew sits on top and wipes off.',
+      },
+      {
+        id: 'aphids',
+        how: 'Gray, waxy clusters on brassicas that move when you look closely.',
+      },
+    ],
   },
   {
     id: 'tulip-fire',
@@ -429,6 +523,12 @@ export const PROBLEMS: readonly Problem[] = [
       'Later fruit usually comes in fine once watering is steady.',
     ],
     photoAlt: 'A red tomato with a dark, sunken patch at its bottom.',
+    lookAlikes: [
+      {
+        id: 'sunscald',
+        how: 'Pale, papery patches on the side facing the sun, not the bottom.',
+      },
+    ],
   },
   {
     id: 'bolting',
@@ -535,6 +635,12 @@ export const PROBLEMS: readonly Problem[] = [
       'Tomatoes can be repotted deeper, burying part of the stem.',
       'Next time, don’t start seeds earlier than the dates in My plan.',
     ],
+    lookAlikes: [
+      {
+        id: 'damping-off',
+        how: 'Stems pinched and dark at the soil line, and seedlings collapse.',
+      },
+    ],
   },
   {
     id: 'sunscald',
@@ -549,6 +655,12 @@ export const PROBLEMS: readonly Problem[] = [
       'Keep leaves over the fruit; don’t over-prune.',
       'Use shade cloth during heat waves.',
       'The fruit is fine to eat once the damaged part is cut away.',
+    ],
+    lookAlikes: [
+      {
+        id: 'blossom-end-rot',
+        how: 'A sunken, leathery dark patch on the bottom of the fruit, not the sunny side.',
+      },
     ],
   },
   {
@@ -565,6 +677,16 @@ export const PROBLEMS: readonly Problem[] = [
       'Work compost into beds each year.',
       'Check that the soil isn’t staying soggy; overwatering also yellows leaves.',
       'Beans and peas rarely need extra nitrogen.',
+    ],
+    lookAlikes: [
+      {
+        id: 'spider-mites',
+        how: 'Fine pale speckles on leaves, and webbing underneath.',
+      },
+      {
+        id: 'downy-mildew',
+        how: 'Angular yellow patches bounded by veins, with fuzz underneath.',
+      },
     ],
   },
 ]
