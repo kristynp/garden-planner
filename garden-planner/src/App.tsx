@@ -12,7 +12,18 @@ import type { FetchLike } from './lib/frostLookup'
 import { restoreHydroNotes } from './lib/hydroponics'
 import { currentSeasonYear, setGeneralNote, setPlantNote } from './lib/notes'
 import { restoreYears } from './lib/notesBackup'
-import { hasPlanInputs, PAGE_NAMES, pageFromHash, pageHash, PAGES, pageTitle, type Page } from './lib/pages'
+import {
+  hasPlanInputs,
+  PAGE_NAMES,
+  pageFromHash,
+  pageHash,
+  PAGES,
+  pageTitle,
+  plantHealthHash,
+  plantHealthViewFromHash,
+  type Page,
+  type PlantHealthView,
+} from './lib/pages'
 import {
   clearSelection,
   gardenPlantIds,
@@ -58,24 +69,36 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
 
   // The page comes from the URL hash. "#setup", "#plan", "#notes", "#plant-health" or
   // "#hydroponics" pins it; any other hash gets the default chosen at load, so finishing setup
-  // doesn't jump the user away mid-task, and Back to the hash-less entry returns to the page it showed.
+  // doesn't jump the user away mid-task, and Back to the hash-less entry returns to the page
+  // it showed. Plant health's view comes from the hash too ("#plant-health/hydroponics").
   const [readyAtLoad] = useState(() => hasPlanInputs(state.settings, state))
   const [page, setPage] = useState<Page>(() => pageFromHash(window.location.hash, readyAtLoad))
+  const [plantHealthView, setPlantHealthView] = useState<PlantHealthView>(() =>
+    plantHealthViewFromHash(window.location.hash),
+  )
   const pageHeadingRef = useRef<HTMLHeadingElement>(null)
-  // Set only when the user switches pages, so focus stays put on the first load.
+  // Set only when the hash changes the page or view, so focus stays put on the first load,
+  // and on the view switch when the user clicks it (see handlePlantHealthViewChange).
   const focusPageHeading = useRef(false)
 
-  // The page shown (or about to be), read by the hashchange listener so it's registered once.
+  // The page and view shown (or about to be), read by the hashchange listener so it's
+  // registered once.
   const shownPage = useRef(page)
+  const shownView = useRef(plantHealthView)
 
   useEffect(() => {
     function handleHashChange() {
-      const next = pageFromHash(window.location.hash, readyAtLoad)
-      if (next === shownPage.current) return
+      const hash = window.location.hash
+      const next = pageFromHash(hash, readyAtLoad)
+      const nextView = plantHealthViewFromHash(hash)
+      if (next === shownPage.current && nextView === shownView.current) return
       // Updated here too, so two quick hash changes before a re-render compare correctly.
       shownPage.current = next
+      shownView.current = nextView
+      // A view change from the hash (a link, Back or Forward) moves focus like a page change.
       focusPageHeading.current = true
       setPage(next)
+      setPlantHealthView(nextView)
     }
     window.addEventListener('hashchange', handleHashChange)
     return () => window.removeEventListener('hashchange', handleHashChange)
@@ -83,12 +106,26 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
 
   useEffect(() => {
     shownPage.current = page
-    document.title = pageTitle(page)
+    shownView.current = plantHealthView
+    document.title = pageTitle(page, plantHealthView)
     if (focusPageHeading.current) {
       focusPageHeading.current = false
       pageHeadingRef.current?.focus()
     }
-  }, [page])
+  }, [page, plantHealthView])
+
+  /**
+   * The Plant health view switch: shows the view right away and records it in the hash (a
+   * new history entry, like following a link), so Back returns to the other view. The view
+   * is marked shown first, so the hashchange that follows changes nothing and focus stays on
+   * the switch button the user pressed.
+   */
+  function handlePlantHealthViewChange(view: PlantHealthView) {
+    if (view === shownView.current) return
+    shownView.current = view
+    setPlantHealthView(view)
+    window.location.hash = plantHealthHash(view)
+  }
 
   const agenda = buildAgenda(
     state.settings,
@@ -185,7 +222,11 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
             }
           />
         ) : page === 'plant-health' ? (
-          <ProblemsPage gardenPlantIds={gardenPlantIds(state)} />
+          <ProblemsPage
+            gardenPlantIds={gardenPlantIds(state)}
+            view={plantHealthView}
+            onViewChange={handlePlantHealthViewChange}
+          />
         ) : page === 'hydroponics' ? (
           <HydroponicsPage
             hydroponics={state.hydroponics}

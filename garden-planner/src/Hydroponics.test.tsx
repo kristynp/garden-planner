@@ -4,7 +4,6 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { HYDRO_PROBLEMS } from './lib/hydroProblems'
 import { defaultState, saveState } from './lib/storage'
 import {
   axeViolations,
@@ -14,14 +13,8 @@ import {
   resetHash,
 } from './test-utils'
 
-// Only Root rot (no credit) and Downy mildew (a credited CC BY photo) have photos here,
-// whatever files are in src/assets/hydro-problems, so the tests cover rows with and
-// without a photo, and with and without a credit.
-vi.mock('./lib/hydroProblemPhotos', () => ({
-  hydroProblemPhotoUrl: (id: string) =>
-    id === 'root-rot' || id === 'downy-mildew' ? `/photos/${id}.jpg` : undefined,
-}))
-// Garden problem photos never show on this page; mocked so no asset files are needed.
+// No photos, so the Plant health view reached by the link doesn't depend on asset files.
+vi.mock('./lib/hydroProblemPhotos', () => ({ hydroProblemPhotoUrl: () => undefined }))
 vi.mock('./lib/problemPhotos', () => ({ problemPhotoUrl: () => undefined }))
 
 const TODAY = '2026-12-07'
@@ -58,12 +51,6 @@ function rowTexts(table: HTMLElement): string[][] {
     .map((row) => Array.from(row.children, (cell) => cell.textContent ?? ''))
 }
 
-function detailsFor(name: string): HTMLDetailsElement {
-  const details = screen.getByText(name, { selector: '.problem-name' }).closest('details')
-  if (details === null) throw new Error(`No details for ${name}`)
-  return details
-}
-
 describe('Hydroponics page navigation', () => {
   it('is last in the nav, and switching to it focuses the heading and sets the title', async () => {
     const user = userEvent.setup()
@@ -96,16 +83,35 @@ describe('Hydroponics page navigation', () => {
 })
 
 describe('Hydroponics page content', () => {
-  it('shows the five sections in order, with no filter checkbox', () => {
+  it('shows the four sections in order, with no filter checkbox and no problems list', () => {
     renderHydroponics()
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
       'My units',
       'Hydroponics notes',
       'Nutrient guide',
       'Routine care',
-      'Problems',
     ])
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    expect(document.querySelector('.problem-list')).toBeNull()
+  })
+
+  it('links to the hydroponic problems on Plant health, and following it shows that view', async () => {
+    const user = userEvent.setup()
+    renderHydroponics()
+    const link = screen.getByRole('link', { name: 'hydroponic problems on the Plant health page' })
+    expect(link).toHaveAttribute('href', '#plant-health/hydroponics')
+    expect(link.closest('p')).toHaveTextContent('See hydroponic problems on the Plant health page.')
+
+    await user.click(link)
+    const heading = await screen.findByRole('heading', { level: 2, name: 'Plant health' })
+    expect(heading).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Hydroponics' })).toHaveAttribute('aria-pressed', 'true')
+    expect(document.title).toBe('Plant health: Hydroponics – Garden planner')
+  })
+
+  it('has no axe violations', async () => {
+    renderHydroponics()
+    expect(await axeViolations()).toEqual([])
   })
 
   it('shows the intro and the seedling note around the tables', () => {
@@ -182,100 +188,5 @@ describe('Hydroponics page content', () => {
       'Change the nutrient solution every 2 to 3 weeks.',
       'Clean the reservoir and pump between crops.',
     ])
-  })
-})
-
-describe('Hydroponics problems', () => {
-  it('lists every problem alphabetically, with no Affects line', () => {
-    renderHydroponics()
-    const section = screen.getByRole('region', { name: 'Problems' })
-    const names = Array.from(section.querySelectorAll('.problem-name'), (el) => el.textContent)
-    expect(names).toEqual(HYDRO_PROBLEMS.map((p) => p.name))
-    expect(names).toHaveLength(20)
-    expect(names[0]).toBe('Algae')
-    expect(names.slice(-2)).toEqual(['White crust', 'Whiteflies'])
-    expect(section.querySelector('.problem-affects')).toBeNull()
-    expect(section).not.toHaveTextContent('Affects')
-  })
-
-  it('starts collapsed, and opening a problem shows its signs and what to do', async () => {
-    const user = userEvent.setup()
-    renderHydroponics()
-    const details = detailsFor('Algae')
-    expect(details).not.toHaveAttribute('open')
-    const body = within(details)
-    expect(body.getByText('Green-tinted water.')).not.toBeVisible()
-
-    await user.click(details.querySelector('summary')!)
-    expect(details).toHaveAttribute('open')
-    expect(body.getByRole('heading', { level: 4, name: 'Signs' })).toBeVisible()
-    expect(body.getByRole('heading', { level: 4, name: 'What to do' })).toBeVisible()
-    expect(body.getByText('Green-tinted water.')).toBeVisible()
-    expect(
-      body.getByText('Algae competes with plants for nutrients and oxygen, so don’t ignore it.'),
-    ).toBeVisible()
-    // No photo for Algae (mocked): a placeholder in the summary, nothing large in the body.
-    expect(details.querySelector('summary .plant-photo-placeholder')).not.toBeNull()
-    expect(details.querySelector('img')).toBeNull()
-  })
-
-  it('shows a problem’s photo, small in the summary and large when open', async () => {
-    const user = userEvent.setup()
-    renderHydroponics()
-    const details = detailsFor('Root rot')
-    const summary = details.querySelector('summary')!
-    const small = summary.querySelector('img')
-    expect(small).toHaveAttribute('src', '/photos/root-rot.jpg')
-    expect(small).toHaveAttribute('alt', '')
-
-    await user.click(summary)
-    const large = details.querySelector('.problem-photo-large')
-    expect(large).toHaveAttribute('src', '/photos/root-rot.jpg')
-    expect(large).toHaveAttribute('width', '160')
-    expect(large).toBeVisible()
-    // Not a CC BY photo, so no credit.
-    expect(details.querySelector('figcaption')).toBeNull()
-  })
-
-  it('credits a CC BY photo under the large photo when its row is open', async () => {
-    const user = userEvent.setup()
-    renderHydroponics()
-    const details = detailsFor('Downy mildew')
-    await user.click(details.querySelector('summary')!)
-    const caption = details.querySelector('figcaption')
-    expect(caption).toHaveTextContent(
-      'Photo: Wanpen Srichart, Department of Agriculture, Thailand (PaDIL), CC BY 3.0 AU, cropped',
-    )
-    expect(caption).toBeVisible()
-    expect(
-      within(caption!).getByRole('link', {
-        name: 'Wanpen Srichart, Department of Agriculture, Thailand (PaDIL)',
-      }),
-    ).toHaveAttribute(
-      'href',
-      'https://commons.wikimedia.org/wiki/File:Pseudoperonospora_cubensis_host_symptones.jpg',
-    )
-    expect(within(caption!).getByRole('link', { name: 'CC BY 3.0 AU' })).toHaveAttribute(
-      'href',
-      'https://creativecommons.org/licenses/by/3.0/au/',
-    )
-    expect(
-      within(details).getByRole('img', {
-        name: 'A cucumber leaf with angular yellow patches between the veins.',
-      }),
-    ).toBeVisible()
-    expect(await axeViolations()).toEqual([])
-  })
-})
-
-describe('Hydroponics page accessibility', () => {
-  it('has no axe violations with rows closed and open', async () => {
-    const user = userEvent.setup()
-    renderHydroponics()
-    expect(await axeViolations()).toEqual([])
-    await user.click(detailsFor('Algae').querySelector('summary')!)
-    await user.click(detailsFor('Root rot').querySelector('summary')!)
-    await user.click(detailsFor('Downy mildew').querySelector('summary')!)
-    expect(await axeViolations()).toEqual([])
   })
 })

@@ -22,6 +22,34 @@ export function pageHash(page: Page): string {
   return `#${page}`
 }
 
+/** The two views of the Plant health page. Garden is the default. */
+export type PlantHealthView = 'garden' | 'hydroponics'
+
+export const PLANT_HEALTH_VIEWS: readonly PlantHealthView[] = ['garden', 'hydroponics']
+
+/** Visible name of each view, used for its switch button and (Hydroponics) the title. */
+export const PLANT_HEALTH_VIEW_NAMES: Record<PlantHealthView, string> = {
+  garden: 'Garden',
+  hydroponics: 'Hydroponics',
+}
+
+/** The hash for a Plant health view: "#plant-health" (Garden) or "#plant-health/hydroponics". */
+export function plantHealthHash(view: PlantHealthView): string {
+  return view === 'garden' ? pageHash('plant-health') : `${pageHash('plant-health')}/${view}`
+}
+
+/** The Plant health page's sub-paths start with this, e.g. "#plant-health/hydroponics". */
+const PLANT_HEALTH_SUB_PATH = `${pageHash('plant-health')}/`
+
+/**
+ * The Plant health view for a `location.hash` value: Hydroponics for exactly
+ * "#plant-health/hydroponics", otherwise Garden (including unknown sub-paths such as
+ * "#plant-health/pests", and hashes for other pages).
+ */
+export function plantHealthViewFromHash(hash: string): PlantHealthView {
+  return hash === plantHealthHash('hydroponics') ? 'hydroponics' : 'garden'
+}
+
 /**
  * True once the user has made the choices a plan needs: a last spring frost date and at
  * least one plant from the catalog, in spring or fall (a fall crop alone counts).
@@ -36,18 +64,28 @@ export function hasPlanInputs(
 
 /**
  * The page for a `location.hash` value. "#setup", "#plan", "#notes", "#plant-health" and
- * "#hydroponics" pick that page; anything else (empty, "#", unknown) falls back to the plan
- * once the user has one, otherwise setup. Notes, Plant health and Hydroponics are never the
- * default.
+ * "#hydroponics" pick that page, and so does any "#plant-health/…" sub-path (see
+ * plantHealthViewFromHash for the view). Anything else (empty, "#", unknown) falls back to
+ * the plan once the user has one, otherwise setup. Notes, Plant health and Hydroponics are
+ * never the default.
  */
 export function pageFromHash(hash: string, ready: boolean): Page {
   for (const page of PAGES) {
     if (hash === pageHash(page)) return page
   }
+  if (hash.startsWith(PLANT_HEALTH_SUB_PATH)) return 'plant-health'
   return ready ? 'plan' : 'setup'
 }
 
-/** The document title for a page, e.g. "My plan – Garden planner". */
-export function pageTitle(page: Page): string {
-  return `${PAGE_NAMES[page]} – Garden planner`
+/**
+ * The document title for a page, e.g. "My plan – Garden planner". Plant health's
+ * Hydroponics view names the view too ("Plant health: Hydroponics – Garden planner"); its
+ * default Garden view doesn't.
+ */
+export function pageTitle(page: Page, view: PlantHealthView = 'garden'): string {
+  const name =
+    page === 'plant-health' && view !== 'garden'
+      ? `${PAGE_NAMES[page]}: ${PLANT_HEALTH_VIEW_NAMES[view]}`
+      : PAGE_NAMES[page]
+  return `${name} – Garden planner`
 }

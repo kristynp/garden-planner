@@ -856,9 +856,11 @@ body {
    container's white), white bold text (5.4:1) and a check mark, so it differs in filled
    area, weight and text, not hue alone. Each segment is 44px tall and at least ~60px wide.
    Width: "List", "Week", "Month" plus padding, gaps and the check mark come to about 240px,
-   inside the 272px card content box at 320px (and 200% zoom of a 640px+ window). If text
-   spacing or zoom pushes past that, the segments wrap instead of overflowing. A 4px gap
-   between segments keeps a focused segment's 2px-offset ring on the container's white. */
+   inside the 272px card content box at 320px (and 200% zoom of a 640px+ window). Plant
+   health's "Garden" / "Hydroponics" switch is about 255px and sits on the page, not in a
+   card, so it has the page's 296px at 320px. If text spacing or zoom pushes past that, the
+   segments wrap instead of overflowing. A 4px gap between segments keeps a focused
+   segment's 2px-offset ring on the container's white. */
 .view-switch {
   width: fit-content;
   max-width: 100%;

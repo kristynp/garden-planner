@@ -7,8 +7,6 @@ import {
   type HydroPlant,
   type HydroPlantGroup,
 } from '../lib/hydroPlants'
-import { hydroProblemPhotoUrl } from '../lib/hydroProblemPhotos'
-import { HYDRO_PROBLEMS } from '../lib/hydroProblems'
 import {
   addEntry,
   clearUnit,
@@ -19,8 +17,8 @@ import {
   slotsHoldingEntry,
   type HydroponicsState,
 } from '../lib/hydroponics'
+import { plantHealthHash } from '../lib/pages'
 import { HydroUnits } from './HydroUnits'
-import { ProblemRow } from './ProblemRow'
 import { HydroponicsNotes } from './HydroponicsNotes'
 
 const ROUTINE_CARE: readonly string[] = [
@@ -41,8 +39,8 @@ type Props = {
 /**
  * The Hydroponics page: what grows in each slot of the user's two units, Hydroponics notes
  * (general notes and a list of plants), a nutrient guide (EC, PPM and pH for each
- * plant, one table per unit), a short routine-care list, and common hydroponic problems as
- * collapsed rows.
+ * plant, one table per unit), a short routine-care list, and a link to the hydroponic
+ * problems (on the Plant health page's Hydroponics view).
  */
 export function HydroponicsPage({ hydroponics, onChange, saveFailed }: Props) {
   const groups = groupHydroPlantsByUnit(HYDRO_PLANTS)
@@ -97,18 +95,9 @@ export function HydroponicsPage({ hydroponics, onChange, saveFailed }: Props) {
         </ul>
       </section>
 
-      <section className="card" aria-labelledby="hydro-problems-heading">
-        <h3 id="hydro-problems-heading">Problems</h3>
-        <ul className="problem-list">
-          {HYDRO_PROBLEMS.map((problem) => (
-            <ProblemRow
-              key={problem.id}
-              problem={problem}
-              photoUrl={hydroProblemPhotoUrl(problem.id)}
-            />
-          ))}
-        </ul>
-      </section>
+      <p className="page-link">
+        See <a href={plantHealthHash('hydroponics')}>hydroponic problems on the Plant health page</a>.
+      </p>
     </>
   )
 }

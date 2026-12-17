@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { hasPlanInputs, PAGE_NAMES, pageFromHash, pageHash, PAGES, pageTitle } from './pages'
+import {
+  hasPlanInputs,
+  PAGE_NAMES,
+  pageFromHash,
+  pageHash,
+  PAGES,
+  pageTitle,
+  PLANT_HEALTH_VIEW_NAMES,
+  PLANT_HEALTH_VIEWS,
+  plantHealthHash,
+  plantHealthViewFromHash,
+} from './pages'
 
 describe('pageFromHash', () => {
   it.each([
@@ -82,5 +93,62 @@ describe('PAGES', () => {
       'Plant health',
       'Hydroponics',
     ])
+  })
+})
+
+describe('Plant health views', () => {
+  it('has Garden then Hydroponics, each with a name', () => {
+    expect(PLANT_HEALTH_VIEWS).toEqual(['garden', 'hydroponics'])
+    expect(PLANT_HEALTH_VIEWS.map((v) => PLANT_HEALTH_VIEW_NAMES[v])).toEqual(['Garden', 'Hydroponics'])
+  })
+
+  it('links Garden to the page hash and Hydroponics to a sub-path', () => {
+    expect(plantHealthHash('garden')).toBe('#plant-health')
+    expect(plantHealthHash('hydroponics')).toBe('#plant-health/hydroponics')
+  })
+
+  it.each([
+    ['#plant-health', 'garden'],
+    ['#plant-health/hydroponics', 'hydroponics'],
+    // Unknown or misspelled sub-paths, and other pages, fall back to Garden.
+    ['#plant-health/', 'garden'],
+    ['#plant-health/Hydroponics', 'garden'],
+    ['#plant-health/hydroponics/', 'garden'],
+    ['#plant-health/pests', 'garden'],
+    ['#hydroponics', 'garden'],
+    ['', 'garden'],
+  ] as const)('%j shows the %s view', (hash, view) => {
+    expect(plantHealthViewFromHash(hash)).toBe(view)
+  })
+
+  it.each(['#plant-health/hydroponics', '#plant-health/', '#plant-health/pests', '#plant-health/hydroponics/'])(
+    'treats the sub-path %j as the Plant health page, never the default',
+    (hash) => {
+      expect(pageFromHash(hash, true)).toBe('plant-health')
+      expect(pageFromHash(hash, false)).toBe('plant-health')
+    },
+  )
+
+  it.each(['#plant-healthy', '#plant-health-hydroponics', '#Plant-health/hydroponics', 'plant-health/hydroponics', '#hydroponics/plant-health'])(
+    'does not treat %j as Plant health',
+    (hash) => {
+      expect(pageFromHash(hash, true)).toBe('plan')
+      expect(pageFromHash(hash, false)).toBe('setup')
+    },
+  )
+
+  it('round-trips each view through the hash', () => {
+    for (const view of PLANT_HEALTH_VIEWS) {
+      expect(pageFromHash(plantHealthHash(view), false)).toBe('plant-health')
+      expect(plantHealthViewFromHash(plantHealthHash(view))).toBe(view)
+    }
+  })
+
+  it('names the Hydroponics view in the title, not the default Garden view', () => {
+    expect(pageTitle('plant-health', 'garden')).toBe('Plant health – Garden planner')
+    expect(pageTitle('plant-health')).toBe('Plant health – Garden planner')
+    expect(pageTitle('plant-health', 'hydroponics')).toBe('Plant health: Hydroponics – Garden planner')
+    // Other pages ignore the view.
+    expect(pageTitle('hydroponics', 'hydroponics')).toBe('Hydroponics – Garden planner')
   })
 })
