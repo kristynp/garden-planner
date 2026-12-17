@@ -95,28 +95,40 @@ type UnitDiagramProps = {
 
 /**
  * One unit, top level first. Each level is a fieldset of six slot menus. Each menu is named
- * by the unit heading, the level legend and its own visible label ("Low nutrient unit
- * Level 6 Slot 1"), so it makes sense out of context, such as in a screen reader's list of
- * form fields.
+ * by the unit name, the level legend and its own label ("Low nutrient unit Level 6 Slot 1"),
+ * so it makes sense out of context, such as in a screen reader's list of form fields.
  *
- * "Clear unit" beside the heading empties every slot after an inline confirmation (the same
- * pattern as a plant's Remove). It is left out while the unit is empty.
+ * Narrow, each level is its legend over three-a-row menus, each with its visible "Slot N"
+ * label. From 40rem, each level is one line (legend at the start, six menus after it) under
+ * a single row of "Slot 1 … Slot 6" column labels per unit; the per-menu labels are then
+ * visually hidden, still naming the menus. That column row repeats the hidden labels, so
+ * it's aria-hidden.
+ *
+ * The unit name in the heading is a disclosure button that hides or shows the levels and
+ * notes; it's open on every visit (not saved). The planted count and Clear unit sit in the
+ * header, so both stay available while the unit is collapsed.
+ *
+ * "Clear unit" empties every slot after an inline confirmation (the same pattern as a
+ * plant's Remove). It is left out while the unit is empty.
  */
 function UnitDiagram({ unit, slots, ownPlants, onSlotChange, onClear }: UnitDiagramProps) {
-  const headingId = `hydro-unit-${unit}`
+  const baseId = `hydro-unit-${unit}`
+  const nameId = `${baseId}-name`
+  const bodyId = `${baseId}-body`
   const notes = unitMismatchNotes(unit, slots)
   const planted = plantedCount(slots)
   const unitName = HYDRO_UNIT_NAMES[unit]
+  const [open, setOpen] = useState(true)
   const [confirming, setConfirming] = useState(false)
-  const headingRef = useRef<HTMLHeadingElement>(null)
+  const toggleRef = useRef<HTMLButtonElement>(null)
   const clearRef = useRef<HTMLButtonElement>(null)
   const confirmRef = useRef<HTMLParagraphElement>(null)
-  // Where focus goes once the confirmation closes: back to Clear unit, or the heading.
-  const focusAfter = useRef<'button' | 'heading' | undefined>(undefined)
+  // Where focus goes once the confirmation closes: back to Clear unit, or the unit's toggle.
+  const focusAfter = useRef<'button' | 'toggle' | undefined>(undefined)
 
   // Focus the confirmation's message when it appears, so it's read out. When it closes,
   // Cancel returns focus to Clear unit; clearing removes that button (the unit is empty),
-  // so focus goes to the unit heading instead.
+  // so focus goes to the unit's disclosure button in the heading instead.
   useEffect(() => {
     if (confirming) {
       confirmRef.current?.focus()
@@ -124,17 +136,29 @@ function UnitDiagram({ unit, slots, ownPlants, onSlotChange, onClear }: UnitDiag
     }
     const target = focusAfter.current
     focusAfter.current = undefined
-    if (target === 'button') (clearRef.current ?? headingRef.current)?.focus()
-    if (target === 'heading') headingRef.current?.focus()
+    if (target === 'button') (clearRef.current ?? toggleRef.current)?.focus()
+    if (target === 'toggle') toggleRef.current?.focus()
   }, [confirming])
 
   return (
     <div className="hydro-unit">
       <div className="hydro-unit-header">
-        {/* tabIndex -1: focusable by script after clearing, not in the tab order. */}
-        <h4 id={headingId} ref={headingRef} tabIndex={-1}>
-          {unitName}
+        <h4 id={baseId}>
+          <button
+            ref={toggleRef}
+            type="button"
+            className="hydro-unit-toggle"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={() => setOpen((o) => !o)}
+          >
+            <span className="hydro-unit-icon" aria-hidden="true">
+              {open ? '▾' : '▸'}
+            </span>
+            <span id={nameId}>{unitName}</span>
+          </button>
         </h4>
+        <p className="hint hydro-count">{plantedCountText(planted)}</p>
         {/* Only offered when something is planted, so it never does nothing. */}
         {planted > 0 && (
           <button
@@ -156,7 +180,7 @@ function UnitDiagram({ unit, slots, ownPlants, onSlotChange, onClear }: UnitDiag
             <button
               type="button"
               onClick={() => {
-                focusAfter.current = 'heading'
+                focusAfter.current = 'toggle'
                 setConfirming(false)
                 onClear()
               }}
@@ -176,43 +200,53 @@ function UnitDiagram({ unit, slots, ownPlants, onSlotChange, onClear }: UnitDiag
           </div>
         </div>
       )}
-      {levelsTopDown().map((level) => {
-        const legendId = `${headingId}-level-${level}`
-        return (
-          <fieldset key={level} className="hydro-level">
-            <legend id={legendId}>Level {level}</legend>
-            <div className="hydro-slots">
-              {slotNumbers().map((slot) => {
-                const index = slotIndex(level, slot)
-                const id = `${headingId}-slot-${index}`
-                return (
-                  <div key={slot} className="hydro-slot">
-                    <label id={`${id}-label`} htmlFor={id}>
-                      Slot {slot}
-                    </label>
-                    <select
-                      id={id}
-                      aria-labelledby={`${headingId} ${legendId} ${id}-label`}
-                      value={slotValue(slots[index] ?? null)}
-                      onChange={(e) => onSlotChange(index, slotFromValue(e.target.value))}
-                    >
-                      <SlotOptions ownPlants={ownPlants} />
-                    </select>
-                  </div>
-                )
-              })}
-            </div>
-          </fieldset>
-        )
-      })}
-      <p className="hint hydro-count">{plantedCountText(planted)}</p>
-      {notes.length > 0 && (
-        <ul className="hydro-unit-notes">
-          {notes.map((note) => (
-            <li key={note.plantId}>{note.text}</li>
+      <div id={bodyId} className="hydro-unit-body" hidden={!open}>
+        <div className="hydro-columns" aria-hidden="true">
+          {slotNumbers().map((slot) => (
+            // Referenced by each menu's aria-labelledby, so this visible column label is
+            // tied to its menus on wide layouts (narrow ones use each menu's own <label>).
+            <span key={slot} id={`${baseId}-col-${slot}`}>
+              Slot {slot}
+            </span>
           ))}
-        </ul>
-      )}
+        </div>
+        {levelsTopDown().map((level) => {
+          const legendId = `${baseId}-level-${level}`
+          return (
+            <fieldset key={level} className="hydro-level">
+              <legend id={legendId}>Level {level}</legend>
+              <div className="hydro-slots">
+                {slotNumbers().map((slot) => {
+                  const index = slotIndex(level, slot)
+                  const id = `${baseId}-slot-${index}`
+                  return (
+                    <div key={slot} className="hydro-slot">
+                      <label id={`${id}-label`} htmlFor={id}>
+                        Slot {slot}
+                      </label>
+                      <select
+                        id={id}
+                        aria-labelledby={`${nameId} ${legendId} ${baseId}-col-${slot}`}
+                        value={slotValue(slots[index] ?? null)}
+                        onChange={(e) => onSlotChange(index, slotFromValue(e.target.value))}
+                      >
+                        <SlotOptions ownPlants={ownPlants} />
+                      </select>
+                    </div>
+                  )
+                })}
+              </div>
+            </fieldset>
+          )
+        })}
+        {notes.length > 0 && (
+          <ul className="hydro-unit-notes">
+            {notes.map((note) => (
+              <li key={note.plantId}>{note.text}</li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   )
 }

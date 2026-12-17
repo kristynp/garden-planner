@@ -162,6 +162,110 @@ describe('My units', () => {
   })
 })
 
+describe('Unit layout', () => {
+  function toggle(unit: 'Low' | 'High'): HTMLElement {
+    return screen.getByRole('button', { name: `${unit} nutrient unit` })
+  }
+
+  it('names every slot menu by unit, level and slot', () => {
+    renderHydroponics()
+    expect(screen.getAllByRole('combobox', { name: /nutrient unit Level \d Slot \d$/ })).toHaveLength(72)
+    for (const unit of ['Low', 'High'] as const) {
+      for (const [level, slot] of [[6, 1], [6, 6], [1, 1], [3, 4]]) {
+        expect(slotSelect(unit, level, slot)).toHaveAccessibleName(
+          `${unit} nutrient unit Level ${level} Slot ${slot}`,
+        )
+      }
+    }
+  })
+
+  it('has one aria-hidden row of column labels per unit, above the levels', () => {
+    renderHydroponics()
+    const block = unitBlock('Low nutrient unit')
+    const columns = block.querySelector('.hydro-columns')
+    expect(columns).toHaveAttribute('aria-hidden', 'true')
+    expect(Array.from(columns!.children, (c) => c.textContent)).toEqual([
+      'Slot 1',
+      'Slot 2',
+      'Slot 3',
+      'Slot 4',
+      'Slot 5',
+      'Slot 6',
+    ])
+    expect(document.querySelectorAll('.hydro-columns')).toHaveLength(2)
+    const firstLevel = within(block).getAllByRole('group')[0]
+    expect(columns!.compareDocumentPosition(firstLevel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('puts the unit name in a disclosure button inside the h4, open by default', () => {
+    renderHydroponics()
+    const heading = screen.getByRole('heading', { level: 4, name: 'Low nutrient unit' })
+    const button = within(heading).getByRole('button', { name: 'Low nutrient unit' })
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    const body = document.getElementById(button.getAttribute('aria-controls') ?? '')
+    expect(body).not.toBeNull()
+    expect(body).toBeVisible()
+    expect(within(body!).getAllByRole('group')).toHaveLength(6)
+  })
+
+  it('collapses and expands by keyboard, keeping the count and Clear unit', async () => {
+    const user = userEvent.setup()
+    renderHydroponics()
+    // Tomato's guide unit is the high one, so the low unit gets a note.
+    await user.selectOptions(slotSelect('Low', 6, 1), 'Tomato')
+    await user.selectOptions(slotSelect('High', 6, 1), 'Tomato')
+    const low = unitBlock('Low nutrient unit')
+    expect(within(low).getByRole('listitem')).toBeInTheDocument() // the mismatch note
+
+    toggle('Low').focus()
+    await user.keyboard('{Enter}')
+    expect(toggle('Low')).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle('Low')).toHaveFocus()
+    // Hidden: out of the accessibility tree and the tab order.
+    expect(within(low).queryAllByRole('combobox')).toHaveLength(0)
+    expect(within(low).queryAllByRole('group')).toHaveLength(0)
+    expect(within(low).queryByRole('listitem')).not.toBeInTheDocument()
+    expect(within(low).getByText('1 of 36 slots planted')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Clear unit: Low nutrient unit' })).toBeVisible()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Clear unit: Low nutrient unit' })).toHaveFocus()
+    // The other unit is unaffected.
+    expect(toggle('High')).toHaveAttribute('aria-expanded', 'true')
+    expect(slotSelect('High', 6, 1)).toBeVisible()
+
+    toggle('Low').focus()
+    await user.keyboard(' ')
+    expect(toggle('Low')).toHaveAttribute('aria-expanded', 'true')
+    expect(slotSelect('Low', 6, 1)).toHaveDisplayValue('Tomato')
+  })
+
+  it('clears a collapsed unit, focusing its disclosure button', async () => {
+    const user = userEvent.setup()
+    renderHydroponics()
+    await user.selectOptions(slotSelect('Low', 2, 3), 'Kale')
+    await user.click(toggle('Low'))
+    await user.click(screen.getByRole('button', { name: 'Clear unit: Low nutrient unit' }))
+    await user.click(screen.getByRole('button', { name: 'Yes, clear the low nutrient unit' }))
+    expect(toggle('Low')).toHaveFocus()
+    expect(toggle('Low')).toHaveAttribute('aria-expanded', 'false')
+    expect(within(unitBlock('Low nutrient unit')).getByText('0 of 36 slots planted')).toBeInTheDocument()
+    await user.click(toggle('Low'))
+    expect(slotSelect('Low', 2, 3)).toHaveValue('')
+  })
+
+  it('has no axe violations expanded or collapsed', async () => {
+    const user = userEvent.setup()
+    renderHydroponics()
+    await user.selectOptions(slotSelect('Low', 6, 1), 'Tomato')
+    expect(await axeViolations()).toEqual([])
+    await user.click(toggle('Low'))
+    await user.click(toggle('High'))
+    expect(await axeViolations()).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Clear unit: Low nutrient unit' }))
+    expect(await axeViolations()).toEqual([])
+  })
+})
+
 describe('Clear unit', () => {
   function clearButton(unit: 'Low' | 'High') {
     return screen.queryByRole('button', { name: `Clear unit: ${unit} nutrient unit` })
@@ -201,7 +305,7 @@ describe('Clear unit', () => {
     expect(screen.getByText('Clear the 1 planted slot in the high nutrient unit?')).toHaveFocus()
   })
 
-  it('empties only that unit, focuses its heading and announces it', async () => {
+  it('empties only that unit, focuses its disclosure button and announces it', async () => {
     const user = userEvent.setup()
     const storage = new MemoryStorage()
     renderHydroponics(storage)
@@ -220,7 +324,7 @@ describe('Clear unit', () => {
     expect(slotSelect('Low', 5, 2)).toHaveValue('')
     expect(slotSelect('High', 1, 1)).toHaveDisplayValue('Tomato')
     expect(clearButton('Low')).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 4, name: 'Low nutrient unit' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Low nutrient unit' })).toHaveFocus()
     await waitFor(() =>
       expect(screen.getByTestId('hydro-units-message')).toHaveTextContent(
         'Cleared the low nutrient unit.',
