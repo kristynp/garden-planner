@@ -8,6 +8,9 @@ on:
   push:
     branches: [main, garden-planner]
   pull_request:
+  # A "Run workflow" button in the Actions tab, to re-run the checks (and, on main,
+  # redeploy) without a code change.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -55,14 +58,14 @@ jobs:
         run: npm run build
 
       - name: Keep the built site for deployment
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
         with:
           path: garden-planner/dist
 
   deploy:
     # Only a push to main that passed every check above.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: checks
     runs-on: ubuntu-latest
     permissions:
