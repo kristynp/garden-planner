@@ -1,6 +1,7 @@
 # Runs the same checks CLAUDE.md requires before a change is done, on every push and
 # pull request, plus a check that every commit uses a GitHub no-reply email (the repo is
-# public, so a personal address in a commit would be published).
+# public, so a personal address in a commit would be published). A push to main that
+# passes every check is then deployed to GitHub Pages.
 name: CI
 
 on:
@@ -53,3 +54,26 @@ jobs:
         working-directory: garden-planner
         run: npm run build
 
+      - name: Keep the built site for deployment
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: garden-planner/dist
+
+  deploy:
+    # Only a push to main that passed every check above.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
