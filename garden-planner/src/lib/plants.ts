@@ -154,6 +154,14 @@ export const PLANTS: readonly Plant[] = [
       'Plant cloves in fall around the first frost, before the ground freezes; harvest next summer.',
   },
   {
+    id: 'hyacinth',
+    name: 'Hyacinth',
+    feeding: 'light',
+    fallPlant: { from: -2, to: 2 },
+    notes:
+      'Plant bulbs pointy end up, about 6 inches deep, once the soil has cooled in fall, so roots can grow before the ground freezes. Flowers in early spring. Wear gloves: the bulbs can irritate skin.',
+  },
+  {
     id: 'kohlrabi',
     name: 'Kohlrabi',
     feeding: 'moderate',

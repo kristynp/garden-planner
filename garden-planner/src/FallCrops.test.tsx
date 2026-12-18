@@ -67,6 +67,7 @@ describe('fall crop checkboxes on Setup', () => {
         'carrot',
         'foxtail-lily',
         'garlic',
+        'hyacinth',
         'kohlrabi',
         'lettuce',
         'pea',

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { hasFallCrop, PLANTS, type Plant, type WeekRange } from './plants'
 
-const FALL_PLANTED_IDS = new Set(['foxtail-lily', 'garlic', 'tulip'])
+const FALL_PLANTED_IDS = new Set(['foxtail-lily', 'garlic', 'hyacinth', 'tulip'])
 const FALL_CROP_IDS = new Set([
   'bok-choy',
   'broccoli',
@@ -133,6 +133,7 @@ describe('PLANTS catalog', () => {
         'garlic',
         'onion',
         'foxtail-lily',
+        'hyacinth',
         'tulip',
         'shasta-daisy',
         'winter-savory',
@@ -173,6 +174,7 @@ describe('feeding levels', () => {
         'carrot',
         'shasta-daisy',
         'tulip',
+        'hyacinth',
         'foxtail-lily',
         'winter-savory',
       ].sort(),
