@@ -5,7 +5,6 @@ Guidance for Claude Code in this repo. Everything here is loaded into every sess
 ## Projects
 
 - `garden-planner/`: the main project. A React + TypeScript (Vite) app that plans seed starting, hardening off and transplanting from a last frost date, with a calendar, calendar-file (.ics) reminders, and notes kept year to year.
-- `main.js`: an unrelated hello-world sandbox (`node main.js`).
 
 ## Commands (run inside `garden-planner/`)
 
