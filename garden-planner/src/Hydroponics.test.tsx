@@ -127,12 +127,12 @@ describe('Hydroponics page content', () => {
     ).toBeInTheDocument()
   })
 
-  it('has a captioned table for each unit, low first, with column and row headers', () => {
+  it('has a captioned table for each group of plants, low first, with column and row headers', () => {
     renderHydroponics()
     const tables = screen.getAllByRole('table')
     expect(tables.map((t) => t.querySelector('caption')?.textContent)).toEqual([
-      'Low nutrient unit',
-      'High nutrient unit',
+      'Low nutrient plants',
+      'High nutrient plants',
     ])
     for (const table of tables) {
       expect(within(table).getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
@@ -149,8 +149,8 @@ describe('Hydroponics page content', () => {
         expect(th).toHaveAttribute('scope', 'row')
       }
     }
-    const low = screen.getByRole('table', { name: 'Low nutrient unit' })
-    const high = screen.getByRole('table', { name: 'High nutrient unit' })
+    const low = screen.getByRole('table', { name: 'Low nutrient plants' })
+    const high = screen.getByRole('table', { name: 'High nutrient plants' })
     expect(within(low).getAllByRole('rowheader')).toHaveLength(14)
     expect(within(high).getAllByRole('rowheader')).toHaveLength(7)
     expect(within(low).getByRole('rowheader', { name: 'Lettuce' })).toBeInTheDocument()
@@ -159,8 +159,8 @@ describe('Hydroponics page content', () => {
 
   it('shows EC, PPM on both scales and pH for each plant', () => {
     renderHydroponics()
-    const low = rowTexts(screen.getByRole('table', { name: 'Low nutrient unit' }))
-    const high = rowTexts(screen.getByRole('table', { name: 'High nutrient unit' }))
+    const low = rowTexts(screen.getByRole('table', { name: 'Low nutrient plants' }))
+    const high = rowTexts(screen.getByRole('table', { name: 'High nutrient plants' }))
     expect(low[0]).toEqual(['Plant', 'EC (mS/cm)', 'PPM (500 scale)', 'PPM (700 scale)', 'pH'])
     expect(low[1]).toEqual(['Arugula', '0.8–1.2', '400–600', '560–840', '6.0–6.5'])
     expect(low).toContainEqual(['Lettuce', '0.8–1.2', '400–600', '560–840', '5.5–6.5'])
@@ -172,7 +172,7 @@ describe('Hydroponics page content', () => {
 
   it('labels each value cell with its column, for the stacked narrow-screen layout', () => {
     renderHydroponics()
-    const low = screen.getByRole('table', { name: 'Low nutrient unit' })
+    const low = screen.getByRole('table', { name: 'Low nutrient plants' })
     const lettuce = within(low).getByRole('rowheader', { name: 'Lettuce' }).closest('tr')!
     expect(
       Array.from(lettuce.querySelectorAll('td'), (td) => td.getAttribute('data-label')),

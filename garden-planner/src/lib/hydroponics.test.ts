@@ -3,54 +3,54 @@ import {
   addEntry,
   catalogPlantForName,
   catalogPlantSummary,
-  clearedUnitMessage,
+  addHydroUnit,
   clearUnit,
-  clearUnitQuestion,
   customEntries,
   defaultHydroponics,
+  editHydroUnit,
   duplicateNameError,
   EMPTY_NAME_ERROR,
-  emptyUnit,
   hasHydroNotes,
   hydroNotesOf,
   hydroRestoreConflicts,
   hydroPlantById,
-  levelsTopDown,
   MAX_PLANT_NAME_LENGTH,
   nextEntryId,
   normalizePlantName,
-  plantedCount,
-  plantedCountText,
   removeEntry,
+  removeHydroUnit,
   restoreHydroNotes,
   sanitizeHydroponics,
   setEntryNotes,
   setGeneralNotes,
   setSlot,
-  SLOT_COUNT,
   slotFromValue,
-  slotIndex,
-  slotNumbers,
-  slotPosition,
   slotsHoldingEntry,
   slotValue,
   sortedEntries,
-  mismatchAnnouncement,
-  unitMismatchNotes,
   type HydroponicsState,
   type HydroPlantEntry,
   type Slot,
 } from './hydroponics'
+import { emptySlots, plantedCount, unitMismatchNotes } from './hydroUnits'
 import { MAX_NOTE_LENGTH } from './notes'
 
 const catalog = (id: string): Slot => ({ kind: 'catalog', id })
-const noteTexts = (unit: 'low' | 'high', slots: readonly Slot[]) =>
-  unitMismatchNotes(unit, slots).map((n) => n.text)
 const own = (id: string): Slot => ({ kind: 'entry', id })
 
-/** State after adding these names, failing the test if any add is refused. */
+/** The two 6×6 units every user had before units could be set up: u1 (low), u2 (high). */
+const LOW = 'u1'
+const HIGH = 'u2'
+const SIZE = { levels: 6, slotsPerLevel: 6 }
+
+/** A state with the two older units, both empty, as migrated from an older save. */
+function twoUnits(): HydroponicsState {
+  return sanitizeHydroponics({ units: { low: [], high: [] }, plants: [], notes: '' })
+}
+
+/** State with the two units after adding these names, failing the test if any add is refused. */
 function withPlants(...names: string[]): HydroponicsState {
-  let state = defaultHydroponics()
+  let state = twoUnits()
   for (const name of names) {
     const result = addEntry(state, name)
     if (!result.ok) throw new Error(result.error)
@@ -58,95 +58,6 @@ function withPlants(...names: string[]): HydroponicsState {
   }
   return state
 }
-
-describe('slot positions', () => {
-  it('numbers slots from the bottom-left: level 1 slot 1 is 0, level 6 slot 6 is 35', () => {
-    expect(SLOT_COUNT).toBe(36)
-    expect(slotIndex(1, 1)).toBe(0)
-    expect(slotIndex(1, 6)).toBe(5)
-    expect(slotIndex(2, 1)).toBe(6)
-    expect(slotIndex(6, 6)).toBe(35)
-  })
-
-  it('round-trips every index through slotPosition', () => {
-    for (let i = 0; i < SLOT_COUNT; i++) {
-      const { level, slot } = slotPosition(i)
-      expect(slotIndex(level, slot)).toBe(i)
-    }
-    expect(slotPosition(14)).toEqual({ level: 3, slot: 3 })
-  })
-
-  it('lists levels top to bottom and slots left to right', () => {
-    expect(levelsTopDown()).toEqual([6, 5, 4, 3, 2, 1])
-    expect(slotNumbers()).toEqual([1, 2, 3, 4, 5, 6])
-  })
-
-  it('starts with two empty units and no plants', () => {
-    const state = defaultHydroponics()
-    expect(state.units.low).toEqual(emptyUnit())
-    expect(state.units.high).toHaveLength(SLOT_COUNT)
-    expect(state.units.high.every((s) => s === null)).toBe(true)
-    expect(state.plants).toEqual([])
-  })
-})
-
-describe('setSlot and plantedCount', () => {
-  it('sets one slot of one unit without changing the original', () => {
-    const before = defaultHydroponics()
-    const after = setSlot(before, 'low', 7, catalog('lettuce'))
-    expect(after.units.low[7]).toEqual(catalog('lettuce'))
-    expect(plantedCount(after.units.low)).toBe(1)
-    expect(plantedCount(after.units.high)).toBe(0)
-    expect(before.units.low[7]).toBeNull()
-  })
-
-  it('empties a slot', () => {
-    const state = setSlot(setSlot(defaultHydroponics(), 'high', 0, catalog('tomato')), 'high', 0, null)
-    expect(plantedCount(state.units.high)).toBe(0)
-  })
-
-  it('ignores indexes out of range', () => {
-    const state = defaultHydroponics()
-    expect(setSlot(state, 'low', -1, catalog('basil'))).toBe(state)
-    expect(setSlot(state, 'low', SLOT_COUNT, catalog('basil'))).toBe(state)
-    expect(setSlot(state, 'low', 1.5, catalog('basil'))).toBe(state)
-  })
-
-  it('describes the count', () => {
-    expect(plantedCountText(12)).toBe('12 of 36 slots planted')
-    expect(plantedCountText(0)).toBe('0 of 36 slots planted')
-    expect(plantedCountText(36)).toBe('36 of 36 slots planted')
-  })
-})
-
-describe('clearUnit', () => {
-  it('empties one unit, leaving the other unit, the plant list and notes alone', () => {
-    let state = setGeneralNotes(withPlants('Lemon balm'), 'Keep me')
-    state = setEntryNotes(state, 'p1', 'Mine too')
-    state = setSlot(state, 'low', 0, catalog('basil'))
-    state = setSlot(state, 'low', 35, own('p1'))
-    state = setSlot(state, 'high', 3, catalog('tomato'))
-    const after = clearUnit(state, 'low')
-    expect(after.units.low).toEqual(emptyUnit())
-    expect(after.units.high).toEqual(state.units.high)
-    expect(after.plants).toEqual(state.plants)
-    expect(after.notes).toBe('Keep me')
-    // The state passed in is unchanged.
-    expect(plantedCount(state.units.low)).toBe(2)
-  })
-
-  it('leaves an empty unit empty', () => {
-    expect(clearUnit(defaultHydroponics(), 'high')).toEqual(defaultHydroponics())
-  })
-
-  it('asks and confirms in words', () => {
-    expect(clearUnitQuestion('low', 12)).toBe('Clear all 12 planted slots in the low nutrient unit?')
-    expect(clearUnitQuestion('high', 36)).toBe('Clear all 36 planted slots in the high nutrient unit?')
-    expect(clearUnitQuestion('high', 1)).toBe('Clear the 1 planted slot in the high nutrient unit?')
-    expect(clearedUnitMessage('low')).toBe('Cleared the low nutrient unit.')
-    expect(clearedUnitMessage('high')).toBe('Cleared the high nutrient unit.')
-  })
-})
 
 describe('slotValue and slotFromValue', () => {
   it('round-trips each kind of slot', () => {
@@ -165,92 +76,6 @@ describe('slotValue and slotFromValue', () => {
   })
 })
 
-describe('unitMismatchNotes', () => {
-  it('is empty when every plant is in its guide unit, or the unit is empty', () => {
-    const low = setSlot(defaultHydroponics(), 'low', 0, catalog('lettuce')).units.low
-    expect(noteTexts('low', low)).toEqual([])
-    expect(noteTexts('high', emptyUnit())).toEqual([])
-  })
-
-  it('notes a catalog plant in the other unit, with its position', () => {
-    const low = setSlot(defaultHydroponics(), 'low', slotIndex(2, 3), catalog('tomato')).units.low
-    expect(noteTexts('low', low)).toEqual([
-      'Tomato (level 2, slot 3) is usually grown in the high nutrient unit.',
-    ])
-    const high = setSlot(defaultHydroponics(), 'high', slotIndex(6, 1), catalog('basil')).units.high
-    expect(noteTexts('high', high)).toEqual([
-      'Basil (level 6, slot 1) is usually grown in the low nutrient unit.',
-    ])
-  })
-
-  it('gives one note per plant, positions top level first, plants by name', () => {
-    let state = defaultHydroponics()
-    state = setSlot(state, 'low', slotIndex(1, 4), catalog('tomato'))
-    state = setSlot(state, 'low', slotIndex(5, 2), catalog('tomato'))
-    state = setSlot(state, 'low', slotIndex(5, 1), catalog('tomato'))
-    state = setSlot(state, 'low', slotIndex(3, 3), catalog('cucumber'))
-    state = setSlot(state, 'low', slotIndex(4, 4), catalog('lettuce'))
-    expect(noteTexts('low', state.units.low)).toEqual([
-      'Cucumber (level 3, slot 3) is usually grown in the high nutrient unit.',
-      'Tomato (level 5, slot 1; level 5, slot 2; level 1, slot 4) is usually grown in the high nutrient unit.',
-    ])
-  })
-
-  it('ignores the user’s own plants and unknown ids', () => {
-    let state = withPlants('Lemon balm')
-    state = setSlot(state, 'high', 0, own('p1'))
-    state = setSlot(state, 'high', 1, catalog('not-a-plant'))
-    expect(noteTexts('high', state.units.high)).toEqual([])
-  })
-})
-
-describe('unitMismatchNotes keys', () => {
-  it('keys each note by its plant id', () => {
-    let state = setSlot(defaultHydroponics(), 'low', 0, catalog('tomato'))
-    state = setSlot(state, 'low', 1, catalog('tomato'))
-    state = setSlot(state, 'low', 2, catalog('pepper'))
-    expect(unitMismatchNotes('low', state.units.low).map((n) => n.plantId)).toEqual([
-      'pepper',
-      'tomato',
-    ])
-  })
-})
-
-describe('mismatchAnnouncement', () => {
-  const lowWith = (...entries: [number, Slot][]) => {
-    let state = defaultHydroponics()
-    for (const [index, slot] of entries) state = setSlot(state, 'low', index, slot)
-    return state.units.low
-  }
-
-  it('announces a plant going into the other unit for the first time', () => {
-    expect(mismatchAnnouncement('low', emptyUnit(), 3, catalog('tomato'))).toBe(
-      'Tomato is usually grown in the high nutrient unit.',
-    )
-    expect(mismatchAnnouncement('high', emptyUnit(), 0, catalog('pea'))).toBe(
-      'Peas is usually grown in the low nutrient unit.',
-    )
-  })
-
-  it('stays quiet when the plant is already elsewhere in this unit', () => {
-    expect(mismatchAnnouncement('low', lowWith([0, catalog('tomato')]), 5, catalog('tomato'))).toBeUndefined()
-  })
-
-  it('announces again when the plant replaces itself in its only slot (re-chosen)', () => {
-    // The slot being set doesn't count as "already there".
-    expect(mismatchAnnouncement('low', lowWith([5, catalog('tomato')]), 5, catalog('tomato'))).toBe(
-      'Tomato is usually grown in the high nutrient unit.',
-    )
-  })
-
-  it('stays quiet for plants in their own unit, own plants and emptying a slot', () => {
-    expect(mismatchAnnouncement('low', emptyUnit(), 0, catalog('lettuce'))).toBeUndefined()
-    expect(mismatchAnnouncement('low', emptyUnit(), 0, own('p1'))).toBeUndefined()
-    expect(mismatchAnnouncement('low', lowWith([0, catalog('tomato')]), 0, null)).toBeUndefined()
-    expect(mismatchAnnouncement('low', emptyUnit(), 0, catalog('not-a-plant'))).toBeUndefined()
-  })
-})
-
 describe('catalog names', () => {
   it('matches catalog names ignoring case and extra spaces', () => {
     expect(catalogPlantForName('Basil')?.id).toBe('basil')
@@ -261,10 +86,10 @@ describe('catalog names', () => {
 
   it('summarizes a catalog plant’s unit, EC and pH', () => {
     expect(catalogPlantSummary(hydroPlantById('lettuce')!)).toBe(
-      'Low nutrient unit · EC 0.8–1.2 · pH 5.5–6.5',
+      'Low nutrient · EC 0.8–1.2 · pH 5.5–6.5',
     )
     expect(catalogPlantSummary(hydroPlantById('tomato')!)).toBe(
-      'High nutrient unit · EC 2.0–3.5 · pH 5.5–6.5',
+      'High nutrient · EC 2.0–3.5 · pH 5.5–6.5',
     )
   })
 
@@ -332,33 +157,33 @@ describe('removeEntry', () => {
 
   it('removes the entry and empties the slots holding it', () => {
     let state = withPlants('Lemon balm', 'Thai basil')
-    state = setSlot(state, 'low', 0, own('p1'))
-    state = setSlot(state, 'high', 35, own('p1'))
-    state = setSlot(state, 'low', 1, own('p2'))
-    state = setSlot(state, 'low', 2, catalog('basil'))
+    state = setSlot(state, LOW, 0, own('p1'))
+    state = setSlot(state, HIGH, 35, own('p1'))
+    state = setSlot(state, LOW, 1, own('p2'))
+    state = setSlot(state, LOW, 2, catalog('basil'))
     const after = removeEntry(state, 'p1')
     expect(after.plants.map((e) => e.name)).toEqual(['Thai basil'])
-    expect(after.units.low[0]).toBeNull()
-    expect(after.units.high[35]).toBeNull()
-    expect(after.units.low[1]).toEqual(own('p2'))
-    expect(after.units.low[2]).toEqual(catalog('basil'))
+    expect(after.units[0].slots[0]).toBeNull()
+    expect(after.units[1].slots[35]).toBeNull()
+    expect(after.units[0].slots[1]).toEqual(own('p2'))
+    expect(after.units[0].slots[2]).toEqual(catalog('basil'))
   })
 
   it('leaves catalog slots alone when a catalog-linked entry is removed', () => {
     let state = withPlants('Basil')
-    state = setSlot(state, 'low', 0, catalog('basil'))
+    state = setSlot(state, LOW, 0, catalog('basil'))
     const after = removeEntry(state, 'p1')
     expect(after.plants).toEqual([])
-    expect(after.units.low[0]).toEqual(catalog('basil'))
+    expect(after.units[0].slots[0]).toEqual(catalog('basil'))
   })
 
   it('reuses no stale slot when a later plant gets a removed plant’s id', () => {
     let state = withPlants('Lemon balm')
-    state = setSlot(state, 'low', 0, own('p1'))
+    state = setSlot(state, LOW, 0, own('p1'))
     state = removeEntry(state, 'p1')
     const result = addEntry(state, 'Shiso')
     expect(result.ok && result.entry.id).toBe('p1')
-    expect(result.ok && result.state.units.low[0]).toBeNull()
+    expect(result.ok && result.state.units[0].slots[0]).toBeNull()
   })
 })
 
@@ -366,10 +191,10 @@ describe('slotsHoldingEntry', () => {
   it('counts the slots in both units holding a plant', () => {
     let state = withPlants('Lemon balm', 'Shiso')
     expect(slotsHoldingEntry(state, 'p1')).toBe(0)
-    state = setSlot(state, 'low', 0, own('p1'))
-    state = setSlot(state, 'high', 4, own('p1'))
-    state = setSlot(state, 'high', 5, own('p2'))
-    state = setSlot(state, 'high', 6, catalog('basil'))
+    state = setSlot(state, LOW, 0, own('p1'))
+    state = setSlot(state, HIGH, 4, own('p1'))
+    state = setSlot(state, HIGH, 5, own('p2'))
+    state = setSlot(state, HIGH, 6, catalog('basil'))
     expect(slotsHoldingEntry(state, 'p1')).toBe(2)
     expect(slotsHoldingEntry(state, 'p2')).toBe(1)
     expect(slotsHoldingEntry(state, 'basil')).toBe(0)
@@ -432,8 +257,8 @@ describe('sanitizeHydroponics', () => {
   it('keeps valid data unchanged', () => {
     let state = setGeneralNotes(withPlants('Basil', 'Lemon balm'), 'Lights on 14 hours.')
     state = setEntryNotes(state, 'p2', 'Grew fast.')
-    state = setSlot(state, 'low', 3, catalog('basil'))
-    state = setSlot(state, 'high', 20, own('p2'))
+    state = setSlot(state, LOW, 3, catalog('basil'))
+    state = setSlot(state, HIGH, 20, own('p2'))
     expect(sanitizeHydroponics(JSON.parse(JSON.stringify(state)))).toEqual(state)
   })
 
@@ -466,7 +291,7 @@ describe('sanitizeHydroponics', () => {
     expect(result.notes).toHaveLength(MAX_NOTE_LENGTH)
   })
 
-  it('always gives 36 slots per unit, emptying bad ones', () => {
+  it('turns an older save’s two units into a list, 36 slots each, emptying bad ones', () => {
     const result = sanitizeHydroponics({
       plants: [
         { id: 'p1', name: 'Lemon balm', notes: '' },
@@ -487,8 +312,8 @@ describe('sanitizeHydroponics', () => {
         high: Array.from({ length: 50 }, () => ({ kind: 'catalog', id: 'tomato' })),
       },
     })
-    expect(result.units.low).toHaveLength(SLOT_COUNT)
-    expect(result.units.low.slice(0, 8)).toEqual([
+    expect(result.units[0].slots).toHaveLength(36)
+    expect(result.units[0].slots.slice(0, 8)).toEqual([
       catalog('lettuce'),
       null,
       own('p1'),
@@ -498,8 +323,8 @@ describe('sanitizeHydroponics', () => {
       null,
       null,
     ])
-    expect(result.units.high).toHaveLength(SLOT_COUNT)
-    expect(plantedCount(result.units.high)).toBe(SLOT_COUNT)
+    expect(result.units[1].slots).toHaveLength(36)
+    expect(plantedCount(result.units[1].slots)).toBe(36)
   })
 
   it('turns a slot holding a plant that has since joined the catalog into the catalog plant', () => {
@@ -514,18 +339,18 @@ describe('sanitizeHydroponics', () => {
       units: { low, high },
     })
     expect(result.plants[0]).toEqual({ id: 'p1', name: 'Peas', notes: 'Sweet.' })
-    expect(result.units.low[1]).toEqual(catalog('pea'))
-    expect(result.units.high.slice(0, 2)).toEqual([catalog('pea'), own('p2')])
+    expect(result.units[0].slots[1]).toEqual(catalog('pea'))
+    expect(result.units[1].slots.slice(0, 2)).toEqual([catalog('pea'), own('p2')])
     // Peas is a low-unit plant, so the one in the high unit now gets a note.
-    expect(noteTexts('high', result.units.high)).toEqual([
-      'Peas (level 1, slot 1) is usually grown in the low nutrient unit.',
+    expect(unitMismatchNotes(result.units[1]).map((n) => n.text)).toEqual([
+      'Peas (level 1, slot 1) is usually grown in a low nutrient unit.',
     ])
   })
 
   it('keeps one unit when the other is invalid', () => {
     const result = sanitizeHydroponics({ units: { low: [{ kind: 'catalog', id: 'kale' }], high: 'x' } })
-    expect(result.units.low[0]).toEqual(catalog('kale'))
-    expect(result.units.high).toEqual(emptyUnit())
+    expect(result.units[0].slots[0]).toEqual(catalog('kale'))
+    expect(result.units[1].slots).toEqual(emptySlots(SIZE))
   })
 })
 
@@ -533,7 +358,7 @@ describe('hydroponics notes in backups', () => {
   const entry = (id: string, name: string, notes = ''): HydroPlantEntry => ({ id, name, notes })
 
   it('picks the general notes and plants, and knows when there are any', () => {
-    const state = setSlot(setGeneralNotes(withPlants('Basil'), 'Hi'), 'low', 0, catalog('basil'))
+    const state = setSlot(setGeneralNotes(withPlants('Basil'), 'Hi'), LOW, 0, catalog('basil'))
     expect(hydroNotesOf(state)).toEqual({ notes: 'Hi', plants: state.plants })
     expect(hasHydroNotes(hydroNotesOf(defaultHydroponics()))).toBe(false)
     expect(hasHydroNotes({ notes: '  \n', plants: [] })).toBe(false)
@@ -560,8 +385,8 @@ describe('hydroponics notes in backups', () => {
     let current = setGeneralNotes(withPlants('Lemon balm', 'Basil', 'Mint'), 'Mine')
     current = setEntryNotes(current, 'p1', 'Balm here')
     current = setEntryNotes(current, 'p3', 'Mint here')
-    current = setSlot(current, 'low', 0, own('p1'))
-    current = setSlot(current, 'high', 5, catalog('basil'))
+    current = setSlot(current, LOW, 0, own('p1'))
+    current = setSlot(current, HIGH, 5, catalog('basil'))
     const result = restoreHydroNotes(current, {
       notes: 'Theirs',
       plants: [
@@ -598,6 +423,79 @@ describe('hydroponics notes in backups', () => {
     })
     expect(result.notes).toBe('Theirs')
     expect(result.plants).toEqual([entry('p1', 'Basil', 'B'), entry('p2', 'Shiso', '')])
-    expect(plantedCount(result.units.low) + plantedCount(result.units.high)).toBe(0)
+    expect(result.units).toEqual([])
+  })
+})
+
+describe('units in the hydroponics state', () => {
+  const settings = { name: 'Kitchen tower', nutrient: 'any', levels: 3, slotsPerLevel: 4 } as const
+
+  it('starts a new user with no units', () => {
+    expect(defaultHydroponics().units).toEqual([])
+    expect(sanitizeHydroponics(undefined).units).toEqual([])
+  })
+
+  it('migrates an older save to the same two units, every slot in place', () => {
+    const low = Array.from({ length: 36 }, (_, i) => (i % 5 === 0 ? catalog('lettuce') : null))
+    const high = Array.from({ length: 36 }, (_, i) => (i === 35 ? own('p1') : null))
+    const result = sanitizeHydroponics({
+      units: { low, high },
+      plants: [{ id: 'p1', name: 'Lemon balm', notes: '' }],
+      notes: '',
+    })
+    expect(result.units.map(({ slots: _slots, ...rest }) => rest)).toEqual([
+      { id: 'u1', name: 'Low nutrient unit', nutrient: 'low', levels: 6, slotsPerLevel: 6 },
+      { id: 'u2', name: 'High nutrient unit', nutrient: 'high', levels: 6, slotsPerLevel: 6 },
+    ])
+    expect(result.units[0].slots).toEqual(low)
+    expect(result.units[1].slots).toEqual(high)
+    // Saved again, it loads the same.
+    expect(sanitizeHydroponics(JSON.parse(JSON.stringify(result)))).toEqual(result)
+  })
+
+  it('adds, edits and removes units, leaving plants and notes alone', () => {
+    const start = setGeneralNotes(withPlants('Basil'), 'Keep me')
+    const added = addHydroUnit(start, settings)
+    expect(added.unit.id).toBe('u3')
+    expect(added.state.units.map((u) => u.name)).toEqual([
+      'Low nutrient unit',
+      'High nutrient unit',
+      'Kitchen tower',
+    ])
+    expect(added.state.units[2].slots).toEqual(emptySlots(settings))
+
+    let state = setSlot(added.state, 'u3', 0, catalog('basil'))
+    state = editHydroUnit(state, 'u3', { ...settings, name: 'Tower', levels: 4 })
+    expect(state.units[2]).toMatchObject({ name: 'Tower', levels: 4 })
+    expect(state.units[2].slots[0]).toEqual(catalog('basil'))
+
+    state = removeHydroUnit(state, LOW)
+    expect(state.units.map((u) => u.id)).toEqual([HIGH, 'u3'])
+    expect(state.plants).toEqual(start.plants)
+    expect(state.notes).toBe('Keep me')
+  })
+})
+
+describe('setSlot and clearUnit', () => {
+  it('sets one slot of one unit without changing the original', () => {
+    const before = twoUnits()
+    const after = setSlot(before, LOW, 7, catalog('lettuce'))
+    expect(after.units[0].slots[7]).toEqual(catalog('lettuce'))
+    expect(plantedCount(after.units[1].slots)).toBe(0)
+    expect(before.units[0].slots[7]).toBeNull()
+    expect(setSlot(before, 'u9', 0, catalog('basil'))).toEqual(before)
+  })
+
+  it('empties one unit, leaving the other unit, the plant list and notes alone', () => {
+    let state = setGeneralNotes(withPlants('Lemon balm'), 'Keep me')
+    state = setSlot(state, LOW, 0, catalog('basil'))
+    state = setSlot(state, LOW, 35, own('p1'))
+    state = setSlot(state, HIGH, 3, catalog('tomato'))
+    const after = clearUnit(state, LOW)
+    expect(after.units[0].slots).toEqual(emptySlots(SIZE))
+    expect(after.units[1]).toEqual(state.units[1])
+    expect(after.plants).toEqual(state.plants)
+    expect(after.notes).toBe('Keep me')
+    expect(plantedCount(state.units[0].slots)).toBe(2)
   })
 })

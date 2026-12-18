@@ -2,26 +2,24 @@
 // notes plus a list of plants, each with its own notes. Pure functions only; the Hydroponics
 // page and the storage module call these.
 
+import { formatRange, HYDRO_GROUP_LABELS, HYDRO_PLANTS, type HydroPlant } from './hydroPlants'
 import {
-  formatRange,
-  HYDRO_PLANTS,
-  HYDRO_UNIT_NAMES,
-  HYDRO_UNITS,
-  type HydroPlant,
-  type HydroUnit,
-} from './hydroPlants'
+  addUnit,
+  clearUnitSlots,
+  editUnit,
+  removeUnit,
+  sanitizeUnits,
+  setUnitSlot,
+  type GrowUnit,
+  type Slot,
+  type UnitSettings,
+} from './hydroUnits'
 import { MAX_NOTE_LENGTH } from './notes'
 
-/** Each unit is 6 levels high, with 6 slots per level. Level 1 is the bottom. */
-export const LEVEL_COUNT = 6
-export const SLOTS_PER_LEVEL = 6
-export const SLOT_COUNT = LEVEL_COUNT * SLOTS_PER_LEVEL
+export type { Slot } from './hydroUnits'
 
 /** The most characters in a plant name. Generous; it only guards against junk. */
 export const MAX_PLANT_NAME_LENGTH = 60
-
-/** What a slot holds: nothing, a catalog plant, or one of the user's own plants (by entry id). */
-export type Slot = null | { kind: 'catalog'; id: string } | { kind: 'entry'; id: string }
 
 /**
  * A plant in the Hydroponics notes' plant list. A name matching a catalog plant (ignoring
@@ -30,42 +28,16 @@ export type Slot = null | { kind: 'catalog'; id: string } | { kind: 'entry'; id:
 export type HydroPlantEntry = { id: string; name: string; notes: string }
 
 export type HydroponicsState = {
-  /** Each unit's slots, SLOT_COUNT long, indexed by slotIndex. */
-  units: Record<HydroUnit, Slot[]>
+  /** The user's units, in the order added (see lib/hydroUnits). */
+  units: GrowUnit[]
   /** In the order added. */
   plants: HydroPlantEntry[]
   /** General notes about the user's hydroponics, as typed. */
   notes: string
 }
 
-/** A slot's place in a unit, both 1-based: level 1 is the bottom, slot 1 the left. */
-export type SlotPosition = { level: number; slot: number }
-
-export function emptyUnit(): Slot[] {
-  return Array.from({ length: SLOT_COUNT }, () => null)
-}
-
 export function defaultHydroponics(): HydroponicsState {
-  return { units: { low: emptyUnit(), high: emptyUnit() }, plants: [], notes: '' }
-}
-
-/** The index in a unit's slots of a level and slot (both 1-based). */
-export function slotIndex(level: number, slot: number): number {
-  return (level - 1) * SLOTS_PER_LEVEL + (slot - 1)
-}
-
-export function slotPosition(index: number): SlotPosition {
-  return { level: Math.floor(index / SLOTS_PER_LEVEL) + 1, slot: (index % SLOTS_PER_LEVEL) + 1 }
-}
-
-/** Levels in the order they're shown, top to bottom: 6, 5, … 1. */
-export function levelsTopDown(): number[] {
-  return Array.from({ length: LEVEL_COUNT }, (_, i) => LEVEL_COUNT - i)
-}
-
-/** Slot numbers on a level, left to right: 1 … 6. */
-export function slotNumbers(): number[] {
-  return Array.from({ length: SLOTS_PER_LEVEL }, (_, i) => i + 1)
+  return { units: [], plants: [], notes: '' }
 }
 
 const CATALOG_BY_ID: ReadonlyMap<string, HydroPlant> = new Map(HYDRO_PLANTS.map((p) => [p.id, p]))
@@ -94,9 +66,9 @@ export function entryCatalogPlant(entry: HydroPlantEntry): HydroPlant | undefine
   return catalogPlantForName(entry.name)
 }
 
-/** The guide line for a catalog plant: "Low nutrient unit · EC 0.8–1.2 · pH 5.5–6.5". */
+/** The guide line for a catalog plant: "Low nutrient · EC 0.8–1.2 · pH 5.5–6.5". */
 export function catalogPlantSummary(plant: HydroPlant): string {
-  return `${HYDRO_UNIT_NAMES[plant.unit]} · EC ${formatRange(plant.ec, 1)} · pH ${formatRange(plant.ph, 1)}`
+  return `${HYDRO_GROUP_LABELS[plant.unit]} · EC ${formatRange(plant.ec, 1)} · pH ${formatRange(plant.ph, 1)}`
 }
 
 const byName = (a: { name: string }, b: { name: string }) =>
@@ -152,16 +124,16 @@ export function removeEntry(state: HydroponicsState, entryId: string): Hydroponi
     slots.map((s) => (s !== null && s.kind === 'entry' && s.id === entryId ? null : s))
   return {
     ...state,
-    units: { low: clear(state.units.low), high: clear(state.units.high) },
+    units: state.units.map((unit) => ({ ...unit, slots: clear(unit.slots) })),
     plants: state.plants.filter((e) => e.id !== entryId),
   }
 }
 
-/** How many slots, in both units, hold one of the user's own plants. */
+/** How many slots, in all units, hold one of the user's own plants. */
 export function slotsHoldingEntry(state: HydroponicsState, entryId: string): number {
-  return HYDRO_UNITS.reduce(
+  return state.units.reduce(
     (count, unit) =>
-      count + state.units[unit].filter((s) => s !== null && s.kind === 'entry' && s.id === entryId).length,
+      count + unit.slots.filter((s) => s !== null && s.kind === 'entry' && s.id === entryId).length,
     0,
   )
 }
@@ -188,43 +160,38 @@ export function setEntryNotes(
 /** Puts a plant in (or empties) one slot of a unit. An index out of range changes nothing. */
 export function setSlot(
   state: HydroponicsState,
-  unit: HydroUnit,
+  unitId: string,
   index: number,
   slot: Slot,
 ): HydroponicsState {
-  if (!Number.isInteger(index) || index < 0 || index >= SLOT_COUNT) return state
-  const slots = [...state.units[unit]]
-  slots[index] = slot
-  return { ...state, units: { ...state.units, [unit]: slots } }
+  return { ...state, units: setUnitSlot(state.units, unitId, index, slot) }
 }
 
-/** Empties every slot of one unit. The other unit, the plant list and notes are unchanged. */
-export function clearUnit(state: HydroponicsState, unit: HydroUnit): HydroponicsState {
-  return { ...state, units: { ...state.units, [unit]: emptyUnit() } }
+/** Empties every slot of one unit. Other units, the plant list and notes are unchanged. */
+export function clearUnit(state: HydroponicsState, unitId: string): HydroponicsState {
+  return { ...state, units: clearUnitSlots(state.units, unitId) }
 }
 
-function unitNameLower(unit: HydroUnit): string {
-  return HYDRO_UNIT_NAMES[unit].toLocaleLowerCase('en')
+/** Adds an empty unit at the end (settings already checked; see checkUnitFields). */
+export function addHydroUnit(
+  state: HydroponicsState,
+  settings: UnitSettings,
+): { state: HydroponicsState; unit: GrowUnit } {
+  const added = addUnit(state.units, settings)
+  return { state: { ...state, units: added.units }, unit: added.unit }
 }
 
-/** "Clear all 12 planted slots in the low nutrient unit?" (singular for one slot). */
-export function clearUnitQuestion(unit: HydroUnit, plantedSlots: number): string {
-  const slots = plantedSlots === 1 ? 'the 1 planted slot' : `all ${plantedSlots} planted slots`
-  return `Clear ${slots} in the ${unitNameLower(unit)}?`
+/** Changes a unit's settings, keeping each planted slot's position (see resizeSlots). */
+export function editHydroUnit(
+  state: HydroponicsState,
+  unitId: string,
+  settings: UnitSettings,
+): HydroponicsState {
+  return { ...state, units: editUnit(state.units, unitId, settings) }
 }
 
-/** "Cleared the low nutrient unit." */
-export function clearedUnitMessage(unit: HydroUnit): string {
-  return `Cleared the ${unitNameLower(unit)}.`
-}
-
-export function plantedCount(slots: readonly Slot[]): number {
-  return slots.filter((s) => s !== null).length
-}
-
-/** "12 of 36 slots planted". */
-export function plantedCountText(count: number): string {
-  return `${count} of ${SLOT_COUNT} slots planted`
+export function removeHydroUnit(state: HydroponicsState, unitId: string): HydroponicsState {
+  return { ...state, units: removeUnit(state.units, unitId) }
 }
 
 /** A slot as a <select> value: "" (empty), "catalog:<id>" or "entry:<id>". */
@@ -237,69 +204,6 @@ export function slotFromValue(value: string): Slot {
   const match = /^(catalog|entry):(.+)$/.exec(value)
   if (match === null) return null
   return match[1] === 'catalog' ? { kind: 'catalog', id: match[2] } : { kind: 'entry', id: match[2] }
-}
-
-function formatPositions(positions: readonly SlotPosition[]): string {
-  return positions.map((p) => `level ${p.level}, slot ${p.slot}`).join('; ')
-}
-
-/** A note about a plant outside its guide unit, keyed by the plant's catalog id. */
-export type MismatchNote = { plantId: string; text: string }
-
-function usualUnitText(plant: HydroPlant): string {
-  return `is usually grown in the ${HYDRO_UNIT_NAMES[plant.unit].toLocaleLowerCase('en')}.`
-}
-
-/**
- * One note per catalog plant placed in the other unit than its guide unit, e.g.
- * "Tomato (level 2, slot 3) is usually grown in the high nutrient unit." A plant in several
- * slots gets one note listing them all, top level first. Notes are sorted by plant name.
- */
-export function unitMismatchNotes(unit: HydroUnit, slots: readonly Slot[]): MismatchNote[] {
-  const byPlant = new Map<string, { plant: HydroPlant; positions: SlotPosition[] }>()
-  slots.forEach((slot, index) => {
-    const plant = misplacedPlant(unit, slot)
-    if (plant === undefined) return
-    const group = byPlant.get(plant.id) ?? { plant, positions: [] }
-    group.positions.push(slotPosition(index))
-    byPlant.set(plant.id, group)
-  })
-  return [...byPlant.values()]
-    .sort((a, b) => byName(a.plant, b.plant))
-    .map(({ plant, positions }) => {
-      const ordered = [...positions].sort((a, b) => b.level - a.level || a.slot - b.slot)
-      return {
-        plantId: plant.id,
-        text: `${plant.name} (${formatPositions(ordered)}) ${usualUnitText(plant)}`,
-      }
-    })
-}
-
-/** The catalog plant in a slot, if it belongs in the other unit. */
-function misplacedPlant(unit: HydroUnit, slot: Slot | undefined): HydroPlant | undefined {
-  if (slot === null || slot === undefined || slot.kind !== 'catalog') return undefined
-  const plant = hydroPlantById(slot.id)
-  return plant !== undefined && plant.unit !== unit ? plant : undefined
-}
-
-/**
- * What to announce when slot `index` of a unit is set to `slot`: one short line, such as
- * "Tomato is usually grown in the high nutrient unit.", only when this puts a plant in the
- * other unit and no other slot of this unit already holds it. Otherwise undefined, so
- * moving plants around stays quiet.
- */
-export function mismatchAnnouncement(
-  unit: HydroUnit,
-  slotsBefore: readonly Slot[],
-  index: number,
-  slot: Slot,
-): string | undefined {
-  const plant = misplacedPlant(unit, slot)
-  if (plant === undefined) return undefined
-  const alreadyThere = slotsBefore.some(
-    (other, i) => i !== index && other !== null && other.kind === 'catalog' && other.id === plant.id,
-  )
-  return alreadyThere ? undefined : `${plant.name} ${usualUnitText(plant)}`
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -344,15 +248,10 @@ function sanitizeSlot(raw: unknown, entrySlots: ReadonlyMap<string, Slot>): Slot
   return null
 }
 
-/** A unit's stored slots, always SLOT_COUNT long; missing or bad slots are empty. */
-function sanitizeUnit(raw: unknown, entrySlots: ReadonlyMap<string, Slot>): Slot[] {
-  if (!Array.isArray(raw)) return emptyUnit()
-  return Array.from({ length: SLOT_COUNT }, (_, i) => sanitizeSlot(raw[i], entrySlots))
-}
-
 /**
  * Hydroponics data from storage. Missing or invalid parts fall back to empty, each part on
- * its own, so one bad value doesn't discard the rest. Older saves have none.
+ * its own, so one bad value doesn't discard the rest. Older saves have none. Units are
+ * checked by sanitizeUnits, which also turns the older two-unit shape into a list.
  *
  * A slot holding one of the user's own plants whose name now matches a catalog plant (say a
  * custom "Peas" saved before Peas joined the catalog) becomes that catalog plant, so the
@@ -369,15 +268,9 @@ export function sanitizeHydroponics(raw: unknown): HydroponicsState {
       return [entry.id, slot]
     }),
   )
-  const units = isRecord(raw.units) ? raw.units : {}
   const notes = typeof raw.notes === 'string' ? raw.notes.slice(0, MAX_NOTE_LENGTH) : ''
-  const state: HydroponicsState = {
-    units: { low: emptyUnit(), high: emptyUnit() },
-    plants,
-    notes,
-  }
-  for (const unit of HYDRO_UNITS) state.units[unit] = sanitizeUnit(units[unit], entrySlots)
-  return state
+  const units = sanitizeUnits(raw.units, (slot) => sanitizeSlot(slot, entrySlots))
+  return { units, plants, notes }
 }
 
 /**

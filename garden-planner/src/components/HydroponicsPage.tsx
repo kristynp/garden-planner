@@ -2,15 +2,18 @@ import {
   formatRange,
   groupHydroPlantsByUnit,
   HYDRO_PLANTS,
-  HYDRO_UNIT_NAMES,
+  HYDRO_GROUP_CAPTIONS,
   ppmRange,
   type HydroPlant,
   type HydroPlantGroup,
 } from '../lib/hydroPlants'
 import {
   addEntry,
+  addHydroUnit,
   clearUnit,
+  editHydroUnit,
   removeEntry,
+  removeHydroUnit,
   setEntryNotes,
   setGeneralNotes,
   setSlot,
@@ -37,9 +40,9 @@ type Props = {
 }
 
 /**
- * The Hydroponics page: what grows in each slot of the user's two units, Hydroponics notes
+ * The Hydroponics page: the user's units and what grows in each slot, Hydroponics notes
  * (general notes and a list of plants), a nutrient guide (EC, PPM and pH for each
- * plant, one table per unit), a short routine-care list, and a link to the hydroponic
+ * plant, one table per nutrient group), a short routine-care list, and a link to the hydroponic
  * problems (on the Plant health page's Hydroponics view).
  */
 export function HydroponicsPage({ hydroponics, onChange, saveFailed }: Props) {
@@ -62,6 +65,14 @@ export function HydroponicsPage({ hydroponics, onChange, saveFailed }: Props) {
         hydroponics={hydroponics}
         onSlotChange={(unit, index, slot) => onChange((h) => setSlot(h, unit, index, slot))}
         onClearUnit={(unit) => onChange((h) => clearUnit(h, unit))}
+        onAddUnit={(settings) => {
+          // The id the unit gets now; re-run on the latest state when saving.
+          const { unit } = addHydroUnit(hydroponics, settings)
+          onChange((h) => addHydroUnit(h, settings).state)
+          return unit.id
+        }}
+        onEditUnit={(unit, settings) => onChange((h) => editHydroUnit(h, unit, settings))}
+        onRemoveUnit={(unit) => onChange((h) => removeHydroUnit(h, unit))}
       />
       <HydroponicsNotes
         generalNotes={hydroponics.notes}
@@ -119,7 +130,7 @@ const VALUE_COLUMNS: readonly { label: string; value: (plant: HydroPlant) => str
 function NutrientTable({ group }: { group: HydroPlantGroup }) {
   return (
     <table className="nutrient-table" role="table">
-      <caption>{HYDRO_UNIT_NAMES[group.unit]}</caption>
+      <caption>{HYDRO_GROUP_CAPTIONS[group.unit]}</caption>
       <thead role="rowgroup">
         <tr role="row">
           <th scope="col" role="columnheader">

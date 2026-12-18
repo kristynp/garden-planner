@@ -1,8 +1,8 @@
-// Starting nutrient strength (EC) and pH for plants grown in the user's two hydroponic units,
-// shown on the Hydroponics page. General guidelines written for this app, not copied from
+// Starting nutrient strength (EC) and pH for plants grown hydroponically, grouped into low and
+// high nutrient plants, shown on the Hydroponics page. General guidelines written for this app, not copied from
 // any one source.
 
-/** Which unit a plant grows in: the low nutrient unit or the high nutrient unit. */
+/** Which kind of unit a plant usually grows in: a low or a high nutrient unit. */
 export type HydroUnit = 'low' | 'high'
 
 /** An inclusive range of values, e.g. EC 0.8 to 1.2. */
@@ -20,10 +20,16 @@ export type HydroPlant = {
 /** Table order on the Hydroponics page: low first. */
 export const HYDRO_UNITS: readonly HydroUnit[] = ['low', 'high']
 
-/** Table caption for each unit. */
-export const HYDRO_UNIT_NAMES: Record<HydroUnit, string> = {
-  low: 'Low nutrient unit',
-  high: 'High nutrient unit',
+/** The nutrient guide's table caption for each group of plants. */
+export const HYDRO_GROUP_CAPTIONS: Record<HydroUnit, string> = {
+  low: 'Low nutrient plants',
+  high: 'High nutrient plants',
+}
+
+/** A group's short label, for a plant's guide line ("Low nutrient · EC …"). */
+export const HYDRO_GROUP_LABELS: Record<HydroUnit, string> = {
+  low: 'Low nutrient',
+  high: 'High nutrient',
 }
 
 /** The two common PPM scales: PPM = EC (mS/cm) × 500 or × 700. */
@@ -32,7 +38,7 @@ export type PpmScale = 500 | 700
 // Keep entries grouped by unit (low, then high) and in alphabetical order by name within
 // each unit (a test checks this).
 export const HYDRO_PLANTS: readonly HydroPlant[] = [
-  // Low nutrient unit
+  // Low nutrient plants
   { id: 'arugula', name: 'Arugula', unit: 'low', ec: { from: 0.8, to: 1.2 }, ph: { from: 6.0, to: 6.5 } },
   { id: 'basil', name: 'Basil', unit: 'low', ec: { from: 1.0, to: 1.6 }, ph: { from: 5.5, to: 6.5 } },
   { id: 'bok-choy', name: 'Bok choy', unit: 'low', ec: { from: 1.2, to: 1.8 }, ph: { from: 6.0, to: 7.0 } },
@@ -47,7 +53,7 @@ export const HYDRO_PLANTS: readonly HydroPlant[] = [
   { id: 'pea', name: 'Peas', unit: 'low', ec: { from: 0.8, to: 1.8 }, ph: { from: 6.0, to: 7.0 } },
   { id: 'spinach', name: 'Spinach', unit: 'low', ec: { from: 1.2, to: 1.8 }, ph: { from: 6.0, to: 7.0 } },
   { id: 'thyme', name: 'Thyme', unit: 'low', ec: { from: 1.0, to: 1.6 }, ph: { from: 5.5, to: 7.0 } },
-  // High nutrient unit
+  // High nutrient plants
   { id: 'cucumber', name: 'Cucumber', unit: 'high', ec: { from: 1.7, to: 2.5 }, ph: { from: 5.5, to: 6.0 } },
   { id: 'eggplant', name: 'Eggplant', unit: 'high', ec: { from: 2.0, to: 3.0 }, ph: { from: 5.5, to: 6.5 } },
   { id: 'kohlrabi', name: 'Kohlrabi', unit: 'high', ec: { from: 1.8, to: 2.5 }, ph: { from: 6.0, to: 7.0 } },

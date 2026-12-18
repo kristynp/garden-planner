@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import type { Notes } from './lib/notes'
 import { MAX_BACKUP_BYTES } from './lib/notesBackup'
-import { defaultHydroponics, emptyUnit, type HydroponicsState } from './lib/hydroponics'
+import { defaultHydroponics, type HydroponicsState } from './lib/hydroponics'
+import { emptySlots, type GrowUnit, type Slot } from './lib/hydroUnits'
 import { defaultState, loadState, saveState } from './lib/storage'
 import { axeViolations, copyIndexHtmlLangAndTitle, MemoryStorage, resetHash } from './test-utils'
 
@@ -402,6 +403,13 @@ describe('hydroponics notes in backups', () => {
     return backupFile(notes, { version: 2, hydroponics })
   }
 
+  /** A 6×6 unit with one slot filled. */
+  function unitWith(index: number, slot: Slot): GrowUnit {
+    const slots = emptySlots({ levels: 6, slotsPerLevel: 6 })
+    slots[index] = slot
+    return { id: 'u1', name: 'Tower', nutrient: 'any', levels: 6, slotsPerLevel: 6, slots }
+  }
+
   function storageWithHydro(hydroponics: Partial<HydroponicsState>, notes: Notes = {}): MemoryStorage {
     const storage = new MemoryStorage()
     saveState(
@@ -424,13 +432,11 @@ describe('hydroponics notes in backups', () => {
   })
 
   it('backs up hydroponics notes and plants without the slots, even with no year notes', async () => {
-    const low = emptyUnit()
-    low[0] = { kind: 'entry', id: 'p1' }
     const { user } = renderNotes(
       storageWithHydro({
         notes: 'Mine',
         plants: [{ id: 'p1', name: 'Lemon balm', notes: 'Spreads' }],
-        units: { low, high: emptyUnit() },
+        units: [unitWith(0, { kind: 'entry', id: 'p1' })],
       }),
     )
     await user.click(screen.getByRole('button', { name: DOWNLOAD }))
@@ -445,11 +451,9 @@ describe('hydroponics notes in backups', () => {
   })
 
   it('restores hydroponics notes without asking when they replace nothing, keeping slots', async () => {
-    const low = emptyUnit()
-    low[3] = { kind: 'entry', id: 'p1' }
     const storage = storageWithHydro({
       plants: [{ id: 'p1', name: 'Lemon balm', notes: '' }],
-      units: { low, high: emptyUnit() },
+      units: [unitWith(3, { kind: 'entry', id: 'p1' })],
     })
     const { user } = renderNotes(storage)
     await user.upload(fileInput(), hydroFile(BACKUP_NOTES, HYDRO))
@@ -466,7 +470,7 @@ describe('hydroponics notes in backups', () => {
       { id: 'p2', name: 'Basil', notes: 'Backup basil' },
       { id: 'p3', name: 'Shiso', notes: 'Backup shiso' },
     ])
-    expect(saved.hydroponics.units.low[3]).toEqual({ kind: 'entry', id: 'p1' })
+    expect(saved.hydroponics.units[0].slots[3]).toEqual({ kind: 'entry', id: 'p1' })
   })
 
   it('asks before replacing hydroponics notes; Cancel changes nothing', async () => {

@@ -4,7 +4,8 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { emptyUnit, slotIndex, type HydroponicsState } from './lib/hydroponics'
+import { sanitizeHydroponics, type HydroponicsState } from './lib/hydroponics'
+import { emptySlots, slotIndex as unitSlotIndex } from './lib/hydroUnits'
 import { defaultState, loadState, saveState, type StorageLike } from './lib/storage'
 import { axeViolations, copyIndexHtmlLangAndTitle, MemoryStorage, resetHash } from './test-utils'
 
@@ -30,7 +31,24 @@ function storageWith(hydroponics: HydroponicsState): MemoryStorage {
   return storage
 }
 
-function renderHydroponics(storage: StorageLike = new MemoryStorage()) {
+const SIX = { levels: 6, slotsPerLevel: 6 }
+const slotIndex = (level: number, slot: number) => unitSlotIndex(SIX, level, slot)
+const emptyUnit = () => emptySlots(SIX)
+
+/**
+ * The two 6×6 units every user had before units could be set up, as loaded from an older
+ * save: "Low nutrient unit" (low) and "High nutrient unit" (high), with these slots.
+ */
+function twoUnits(low: unknown[] = [], high: unknown[] = []): HydroponicsState['units'] {
+  return sanitizeHydroponics({ units: { low, high } }).units
+}
+
+/** Storage for an existing user with the two older units, empty. */
+function twoUnitStorage(): MemoryStorage {
+  return storageWith({ units: twoUnits(), plants: [], notes: '' })
+}
+
+function renderHydroponics(storage: StorageLike = twoUnitStorage()) {
   window.history.replaceState(null, '', '#hydroponics')
   return render(<App storage={storage} today={TODAY} />)
 }
@@ -105,7 +123,7 @@ describe('My units', () => {
 
   it('places a plant, updates the count and saves it', async () => {
     const user = userEvent.setup()
-    const storage = new MemoryStorage()
+    const storage = twoUnitStorage()
     renderHydroponics(storage)
     await user.selectOptions(slotSelect('Low', 6, 2), 'Lettuce')
     await user.selectOptions(slotSelect('Low', 1, 6), 'Basil')
@@ -113,11 +131,11 @@ describe('My units', () => {
     expect(within(unitBlock('Low nutrient unit')).getByText('2 of 36 slots planted')).toBeInTheDocument()
     expect(within(unitBlock('High nutrient unit')).getByText('0 of 36 slots planted')).toBeInTheDocument()
     const saved = loadState(storage).hydroponics
-    expect(saved.units.low[slotIndex(6, 2)]).toEqual({ kind: 'catalog', id: 'lettuce' })
-    expect(saved.units.low[slotIndex(1, 6)]).toEqual({ kind: 'catalog', id: 'basil' })
+    expect(saved.units[0].slots[slotIndex(6, 2)]).toEqual({ kind: 'catalog', id: 'lettuce' })
+    expect(saved.units[0].slots[slotIndex(1, 6)]).toEqual({ kind: 'catalog', id: 'basil' })
 
     await user.selectOptions(slotSelect('Low', 6, 2), 'Empty')
-    expect(loadState(storage).hydroponics.units.low[slotIndex(6, 2)]).toBeNull()
+    expect(loadState(storage).hydroponics.units[0].slots[slotIndex(6, 2)]).toBeNull()
     expect(within(unitBlock('Low nutrient unit')).getByText('1 of 36 slots planted')).toBeInTheDocument()
   })
 
@@ -131,32 +149,32 @@ describe('My units', () => {
 
     await user.selectOptions(slotSelect('Low', 2, 3), 'Tomato')
     await waitFor(() =>
-      expect(message).toHaveTextContent('Tomato is usually grown in the high nutrient unit.'),
+      expect(message).toHaveTextContent('Tomato is usually grown in a high nutrient unit.'),
     )
     expect(within(low).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Tomato (level 2, slot 3) is usually grown in the high nutrient unit.',
+      'Tomato (level 2, slot 3) is usually grown in a high nutrient unit.',
     ])
 
     // A second tomato only updates the visible note; nothing new is announced.
     await user.selectOptions(slotSelect('Low', 4, 1), 'Tomato')
     await user.selectOptions(slotSelect('Low', 1, 1), 'Lettuce')
     expect(within(low).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Tomato (level 4, slot 1; level 2, slot 3) is usually grown in the high nutrient unit.',
+      'Tomato (level 4, slot 1; level 2, slot 3) is usually grown in a high nutrient unit.',
     ])
-    expect(message).toHaveTextContent('Tomato is usually grown in the high nutrient unit.')
+    expect(message).toHaveTextContent('Tomato is usually grown in a high nutrient unit.')
     // The visible notes are not a live region, so they aren't re-read as they grow.
     expect(within(low).getByRole('list').closest('[aria-live]')).toBeNull()
 
     await user.selectOptions(slotSelect('Low', 6, 6), 'Pepper')
     await waitFor(() =>
-      expect(message).toHaveTextContent('Pepper is usually grown in the high nutrient unit.'),
+      expect(message).toHaveTextContent('Pepper is usually grown in a high nutrient unit.'),
     )
   })
 
   it('loads saved slots', () => {
     const low = emptyUnit()
     low[slotIndex(3, 4)] = { kind: 'catalog', id: 'kale' }
-    renderHydroponics(storageWith({ units: { low, high: emptyUnit() }, plants: [], notes: '' }))
+    renderHydroponics(storageWith({ units: twoUnits(low), plants: [], notes: '' }))
     expect(slotSelect('Low', 3, 4)).toHaveDisplayValue('Kale')
     expect(within(unitBlock('Low nutrient unit')).getByText('1 of 36 slots planted')).toBeInTheDocument()
   })
@@ -227,6 +245,9 @@ describe('Unit layout', () => {
     expect(within(low).queryByRole('listitem')).not.toBeInTheDocument()
     expect(within(low).getByText('1 of 36 slots planted')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Clear unit: Low nutrient unit' })).toBeVisible()
+    // The header's buttons come next: Edit, then Clear unit.
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Edit Low nutrient unit' })).toHaveFocus()
     await user.tab()
     expect(screen.getByRole('button', { name: 'Clear unit: Low nutrient unit' })).toHaveFocus()
     // The other unit is unaffected.
@@ -245,7 +266,7 @@ describe('Unit layout', () => {
     await user.selectOptions(slotSelect('Low', 2, 3), 'Kale')
     await user.click(toggle('Low'))
     await user.click(screen.getByRole('button', { name: 'Clear unit: Low nutrient unit' }))
-    await user.click(screen.getByRole('button', { name: 'Yes, clear the low nutrient unit' }))
+    await user.click(screen.getByRole('button', { name: 'Yes, clear Low nutrient unit' }))
     expect(toggle('Low')).toHaveFocus()
     expect(toggle('Low')).toHaveAttribute('aria-expanded', 'false')
     expect(within(unitBlock('Low nutrient unit')).getByText('0 of 36 slots planted')).toBeInTheDocument()
@@ -287,7 +308,7 @@ describe('Clear unit', () => {
     await user.selectOptions(slotSelect('Low', 6, 1), 'Basil')
     await user.selectOptions(slotSelect('Low', 1, 6), 'Mint')
     await user.click(clearButton('Low')!)
-    const question = screen.getByText('Clear all 2 planted slots in the low nutrient unit?')
+    const question = screen.getByText('Clear all 2 planted slots in Low nutrient unit?')
     expect(question).toHaveFocus()
     expect(within(unitBlock('Low nutrient unit')).getByText('2 of 36 slots planted')).toBeInTheDocument()
 
@@ -302,12 +323,12 @@ describe('Clear unit', () => {
     renderHydroponics()
     await user.selectOptions(slotSelect('High', 3, 3), 'Pepper')
     await user.click(clearButton('High')!)
-    expect(screen.getByText('Clear the 1 planted slot in the high nutrient unit?')).toHaveFocus()
+    expect(screen.getByText('Clear the 1 planted slot in High nutrient unit?')).toHaveFocus()
   })
 
   it('empties only that unit, focuses its disclosure button and announces it', async () => {
     const user = userEvent.setup()
-    const storage = new MemoryStorage()
+    const storage = twoUnitStorage()
     renderHydroponics(storage)
     await addPlant(user, 'Lemon balm')
     await user.type(screen.getByRole('textbox', { name: 'General notes' }), 'Keep me')
@@ -316,7 +337,7 @@ describe('Clear unit', () => {
     await user.selectOptions(slotSelect('High', 1, 1), 'Tomato')
 
     await user.click(clearButton('Low')!)
-    await user.click(screen.getByRole('button', { name: 'Yes, clear the low nutrient unit' }))
+    await user.click(screen.getByRole('button', { name: 'Yes, clear Low nutrient unit' }))
 
     const low = unitBlock('Low nutrient unit')
     expect(within(low).getByText('0 of 36 slots planted')).toBeInTheDocument()
@@ -327,13 +348,13 @@ describe('Clear unit', () => {
     expect(screen.getByRole('button', { name: 'Low nutrient unit' })).toHaveFocus()
     await waitFor(() =>
       expect(screen.getByTestId('hydro-units-message')).toHaveTextContent(
-        'Cleared the low nutrient unit.',
+        'Cleared Low nutrient unit.',
       ),
     )
 
     const saved = loadState(storage).hydroponics
-    expect(saved.units.low.every((slot) => slot === null)).toBe(true)
-    expect(saved.units.high[slotIndex(1, 1)]).toEqual({ kind: 'catalog', id: 'tomato' })
+    expect(saved.units[0].slots.every((slot) => slot === null)).toBe(true)
+    expect(saved.units[1].slots[slotIndex(1, 1)]).toEqual({ kind: 'catalog', id: 'tomato' })
     expect(saved.plants.map((e) => e.name)).toEqual(['Lemon balm'])
     expect(saved.notes).toBe('Keep me')
   })
@@ -363,7 +384,7 @@ describe('Hydroponics notes', () => {
 
   it('saves general notes as typed', async () => {
     const user = userEvent.setup()
-    const storage = new MemoryStorage()
+    const storage = twoUnitStorage()
     renderHydroponics(storage)
     const general = screen.getByRole('textbox', { name: 'General notes' })
     expect(general).toHaveValue('')
@@ -383,7 +404,7 @@ describe('Hydroponics notes', () => {
 
   it('adds a catalog plant with its guide line, and a custom plant without one', async () => {
     const user = userEvent.setup()
-    const storage = new MemoryStorage()
+    const storage = twoUnitStorage()
     renderHydroponics(storage)
     await addPlant(user, 'lettuce')
     expect(nameField()).toHaveValue('')
@@ -394,7 +415,7 @@ describe('Hydroponics notes', () => {
       .getAllByRole('listitem')
     expect(plantNames()).toEqual(['Lemon balm', 'Lettuce'])
     expect(items).toHaveLength(2)
-    expect(items[1]).toHaveTextContent('Low nutrient unit · EC 0.8–1.2 · pH 5.5–6.5')
+    expect(items[1]).toHaveTextContent('Low nutrient · EC 0.8–1.2 · pH 5.5–6.5')
     expect(items[0].querySelector('.hydro-plant-guide')).toBeNull()
     expect(loadState(storage).hydroponics.plants.map((e) => e.name)).toEqual(['Lettuce', 'Lemon balm'])
   })
@@ -423,7 +444,7 @@ describe('Hydroponics notes', () => {
 
   it('saves notes as typed', async () => {
     const user = userEvent.setup()
-    const storage = new MemoryStorage()
+    const storage = twoUnitStorage()
     renderHydroponics(storage)
     await addPlant(user, 'Basil')
     const toggle = screen.getByRole('button', { name: 'Add notes for Basil' })
@@ -476,7 +497,7 @@ describe('Hydroponics notes', () => {
 
   it('removes a plant and empties its slots, focusing the name field', async () => {
     const user = userEvent.setup()
-    const storage = new MemoryStorage()
+    const storage = twoUnitStorage()
     renderHydroponics(storage)
     await addPlant(user, 'Lemon balm')
     await user.selectOptions(slotSelect('Low', 5, 5), 'Lemon balm')
@@ -496,14 +517,14 @@ describe('Hydroponics notes', () => {
     expect(slotSelect('Low', 5, 5).querySelector('optgroup')).toBeNull()
     const saved = loadState(storage).hydroponics
     expect(saved.plants).toEqual([])
-    expect(saved.units.low.every((s) => s === null)).toBe(true)
+    expect(saved.units[0].slots.every((s) => s === null)).toBe(true)
   })
 
   it('loads saved plants and notes', async () => {
     const user = userEvent.setup()
     renderHydroponics(
       storageWith({
-        units: { low: emptyUnit(), high: emptyUnit() },
+        units: twoUnits(),
         plants: [{ id: 'p1', name: 'Shiso', notes: 'Bolted early' }],
         notes: 'Pump replaced in May.',
       }),

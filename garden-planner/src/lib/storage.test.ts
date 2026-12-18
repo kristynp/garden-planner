@@ -12,7 +12,8 @@ import {
   type StorageLike,
 } from './storage'
 import { MAX_NOTE_LENGTH } from './notes'
-import { defaultHydroponics, emptyUnit } from './hydroponics'
+import { defaultHydroponics, type HydroponicsState } from './hydroponics'
+import { emptySlots } from './hydroUnits'
 
 class MemoryStorage implements StorageLike {
   private data = new Map<string, string>()
@@ -39,7 +40,7 @@ const DEFAULTS: AppState = {
   showCompleted: false,
   notes: {},
   fertilize: { enabled: true, everyWeeks: 2 },
-  hydroponics: { units: { low: emptyUnit(), high: emptyUnit() }, plants: [], notes: '' },
+  hydroponics: { units: [], plants: [], notes: '' },
 }
 
 describe('defaultState', () => {
@@ -70,7 +71,16 @@ describe('saveState / loadState', () => {
       },
       fertilize: { enabled: false, everyWeeks: 5 },
       hydroponics: {
-        units: { low: [{ kind: 'catalog', id: 'basil' }, ...emptyUnit().slice(1)], high: emptyUnit() },
+        units: [
+          {
+            id: 'u1',
+            name: 'Kitchen tower',
+            nutrient: 'low',
+            levels: 2,
+            slotsPerLevel: 3,
+            slots: [{ kind: 'catalog', id: 'basil' }, null, null, null, null, null],
+          },
+        ],
         plants: [{ id: 'p1', name: 'Shiso', notes: 'Bolted\nfast' }],
         notes: 'Pump\nreplaced',
       },
@@ -635,11 +645,14 @@ describe('hydroponics', () => {
 
   it('round trips slots and plants, notes as typed', () => {
     const storage = new MemoryStorage()
-    const low = emptyUnit()
-    low[0] = { kind: 'catalog', id: 'lettuce' }
-    low[35] = { kind: 'entry', id: 'p2' }
-    const hydroponics = {
-      units: { low, high: emptyUnit() },
+    const slots = emptySlots({ levels: 6, slotsPerLevel: 6 })
+    slots[0] = { kind: 'catalog', id: 'lettuce' }
+    slots[35] = { kind: 'entry', id: 'p2' }
+    const hydroponics: HydroponicsState = {
+      units: [
+        { id: 'u1', name: 'Low nutrient unit', nutrient: 'low', levels: 6, slotsPerLevel: 6, slots },
+        { id: 'u3', name: 'Shelf', nutrient: 'any', levels: 1, slotsPerLevel: 12, slots: emptySlots({ levels: 1, slotsPerLevel: 12 }) },
+      ],
       plants: [
         { id: 'p1', name: 'Basil', notes: '' },
         { id: 'p2', name: 'Lemon balm', notes: '  Grew fast\nin spring ' },
@@ -661,7 +674,25 @@ describe('hydroponics', () => {
       }),
     )
     expect(state.showCompleted).toBe(true)
-    expect(state.hydroponics).toEqual(defaultHydroponics())
+    // An older save's units become the two named units, with the bad slots emptied.
+    expect(state.hydroponics.units.map((u) => u.name)).toEqual(['Low nutrient unit', 'High nutrient unit'])
+    expect(state.hydroponics.units.every((u) => u.slots.every((slot) => slot === null))).toBe(true)
+    expect(state.hydroponics.plants).toEqual([])
+  })
+
+  it('loads an older two-unit save unchanged and saves it back as a list', () => {
+    const low = Array.from({ length: 36 }, (_, i) => (i === 7 ? { kind: 'catalog', id: 'mint' } : null))
+    const high = Array.from({ length: 36 }, (_, i) => (i === 0 ? { kind: 'catalog', id: 'tomato' } : null))
+    const storage = storageWith({ hydroponics: { units: { low, high }, plants: [], notes: 'Hi' } })
+    const state = loadState(storage)
+    expect(state.hydroponics.units.map((u) => [u.id, u.name, u.nutrient, u.levels, u.slotsPerLevel])).toEqual([
+      ['u1', 'Low nutrient unit', 'low', 6, 6],
+      ['u2', 'High nutrient unit', 'high', 6, 6],
+    ])
+    expect(state.hydroponics.units[0].slots).toEqual(low)
+    expect(state.hydroponics.units[1].slots).toEqual(high)
+    expect(saveState(state, storage)).toBe(true)
+    expect(loadState(storage)).toEqual(state)
   })
 
   it('loads a hydroponics save from before general notes existed with empty notes', () => {
@@ -671,7 +702,7 @@ describe('hydroponics', () => {
       }),
     )
     expect(state.hydroponics.notes).toBe('')
-    expect(state.hydroponics.units.low[0]).toEqual({ kind: 'catalog', id: 'kale' })
+    expect(state.hydroponics.units[0].slots[0]).toEqual({ kind: 'catalog', id: 'kale' })
     expect(state.hydroponics.plants).toEqual([{ id: 'p1', name: 'Shiso', notes: 'A' }])
   })
 

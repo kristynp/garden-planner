@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_NOTE_LENGTH, type Notes } from './notes'
-import { defaultHydroponics, emptyUnit, type HydroNotes, type HydroponicsState } from './hydroponics'
+import { defaultHydroponics, sanitizeHydroponics, type HydroNotes, type HydroponicsState } from './hydroponics'
 import {
   BACKUP_ERRORS,
   BACKUP_VERSION,
@@ -480,9 +480,8 @@ describe('planFullRestore', () => {
   })
 
   it('ignores the slots here when planning', () => {
-    const low = emptyUnit()
-    low[0] = { kind: 'catalog', id: 'basil' }
-    const current = { notes: {}, hydroponics: hydroState({ units: { low, high: emptyUnit() } }) }
+    const { units } = sanitizeHydroponics({ units: { low: [{ kind: 'catalog', id: 'basil' }], high: [] } })
+    const current = { notes: {}, hydroponics: hydroState({ units }) }
     expect(planFullRestore(current, { notes: {}, hydroponics: HYDRO }).hydroponics).toBe('new')
   })
 })
