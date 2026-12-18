@@ -1,5 +1,7 @@
 # Garden Planner
 
+[![CI](https://github.com/kristynp/garden-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/kristynp/garden-planner/actions/workflows/ci.yml)
+
 A planting scheduler for home gardeners. Enter your frost dates (or look them up by ZIP code) and it works out when to start seeds indoors, harden off, transplant and direct sow, for spring and fall.
 
 Built with React, TypeScript and Vite, and developed with an agentic AI workflow (see [How it's built](#how-its-built)).
