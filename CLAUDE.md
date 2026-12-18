@@ -51,3 +51,9 @@ A change is not done until `npm test`, `npm run typecheck` and `npm run lint` al
 - For any change bigger than a small fix, use the `review-loop` skill: an implementer agent writes the change, a code-reviewer agent reviews it, and they iterate until the reviewer approves.
 - Don't commit or push unless the user asks.
 - When finishing a task, briefly say which agents, skills or rules were used and why.
+
+## Public repo
+
+- This repo is public. Never commit personal details (real email addresses, phone numbers, street addresses, computer names, or personal documents). Commit only with the GitHub no-reply email.
+- Git hooks in `.githooks/` enforce this before each commit (enable once per clone with `git config core.hooksPath .githooks`); patterns to block live in `.git/info/private-patterns`, which is never committed. CI re-checks commit emails after a push, as a backstop.
+- A Claude Code hook blocks `git commit` until test, typecheck and lint pass.
