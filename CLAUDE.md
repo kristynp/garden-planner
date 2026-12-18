@@ -50,4 +50,4 @@ A change is not done until `npm test`, `npm run typecheck` and `npm run lint` al
 
 - For any change bigger than a small fix, use the `review-loop` skill: an implementer agent writes the change, a code-reviewer agent reviews it, and they iterate until the reviewer approves.
 - Don't commit or push unless the user asks.
-- The user is learning agentic coding. When finishing a task, briefly say which agents, skills or rules were used and why.
+- When finishing a task, briefly say which agents, skills or rules were used and why.

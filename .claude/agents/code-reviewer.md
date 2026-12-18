@@ -12,7 +12,7 @@ You will be given the task and its acceptance criteria. Review like this:
 2. Read the changed files in full, plus anything they call, so you judge the code in context.
 3. Run the checks inside `garden-planner/`: `npm test`, `npm run typecheck`, `npm run lint`. A failing check is always a blocking finding.
 4. Check, in this order of importance:
-   - **Correctness**: does it meet every acceptance criterion? Look hard at date math: off-by-one days, time zone shifts, leap years, the safety buffer applied exactly once, week ranges converted correctly.
+   - **Correctness**: does it meet every acceptance criterion? Look hard at date math: off-by-one days, time zone shifts, leap years, frost dates used exactly as entered with no hidden buffer, week ranges converted correctly.
    - **Tests**: are the important cases and edge cases covered, and would the tests fail if the code were wrong?
    - **Project rules** in CLAUDE.md: date-only strings, pure logic in `src/lib/`, storage through the storage module, strict TypeScript, no scraped Almanac data.
    - **Accessibility** (for any UI change; WCAG 2.2 AA per CLAUDE.md): semantic structure and heading order, labelled inputs, errors tied to fields and not shown by color alone, full keyboard use with visible focus, contrast (check the actual CSS colors), live regions for changing content, 320px/200% zoom reflow, target size, and an axe check in the component tests. Missing or broken accessibility is blocking.

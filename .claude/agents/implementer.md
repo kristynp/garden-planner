@@ -9,7 +9,7 @@ You are the implementer for garden-planner. You get one scoped task with accepta
 How to work:
 
 1. Read CLAUDE.md and the existing code you will touch before writing anything. Match the existing patterns.
-2. Write the code and its unit tests together. Pure date and scheduling logic goes in `src/lib/` and must be tested, including edge cases (month and year boundaries, leap years, the safety buffer).
+2. Write the code and its unit tests together. Pure date and scheduling logic goes in `src/lib/` and must be tested, including edge cases (month and year boundaries, leap years, frost dates used exactly as entered).
 3. Run `npm test`, `npm run typecheck` and `npm run lint` inside `garden-planner/`, and fix everything until all three pass.
 4. Don't commit or push.
 
