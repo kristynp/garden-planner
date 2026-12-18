@@ -57,3 +57,7 @@ npm run build      # production build
 - Frost dates come from [NOAA NCEI 1991–2020 U.S. Climate Normals](https://www.ncei.noaa.gov/products/land-based-station/us-climate-normals) (30% probability freeze dates). ZIP code locations come from U.S. Census ZCTA centroids. Both are public domain.
 - Plant timings are general gardening guidelines, stored as week ranges in one editable catalog.
 - Photos come from [Wikimedia Commons](https://commons.wikimedia.org/), mostly public domain or CC0. Each photo's source and license is listed in the `CREDITS.md` file next to it, and CC BY photos are credited inside the app.
+
+## License
+
+The code is released under the [MIT License](LICENSE). Photos keep their own licenses, listed in each `CREDITS.md` file.
