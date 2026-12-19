@@ -16,6 +16,7 @@ import {
   PROBLEMS,
   problemsForPlants,
 } from '../lib/problems'
+import { usePlantCatalog } from './plantCatalogContext'
 import { ProblemRow } from './ProblemRow'
 import { ToggleSwitch } from './ToggleSwitch'
 
@@ -58,6 +59,7 @@ function ExtensionAdvice() {
  * affecting them. Hydroponics: common problems in hydroponic units, as the same rows.
  */
 export function ProblemsPage({ gardenPlantIds, view, onViewChange }: Props) {
+  const catalog = usePlantCatalog()
   const hasGarden = gardenPlantIds.length > 0
   const [onlyMine, setOnlyMine] = useState(hasGarden)
   // Empty until the user changes the filter, so nothing is announced when the page opens.
@@ -71,14 +73,16 @@ export function ProblemsPage({ gardenPlantIds, view, onViewChange }: Props) {
   }
 
   const filtering = hasGarden && onlyMine
-  const shown = filtering ? problemsForPlants(PROBLEMS, gardenPlantIds) : PROBLEMS
+  const shown = filtering ? problemsForPlants(PROBLEMS, gardenPlantIds, catalog) : PROBLEMS
   const groups = groupProblemsByKind(shown)
   // A look-alike filtered out of the list is named without a link (see lookAlikeItems).
   const shownIds = new Set(shown.map((p) => p.id))
 
   function handleFilterChange(checked: boolean) {
     setOnlyMine(checked)
-    const count = checked ? problemsForPlants(PROBLEMS, gardenPlantIds).length : PROBLEMS.length
+    const count = checked
+      ? problemsForPlants(PROBLEMS, gardenPlantIds, catalog).length
+      : PROBLEMS.length
     setAnnouncement(problemCountText(count))
   }
 

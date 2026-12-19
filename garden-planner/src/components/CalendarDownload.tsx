@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { buildIcs, icsFileName } from '../lib/ics'
-import { PLANTS } from '../lib/plants'
 import type { ScheduleEvent } from '../lib/schedule'
 import { taskKey } from '../lib/tasks'
 import { downloadFile } from './downloadFile'
-
-const PLANTS_BY_ID = new Map(PLANTS.map((p) => [p.id, p]))
+import { usePlantCatalog } from './plantCatalogContext'
 
 /** Delay before re-setting the message, so screen readers see a change on every download. */
 const ANNOUNCE_DELAY_MS = 100
@@ -21,6 +19,7 @@ function eventsKey(events: readonly ScheduleEvent[]): string {
 
 /** Button to download the schedule as an .ics file, with import help. */
 export function CalendarDownload({ events }: Props) {
+  const catalog = usePlantCatalog()
   const [announcement, setAnnouncement] = useState('')
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
@@ -38,7 +37,7 @@ export function CalendarDownload({ events }: Props) {
   useEffect(() => () => clearTimeout(timer.current), [])
 
   function handleDownload() {
-    const ics = buildIcs(events, PLANTS_BY_ID, { now: new Date() })
+    const ics = buildIcs(events, catalog.byId, { now: new Date() })
     downloadFile(ics, icsFileName(events), 'text/calendar;charset=utf-8')
     // Clear first, then set, so a repeat download changes the text and is announced again.
     setAnnouncement('')

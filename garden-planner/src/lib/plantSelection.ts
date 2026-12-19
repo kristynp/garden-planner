@@ -8,7 +8,8 @@
 //
 // The two are independent: a plant with a fall crop can be grown in spring, in fall or both.
 
-import { hasFallCrop, PLANTS, type Plant } from './plants'
+import { BUILT_IN_CATALOG, type PlantCatalog } from './catalog'
+import { hasFallCrop, type Plant } from './plants'
 
 /** Which stored list a season's checkbox for a plant reads and writes. */
 export type SelectionList = 'main' | 'fallCrop'
@@ -47,27 +48,36 @@ export function isChosen(selection: PlantSelection, list: SelectionList, plantId
 }
 
 /**
- * The plants in the user's garden, in catalog order: every known plant with its main
- * planting chosen or a fall crop opted into. Unknown ids, and fall crop opt-ins for
- * plants without one, are ignored.
+ * The plants in the user's garden, in catalog order: every plant in `catalog` (built-in
+ * and the user's own, see lib/catalog) with its main planting chosen or a fall crop opted
+ * into. Unknown ids, and fall crop opt-ins for plants without one, are ignored.
  */
-export function gardenPlants(selection: PlantSelection): Plant[] {
+export function gardenPlants(
+  selection: PlantSelection,
+  catalog: PlantCatalog = BUILT_IN_CATALOG,
+): Plant[] {
   const main = new Set(selection.selectedPlantIds)
   const fallCrop = new Set(selection.fallCropPlantIds)
-  return PLANTS.filter((p) => main.has(p.id) || (fallCrop.has(p.id) && hasFallCrop(p)))
+  return catalog.plants.filter((p) => main.has(p.id) || (fallCrop.has(p.id) && hasFallCrop(p)))
 }
 
 /** Ids of gardenPlants, in catalog order. */
-export function gardenPlantIds(selection: PlantSelection): string[] {
-  return gardenPlants(selection).map((p) => p.id)
+export function gardenPlantIds(
+  selection: PlantSelection,
+  catalog: PlantCatalog = BUILT_IN_CATALOG,
+): string[] {
+  return gardenPlants(selection, catalog).map((p) => p.id)
 }
 
 /**
- * Ticks every main planting: each Spring checkbox and each fall-only plant's Fall checkbox.
- * Fall crops are left as they are, since they are an extra the user opts into.
+ * Ticks every main planting in `catalog`: each Spring checkbox and each fall-only plant's
+ * Fall checkbox. Fall crops are left as they are, since they are an extra the user opts into.
  */
-export function selectAllMain<T extends PlantSelection>(selection: T): T {
-  return { ...selection, selectedPlantIds: PLANTS.map((p) => p.id) }
+export function selectAllMain<T extends PlantSelection>(
+  selection: T,
+  catalog: PlantCatalog = BUILT_IN_CATALOG,
+): T {
+  return { ...selection, selectedPlantIds: catalog.plants.map((p) => p.id) }
 }
 
 /** Unticks everything, fall crops included. */

@@ -3,6 +3,7 @@
 // Pure functions only; App keeps the list of done keys in state and storage.
 
 import { plantName } from './agenda'
+import { BUILT_IN_CATALOG, type PlantCatalog } from './catalog'
 import { formatWeekdayDate } from './calendar'
 import type { IsoDate } from './dates'
 import { isValidIsoDate, parseIsoDate } from './dates'
@@ -35,6 +36,17 @@ export function isTaskKey(value: unknown): value is string {
     return isValidIsoDate(value.slice(FERTILIZE_KEY_PREFIX.length))
   }
   return PLANT_TASK_KEY_PATTERN.test(value)
+}
+
+const PLANT_TASK_SUFFIX_PATTERN = new RegExp(`^(${PLANT_KINDS.join('|')})-\\d{4}$`)
+
+/**
+ * Whether a done key is one of `plantId`'s steps ("tomato-startIndoors-2027"). Exact: the
+ * key for "custom-pea-2" is not one of "custom-pea"'s.
+ */
+export function isTaskForPlant(key: string, plantId: string): boolean {
+  const prefix = `${plantId}-`
+  return key.startsWith(prefix) && PLANT_TASK_SUFFIX_PATTERN.test(key.slice(prefix.length))
 }
 
 export function isDone(event: ScheduleEvent, done: ReadonlySet<string>): boolean {
@@ -106,14 +118,18 @@ export function summarizeDay(
 }
 
 /** "Tomato: Start seeds indoors", or "Fertilize garden" for a task not tied to a plant. */
-export function taskLabel(event: ScheduleEvent): string {
+export function taskLabel(event: ScheduleEvent, catalog: PlantCatalog = BUILT_IN_CATALOG): string {
   if (event.kind === 'fertilize') return EVENT_LABELS[event.kind]
-  return `${plantName(event.plantId)}: ${EVENT_LABELS[event.kind]}`
+  return `${plantName(event.plantId, catalog)}: ${EVENT_LABELS[event.kind]}`
 }
 
 /** "Tomato: Start seeds indoors marked done." or "… marked not done." */
-export function doneAnnouncement(event: ScheduleEvent, done: boolean): string {
-  return `${taskLabel(event)} marked ${done ? 'done' : 'not done'}.`
+export function doneAnnouncement(
+  event: ScheduleEvent,
+  done: boolean,
+  catalog: PlantCatalog = BUILT_IN_CATALOG,
+): string {
+  return `${taskLabel(event, catalog)} marked ${done ? 'done' : 'not done'}.`
 }
 
 /** "1 done task hidden." */

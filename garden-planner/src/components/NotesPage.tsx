@@ -11,6 +11,7 @@ import {
   type PlantNote,
 } from '../lib/notes'
 import { pageHash } from '../lib/pages'
+import { usePlantCatalog } from './plantCatalogContext'
 
 type Props = {
   notes: Notes
@@ -35,7 +36,8 @@ export function NotesPage({
   const [year, setYear] = useState(currentYear)
   const years = yearOptions(notes, currentYear)
   const yearNotes = notes[year]
-  const plants = plantsForYear(notes, year, gardenPlantIds)
+  const catalog = usePlantCatalog()
+  const plants = plantsForYear(notes, year, gardenPlantIds, catalog)
   const earlierGeneral = earlierGeneralNotes(notes, year)
 
   return (

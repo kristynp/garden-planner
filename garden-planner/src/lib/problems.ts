@@ -2,6 +2,7 @@
 // their signs, what to do, and the catalog plants each one affects. General gardening
 // guidance written for this app, not copied from any one source.
 
+import { BUILT_IN_CATALOG, type PlantCatalog } from './catalog'
 import { PLANTS } from './plants'
 
 export type ProblemKind = 'pest' | 'disease' | 'growing'
@@ -693,26 +694,33 @@ export const PROBLEMS: readonly Problem[] = [
 
 /**
  * The catalog plant ids a problem affects, in catalog order (alphabetical by plant name).
- * 'started-indoors' is every plant with a `startIndoors` range; 'all' is every plant.
- * Ids that aren't in the catalog are left out.
+ * 'started-indoors' is every plant with a `startIndoors` range; 'all' is every plant. Both
+ * include the user's own plants when `catalog` has them (see lib/catalog). Ids that aren't
+ * in the catalog are left out.
  */
-export function problemPlantIds(problem: Pick<Problem, 'plants'>): string[] {
+export function problemPlantIds(
+  problem: Pick<Problem, 'plants'>,
+  catalog: PlantCatalog = BUILT_IN_CATALOG,
+): string[] {
   const { plants } = problem
-  if (plants === 'all') return PLANTS.map((p) => p.id)
+  if (plants === 'all') return catalog.plants.map((p) => p.id)
   if (plants === 'started-indoors') {
-    return PLANTS.filter((p) => p.startIndoors !== undefined).map((p) => p.id)
+    return catalog.plants.filter((p) => p.startIndoors !== undefined).map((p) => p.id)
   }
   const ids = new Set(plants)
-  return PLANTS.filter((p) => ids.has(p.id)).map((p) => p.id)
+  return catalog.plants.filter((p) => ids.has(p.id)).map((p) => p.id)
 }
 
 /** The problems that affect at least one of `plantIds`, in the order given. */
 export function problemsForPlants(
   problems: readonly Problem[],
   plantIds: readonly string[],
+  catalog: PlantCatalog = BUILT_IN_CATALOG,
 ): Problem[] {
   const wanted = new Set(plantIds)
-  return problems.filter((problem) => problemPlantIds(problem).some((id) => wanted.has(id)))
+  return problems.filter((problem) =>
+    problemPlantIds(problem, catalog).some((id) => wanted.has(id)),
+  )
 }
 
 export type ProblemGroup = { kind: ProblemKind; problems: Problem[] }

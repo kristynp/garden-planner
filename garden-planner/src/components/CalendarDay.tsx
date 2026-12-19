@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from 'react'
 import { plantName } from '../lib/agenda'
+import { usePlantCatalog } from './plantCatalogContext'
 import { formatWeekdayDate } from '../lib/calendar'
 import { parseIsoDate, type IsoDate } from '../lib/dates'
 import { CHIP_COLOR_KIND, SHORT_EVENT_LABELS } from '../lib/format'
@@ -32,6 +33,7 @@ function taskCount(count: number, doneCount: number): string {
  * chips get a check mark, a strikethrough and "done" for screen readers.
  */
 export function CalendarDay({ date, events, done, isToday, isActive, isSelected, onSelect, onKeyDown }: Props) {
+  const catalog = usePlantCatalog()
   const shown = events.slice(0, MAX_CHIPS)
   const more = events.length - shown.length
   const classes = ['day', isToday && 'day-today', isSelected && 'day-selected'].filter(Boolean)
@@ -73,7 +75,7 @@ export function CalendarDay({ date, events, done, isToday, isActive, isSelected,
                   >
                     <span className="visually-hidden">, </span>
                     {chipDone && <span aria-hidden="true">✓ </span>}
-                    {e.kind !== 'fertilize' && `${plantName(e.plantId)} `}
+                    {e.kind !== 'fertilize' && `${plantName(e.plantId, catalog)} `}
                     <span className="chip-step">{SHORT_EVENT_LABELS[e.kind]}</span>
                     {chipDone && <span className="visually-hidden"> (done)</span>}
                   </span>

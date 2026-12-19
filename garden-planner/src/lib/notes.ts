@@ -2,7 +2,7 @@
 // Pure functions only; the Notes page and the storage module call these.
 
 import { isValidIsoDate, type IsoDate } from './dates'
-import { PLANTS } from './plants'
+import { BUILT_IN_CATALOG, type PlantCatalog } from './catalog'
 
 /** Notes for one plant in one season. */
 export type PlantNote = { worked: string; change: string }
@@ -59,18 +59,17 @@ export function plantsForYear(
   notes: Notes,
   year: string,
   gardenPlantIds: readonly string[],
+  catalog: PlantCatalog = BUILT_IN_CATALOG,
 ): NotesPlant[] {
   // Every plant entry counts, even a blank one: saved data never has blank entries (they're
   // pruned), so a blank one is being edited now, and must not vanish while the user types.
   const noted = Object.keys(notes[year]?.plants ?? {})
   const wanted = new Set([...gardenPlantIds, ...noted])
-  const known: NotesPlant[] = PLANTS.filter((p) => wanted.has(p.id)).map((p) => ({
-    id: p.id,
-    name: p.name,
-  }))
-  const catalogIds = new Set(PLANTS.map((p) => p.id))
+  const known: NotesPlant[] = catalog.plants
+    .filter((p) => wanted.has(p.id))
+    .map((p) => ({ id: p.id, name: p.name }))
   const unknown: NotesPlant[] = noted
-    .filter((id) => !catalogIds.has(id))
+    .filter((id) => !catalog.byId.has(id))
     .sort()
     .map((id) => ({ id, name: id }))
   return [...known, ...unknown]
@@ -132,6 +131,21 @@ export function setPlantNote(
     ...notes,
     [year]: { ...current, plants: { ...current.plants, [plantId]: { ...note, [field]: text } } },
   }
+}
+
+/**
+ * Returns new notes without any of `plantId`'s notes, in every year. Everything else is
+ * kept as it is (saving prunes what's left empty).
+ */
+export function removePlantNotes(notes: Notes, plantId: string): Notes {
+  const result: Notes = {}
+  for (const [year, yearNotes] of Object.entries(notes)) {
+    const plants: Record<string, PlantNote> = Object.fromEntries(
+      Object.entries(yearNotes.plants).filter(([id]) => id !== plantId),
+    )
+    result[year] = { general: yearNotes.general, plants }
+  }
+  return result
 }
 
 /** Drops plants with only blank notes, then years with nothing left. */

@@ -3,7 +3,7 @@
 import { parseIsoDate } from './dates'
 import { defaultFertilizeSettings, fertilizeEvents, type FertilizeSettings } from './fertilize'
 import { formatMonthYear } from './format'
-import { PLANTS } from './plants'
+import { BUILT_IN_CATALOG, findPlant, type PlantCatalog } from './catalog'
 import { gardenPlants } from './plantSelection'
 import { compareEvents, computeGardenSchedule, type ScheduleEvent } from './schedule'
 import type { StoredSettings } from './storage'
@@ -51,9 +51,10 @@ export function buildAgenda(
   selectedPlantIds: readonly string[],
   fallCropPlantIds: readonly string[] = [],
   fertilize: FertilizeSettings = defaultFertilizeSettings(),
+  catalog: PlantCatalog = BUILT_IN_CATALOG,
 ): Agenda {
   // Catalog order, so plants that share a date always list in the same order.
-  const plants = gardenPlants({ selectedPlantIds, fallCropPlantIds })
+  const plants = gardenPlants({ selectedPlantIds, fallCropPlantIds }, catalog)
   const { lastFrost, firstFrost } = settings
   if (lastFrost === undefined || plants.length === 0) {
     return {
@@ -89,19 +90,22 @@ export function buildAgenda(
 }
 
 /** Display name for a plant id, falling back to the id itself. */
-export function plantName(id: string): string {
-  return PLANTS.find((p) => p.id === id)?.name ?? id
+export function plantName(id: string, catalog: PlantCatalog = BUILT_IN_CATALOG): string {
+  return findPlant(catalog, id)?.name ?? id
 }
 
 /** A plant's growing tips (its catalog notes), or undefined if it has none or is unknown. */
-export function plantTips(id: string): string | undefined {
-  const notes = PLANTS.find((p) => p.id === id)?.notes?.trim()
+export function plantTips(id: string, catalog: PlantCatalog = BUILT_IN_CATALOG): string | undefined {
+  const notes = findPlant(catalog, id)?.notes?.trim()
   return notes ? notes : undefined
 }
 
 /** A task's tips: a fertilize task's own, or its plant's (undefined if none). */
-export function eventTips(event: ScheduleEvent): string | undefined {
-  return event.kind === 'fertilize' ? event.tips : plantTips(event.plantId)
+export function eventTips(
+  event: ScheduleEvent,
+  catalog: PlantCatalog = BUILT_IN_CATALOG,
+): string | undefined {
+  return event.kind === 'fertilize' ? event.tips : plantTips(event.plantId, catalog)
 }
 
 function plural(count: number, singular: string, pluralForm: string): string {

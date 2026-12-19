@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type RefObject } from 'react'
 import type { ScheduleEvent } from '../lib/schedule'
 import { doneAnnouncement, focusTargetAfterHide, taskKey } from '../lib/tasks'
+import { usePlantCatalog } from './plantCatalogContext'
 
 /** Delay before re-setting the message, so screen readers see a change every time. */
 const ANNOUNCE_DELAY_MS = 100
@@ -32,6 +33,7 @@ function taskCheckboxes(root: ParentNode): HTMLInputElement[] {
  * the same list, else the previous one, else the list's fallback, else `lastResortRef`.
  */
 export function useDoneFeedback({ rootRef, lastResortRef, onDoneChange }: Options) {
+  const catalog = usePlantCatalog()
   const [message, setMessage] = useState('')
   const [undoEvent, setUndoEvent] = useState<ScheduleEvent | undefined>(undefined)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -75,7 +77,7 @@ export function useDoneFeedback({ rootRef, lastResortRef, onDoneChange }: Option
     }
     onDoneChange(key, checked)
     setUndoEvent(checked ? event : undefined)
-    announce(doneAnnouncement(event, checked))
+    announce(doneAnnouncement(event, checked, catalog))
   }
 
   function undo() {
@@ -84,7 +86,7 @@ export function useDoneFeedback({ rootRef, lastResortRef, onDoneChange }: Option
     // The Undo button goes away, so focus moves to the restored task.
     pendingFocus.current = { key: taskKey(undoEvent), fallbackId: undefined }
     setUndoEvent(undefined)
-    announce(doneAnnouncement(undoEvent, false))
+    announce(doneAnnouncement(undoEvent, false, catalog))
   }
 
   /** Clears the message and Undo, e.g. when the user moves on to something else. */

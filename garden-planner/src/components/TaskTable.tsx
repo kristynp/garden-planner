@@ -1,5 +1,6 @@
 import wateringCanUrl from '../assets/watering-can.svg'
 import { eventTips, plantName } from '../lib/agenda'
+import { usePlantCatalog } from './plantCatalogContext'
 import { EVENT_LABELS, formatDateRange } from '../lib/format'
 import type { ScheduleEvent } from '../lib/schedule'
 import { isDone, taskKey } from '../lib/tasks'
@@ -80,6 +81,7 @@ export function TaskTable({
   showPhotos = false,
 }: Props) {
   const doneHeaderId = `${tableId}-done-col`
+  const catalog = usePlantCatalog()
   return (
     <table
       className={showPhotos ? 'task-table task-table-photos' : 'task-table'}
@@ -105,7 +107,7 @@ export function TaskTable({
           const key = taskKey(event)
           const taskId = `${rowIdPrefix}-task-${key}`
           const eventDone = isDone(event, done)
-          const tips = eventDone ? undefined : eventTips(event)
+          const tips = eventDone ? undefined : eventTips(event, catalog)
           const label = (
             <>
               <span id={taskId} className="task-name">
@@ -114,13 +116,13 @@ export function TaskTable({
                   <strong>{EVENT_LABELS[event.kind]}</strong>
                 ) : (
                   <>
-                    <strong>{plantName(event.plantId)}</strong>: {EVENT_LABELS[event.kind]}
+                    <strong>{plantName(event.plantId, catalog)}</strong>: {EVENT_LABELS[event.kind]}
                   </>
                 )}
               </span>
               {tips !== undefined && (
                 <TaskTips
-                  subject={event.kind === 'fertilize' ? 'fertilizing' : plantName(event.plantId)}
+                  subject={event.kind === 'fertilize' ? 'fertilizing' : plantName(event.plantId, catalog)}
                   tips={tips}
                   panelId={`${rowIdPrefix}-tips-${key}`}
                 />

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { ScheduleEvent } from '../lib/schedule'
 import { doneAnnouncement, taskLabel } from '../lib/tasks'
+import { usePlantCatalog } from './plantCatalogContext'
 
 /** CSS variable for the bar's height; index.css pads the page and scrollport by it. */
 const HEIGHT_VARIABLE = '--done-bar-height'
@@ -23,6 +24,7 @@ type Props = {
  * covers the last rows or a focused element (WCAG 2.4.11). It never closes on a timer.
  */
 export function DoneBar({ message, undoEvent, onUndo, onClose }: Props) {
+  const catalog = usePlantCatalog()
   const barRef = useRef<HTMLDivElement>(null)
   const shown = undoEvent !== undefined
 
@@ -48,10 +50,10 @@ export function DoneBar({ message, undoEvent, onUndo, onClose }: Props) {
       </p>
       {shown && (
         <div ref={barRef} className="done-bar">
-          <p>{doneAnnouncement(undoEvent, true)}</p>
+          <p>{doneAnnouncement(undoEvent, true, catalog)}</p>
           <div className="button-row">
             <button type="button" onClick={onUndo}>
-              Undo<span className="visually-hidden">: {taskLabel(undoEvent)}</span>
+              Undo<span className="visually-hidden">: {taskLabel(undoEvent, catalog)}</span>
             </button>
             {/* The name starts with the visible text (label in name). */}
             <button type="button" aria-label="Close message" onClick={onClose}>
