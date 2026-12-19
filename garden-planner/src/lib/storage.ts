@@ -1,12 +1,14 @@
 // The only module that touches localStorage. Everything else reads and writes app state
 // through loadState/saveState, so the backing store can be swapped out later.
 
+import { buildCatalog } from './catalog'
+import { sanitizeCustomPlants } from './customPlants'
 import { isValidIsoDate, type IsoDate } from './dates'
 import { defaultFertilizeSettings, isValidFertilizeWeeks, type FertilizeSettings } from './fertilize'
 import { sanitizeFrostCache, type FrostLookupCache } from './frostLookup'
 import { defaultHydroponics, sanitizeHydroponics, type HydroponicsState } from './hydroponics'
 import { pruneNotes, sanitizeNotes, type Notes } from './notes'
-import { hasFallCrop, PLANTS } from './plants'
+import { hasFallCrop, type Plant } from './plants'
 import { isTaskKey } from './tasks'
 
 export const STORAGE_KEY = 'garden-planner:v1'
@@ -51,6 +53,11 @@ export type AppState = {
    * Optional in older saves, which get empty units, no plants and no notes.
    */
   hydroponics: HydroponicsState
+  /**
+   * The user's own plants (see lib/customPlants), used in the garden like built-in ones.
+   * Optional in older saves.
+   */
+  customPlants: Plant[]
 }
 
 /** The subset of the Web Storage API this module needs. */
@@ -67,6 +74,7 @@ export function defaultState(): AppState {
     notes: {},
     fertilize: defaultFertilizeSettings(),
     hydroponics: defaultHydroponics(),
+    customPlants: [],
   }
 }
 
@@ -94,9 +102,6 @@ function storedViewMode(value: unknown): ViewMode | undefined {
   return isViewMode(value) ? value : undefined
 }
 
-const KNOWN_PLANT_IDS = new Set(PLANTS.map((p) => p.id))
-const FALL_CROP_PLANT_IDS = new Set(PLANTS.filter(hasFallCrop).map((p) => p.id))
-
 /** The strings in `value` that are in `allowed`, without duplicates; [] if not an array. */
 function knownIds(value: unknown, allowed: ReadonlySet<string>): string[] {
   if (!Array.isArray(value)) return []
@@ -120,9 +125,15 @@ export function sanitizeState(raw: unknown): AppState {
     if (isValidIsoDate(settings.firstFrost)) state.settings.firstFrost = settings.firstFrost
   }
 
-  state.selectedPlantIds = knownIds(raw.selectedPlantIds, KNOWN_PLANT_IDS)
+  // The user's own plants come first: the plants chosen are checked against them too.
+  state.customPlants = sanitizeCustomPlants(raw.customPlants)
+  const catalog = buildCatalog(state.customPlants)
+  state.selectedPlantIds = knownIds(raw.selectedPlantIds, new Set(catalog.byId.keys()))
   // Unknown plants and plants without fall-crop data are dropped.
-  state.fallCropPlantIds = knownIds(raw.fallCropPlantIds, FALL_CROP_PLANT_IDS)
+  state.fallCropPlantIds = knownIds(
+    raw.fallCropPlantIds,
+    new Set(catalog.plants.filter(hasFallCrop).map((p) => p.id)),
+  )
 
   state.view = storedViewMode(raw.view) ?? state.view
 
@@ -176,6 +187,7 @@ export function saveState(
       plants: state.hydroponics.plants,
       notes: state.hydroponics.notes,
     },
+    customPlants: state.customPlants,
   }
   try {
     storage.setItem(STORAGE_KEY, JSON.stringify(data))

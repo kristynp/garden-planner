@@ -3,11 +3,13 @@
 // Setup page's "Back up and restore" card reads and writes the files, and lib/backupMerge
 // merges a backup into the current data.
 //
-// Version 3 files ({ kind: 'backup' }) hold everything. The older notes-only files
+// Version 4 files ({ kind: 'backup' }) hold everything, including the user's own plants.
+// Version 3 files are the same without them, and still restore. The older notes-only files
 // ({ kind: 'notes' }, versions 1 and 2; see lib/notesBackup) still restore: they read as a
 // backup with only notes (and hydroponics notes and plants).
 
 import type { IsoDate } from './dates'
+import type { Plant } from './plants'
 import { isValidFertilizeWeeks, type FertilizeSettings } from './fertilize'
 import { sanitizeHydroponics, type HydroponicsState } from './hydroponics'
 import { BACKUP_APP, BACKUP_ERRORS, NOTES_BACKUP_KIND, parseNotesBackup } from './notesBackup'
@@ -17,7 +19,9 @@ import { sanitizeState, type AppState, type StoredSettings } from './storage'
 export { BACKUP_ERRORS, MAX_BACKUP_BYTES } from './notesBackup'
 
 const BACKUP_KIND = 'backup'
-export const BACKUP_VERSION = 3
+export const BACKUP_VERSION = 4
+/** Full-backup versions that can still be restored: 3 has no custom plants. */
+const READABLE_VERSIONS: readonly unknown[] = [3, 4]
 
 /** "garden-planner-backup-2026-12-07.json", named for the day it was saved. */
 export function backupFileName(today: IsoDate): string {
@@ -45,6 +49,7 @@ export function buildBackup(state: AppState, today: IsoDate): string {
       plants: state.hydroponics.plants,
       notes: state.hydroponics.notes,
     },
+    customPlants: state.customPlants,
   }
   const backup = { app: BACKUP_APP, kind: BACKUP_KIND, version: BACKUP_VERSION, exportedOn: today, data }
   return JSON.stringify(backup, null, 2) + '\n'
@@ -65,6 +70,8 @@ export type BackupData = {
   fertilize: Partial<FertilizeSettings>
   notes: Notes
   hydroponics: HydroponicsState
+  /** The user's own plants (see lib/customPlants); none in version 3 and older files. */
+  customPlants: Plant[]
 }
 
 export type ParsedFullBackup = { ok: true; data: BackupData } | { ok: false; error: string }
@@ -83,6 +90,7 @@ export function emptyBackupData(): BackupData {
     fertilize: {},
     notes: {},
     hydroponics: { units: [], plants: [], notes: '' },
+    customPlants: [],
   }
 }
 
@@ -133,7 +141,10 @@ function parseHydroponics(raw: unknown): HydroponicsState {
   return sanitizeHydroponics({ notes: raw.notes, plants, units })
 }
 
-/** A version 3 backup's data, every part checked the same way as on load. */
+/**
+ * A version 3 or 4 backup's data, every part checked the same way as on load. The plants
+ * chosen are checked against the file's own custom plants (none in version 3).
+ */
 function parseData(raw: Record<string, unknown>): BackupData {
   const state = sanitizeState(raw)
   return {
@@ -144,14 +155,16 @@ function parseData(raw: Record<string, unknown>): BackupData {
     fertilize: parseFertilize(raw.fertilize),
     notes: state.notes,
     hydroponics: parseHydroponics(raw.hydroponics),
+    customPlants: state.customPlants,
   }
 }
 
 /**
- * Reads a backup file's text: a full backup (version 3), or an older notes-only backup
- * (versions 1 and 2), which reads as a backup with only notes. Text that isn't JSON
- * couldn't be read; anything else that isn't a backup is rejected with a plain-language
- * error. Everything is sanitized as on load, so bad entries are dropped and the rest kept.
+ * Reads a backup file's text: a full backup (version 4, or 3 without custom plants), or an
+ * older notes-only backup (versions 1 and 2), which reads as a backup with only notes. Text
+ * that isn't JSON couldn't be read; anything else that isn't a backup is rejected with a
+ * plain-language error. Everything is sanitized as on load, so bad entries are dropped and
+ * the rest kept.
  */
 export function parseBackup(text: string): ParsedFullBackup {
   let file: unknown
@@ -176,7 +189,7 @@ export function parseBackup(text: string): ParsedFullBackup {
   if (typeof version === 'number' && Number.isInteger(version) && version > BACKUP_VERSION) {
     return { ok: false, error: BACKUP_ERRORS.newerVersion }
   }
-  if (version !== BACKUP_VERSION || !isRecord(file.data)) {
+  if (!READABLE_VERSIONS.includes(version) || !isRecord(file.data)) {
     return { ok: false, error: BACKUP_ERRORS.notBackup }
   }
   return { ok: true, data: parseData(file.data) }

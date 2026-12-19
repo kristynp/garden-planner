@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptyBackupData, parseBackup, type BackupData } from './backup'
+import { buildBackup, emptyBackupData, parseBackup, type BackupData } from './backup'
 import {
   backupConflicts,
   hasChanges,
@@ -10,6 +10,7 @@ import {
 } from './backupMerge'
 import type { HydroPlantEntry } from './hydroponics'
 import { emptySlots, type GrowUnit, type Slot } from './hydroUnits'
+import type { Plant } from './plants'
 import { defaultState, type AppState } from './storage'
 
 const catalog = (id: string): Slot => ({ kind: 'catalog', id })
@@ -433,7 +434,97 @@ describe('hasNoUserData', () => {
     ['a hydroponic unit', { hydroponics: { units: [unit('u1', 'Tower')], plants: [], notes: '' } }],
     ['a hydroponic plant', { hydroponics: { units: [], plants: [entry('p1', 'Shiso')], notes: '' } }],
     ['hydroponics notes', { hydroponics: { units: [], plants: [], notes: 'Hi' } }],
+    [
+      'a custom plant',
+      { customPlants: [{ id: 'custom-x', name: 'X', feeding: 'light', directSow: { from: 0, to: 1 } }] },
+    ],
   ])('is false with %s', (_, fields) => {
     expect(hasNoUserData(state(fields))).toBe(false)
+  })
+})
+
+describe('custom plants', () => {
+  const TOMATILLO: Plant = {
+    id: 'custom-tomatillo',
+    name: 'Tomatillo',
+    feeding: 'heavy',
+    startIndoors: { from: -8, to: -6 },
+    transplant: { from: 1, to: 2 },
+  }
+  const AMARANTH: Plant = { id: 'custom-amaranth', name: 'Amaranth', feeding: 'light', directSow: { from: 1, to: 3 } }
+
+  it('adds the backup’s plants by id, with their choices, done tasks and notes', () => {
+    const current = state({ customPlants: [TOMATILLO], selectedPlantIds: ['custom-tomatillo'] })
+    const result = mergeBackup(
+      current,
+      backup({
+        customPlants: [TOMATILLO, AMARANTH],
+        selectedPlantIds: ['custom-amaranth'],
+        done: ['custom-amaranth-directSow-2027'],
+        notes: { '2027': { general: '', plants: { 'custom-amaranth': { worked: 'Tall', change: '' } } } },
+      }),
+      'mine',
+    )
+    expect(result.conflicts).toEqual([])
+    expect(result.state.customPlants).toEqual([TOMATILLO, AMARANTH])
+    expect(result.state.selectedPlantIds).toEqual(['custom-tomatillo', 'custom-amaranth'])
+    expect(result.state.done).toEqual(['custom-amaranth-directSow-2027'])
+    expect(result.changes.customPlantsAdded).toBe(1)
+    expect(restoreSummary(result, 'mine')).toBe(
+      'Restored: 1 plant of your own, 1 plant, 1 done task, notes for 1 year.',
+    )
+  })
+
+  it('makes a plant with the same id but different content a conflict, settled by the choice', () => {
+    const theirs = { ...TOMATILLO, name: 'Husk tomato', transplant: { from: 2, to: 3 } }
+    const current = state({ customPlants: [TOMATILLO, AMARANTH] })
+    const data = backup({ customPlants: [theirs] })
+    expect(backupConflicts(current, data)).toEqual([
+      { key: 'customPlant:custom-tomatillo', text: 'Your plant “Tomatillo”: different name and timings' },
+    ])
+    const mine = mergeBackup(current, data, 'mine')
+    expect(mine.state.customPlants).toEqual([TOMATILLO, AMARANTH])
+    expect(hasChanges(mine.changes)).toBe(false)
+    const taken = mergeBackup(current, data, 'backup')
+    expect(taken.state.customPlants).toEqual([theirs, AMARANTH])
+    expect(taken.changes.customPlantsReplaced).toBe(1)
+    expect(restoreSummary(taken, 'backup')).toBe(
+      'Restored: 1 plant of your own replaced; 1 conflict replaced with the backup’s.',
+    )
+  })
+
+  it('lists every difference, and none for the same plant', () => {
+    const current = state({ customPlants: [TOMATILLO] })
+    const changed = { ...TOMATILLO, name: 'X', feeding: 'light' as const, notes: 'New', startIndoors: { from: -9, to: -6 } }
+    expect(backupConflicts(current, backup({ customPlants: [changed] }))[0].text).toBe(
+      'Your plant “Tomatillo”: different name, feeding, timings and notes',
+    )
+    expect(backupConflicts(current, backup({ customPlants: [{ ...TOMATILLO }] }))).toEqual([])
+  })
+
+  it('names custom plants in notes conflicts', () => {
+    const notes = (worked: string) => ({ '2027': { general: '', plants: { 'custom-amaranth': { worked, change: '' } } } })
+    const current = state({ customPlants: [AMARANTH], notes: notes('Mine') })
+    expect(backupConflicts(current, backup({ notes: notes('Theirs') }))).toEqual([
+      { key: 'notes:2027:plant:custom-amaranth', text: 'Notes for Amaranth, 2027' },
+    ])
+  })
+
+  it('renames a backup plant whose name is taken here by another id', () => {
+    const husk = { ...AMARANTH, id: 'custom-husk', name: 'tomatillo' }
+    const result = mergeBackup(state({ customPlants: [TOMATILLO] }), backup({ customPlants: [husk] }), 'mine')
+    expect(result.state.customPlants.map((p) => [p.id, p.name])).toEqual([
+      ['custom-tomatillo', 'Tomatillo'],
+      ['custom-husk', 'tomatillo (2)'],
+    ])
+  })
+
+  it('round trips through a version 4 backup file', () => {
+    const current = state({ customPlants: [TOMATILLO], selectedPlantIds: ['custom-tomatillo'] })
+    const parsed = parseBackup(buildBackup(current, '2026-12-19'))
+    if (!parsed.ok) throw new Error('expected a good parse')
+    const result = mergeBackup(defaultState(), parsed.data, 'backup')
+    expect(result.state.customPlants).toEqual([TOMATILLO])
+    expect(result.state.selectedPlantIds).toEqual(['custom-tomatillo'])
   })
 })

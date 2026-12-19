@@ -6,6 +6,9 @@
 // - Notes (each year's general notes, each plant's notes, the hydroponics general notes and
 //   each hydroponic plant's notes): blank on one side takes the other side's text; two
 //   different texts are a conflict.
+// - The user's own plants are matched by id; plants only in the backup are added (renamed
+//   with " (2)" if the name is taken here), and a plant with the same id but a different
+//   name, feeding, timings or notes is a conflict.
 // - Hydroponic plants are matched by name; plants only in the backup are added.
 // - Hydroponic units are matched by name; units only in the backup are added, and a unit
 //   with the same name but a different size, nutrient strength or plants is a conflict.
@@ -15,13 +18,15 @@
 // a conflict is merged either way.
 
 import type { BackupData } from './backup'
+import { buildCatalog, type PlantCatalog } from './catalog'
+import { sameCustomPlant, TIMINGS, withUniqueNames } from './customPlants'
 import type { IsoDate } from './dates'
 import { defaultFertilizeSettings, type FertilizeSettings } from './fertilize'
 import { formatMonthDayYear } from './format'
 import { addEntry, entryNamed, setEntryNotes, slotValue, type HydroponicsState } from './hydroponics'
 import { nextUnitId, unitNameKey, type GrowUnit, type Slot } from './hydroUnits'
 import { pruneNotes, type Notes, type PlantNote, type YearNotes } from './notes'
-import { PLANTS } from './plants'
+import type { Plant } from './plants'
 import type { AppState, StoredSettings } from './storage'
 
 /** How conflicts are settled. */
@@ -44,6 +49,9 @@ export type MergeChanges = {
   hydroPlants: number
   unitsAdded: number
   unitsReplaced: number
+  /** The user's own plants added from the backup, and ones replaced by the backup's. */
+  customPlantsAdded: number
+  customPlantsReplaced: number
 }
 
 export type MergeResult = {
@@ -62,6 +70,8 @@ function noChanges(): MergeChanges {
     hydroPlants: 0,
     unitsAdded: 0,
     unitsReplaced: 0,
+    customPlantsAdded: 0,
+    customPlantsReplaced: 0,
   }
 }
 
@@ -166,10 +176,51 @@ function union(mine: readonly string[], theirs: readonly string[]): string[] {
   return [...new Set([...mine, ...theirs])]
 }
 
-const PLANT_NAMES: ReadonlyMap<string, string> = new Map(PLANTS.map((p) => [p.id, p.name]))
+function plantName(catalog: PlantCatalog, id: string): string {
+  return catalog.byId.get(id)?.name ?? id
+}
 
-function plantName(id: string): string {
-  return PLANT_NAMES.get(id) ?? id
+/** "a", "a and b", "a, b and c". */
+function joinWords(words: readonly string[]): string {
+  if (words.length <= 1) return words.join('')
+  return `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
+}
+
+/** What differs between two custom plants with the same id, e.g. ["timings", "notes"]. */
+function customPlantDifference(mine: Plant, theirs: Plant): string[] {
+  const sameRange = (t: (typeof TIMINGS)[number]) =>
+    mine[t]?.from === theirs[t]?.from && mine[t]?.to === theirs[t]?.to
+  const parts: string[] = []
+  if (mine.name !== theirs.name) parts.push('name')
+  if (mine.feeding !== theirs.feeding) parts.push('feeding')
+  if (!TIMINGS.every(sameRange)) parts.push('timings')
+  if ((mine.notes ?? '') !== (theirs.notes ?? '')) parts.push('notes')
+  return parts
+}
+
+function mergeCustomPlants(m: Merger, mine: readonly Plant[], theirs: readonly Plant[]): Plant[] {
+  const result = [...mine]
+  for (const plant of theirs) {
+    const index = result.findIndex((p) => p.id === plant.id)
+    if (index === -1) {
+      result.push(plant)
+      m.changes.customPlantsAdded += 1
+      continue
+    }
+    const here = result[index]
+    if (sameCustomPlant(here, plant)) continue
+    m.conflicts.push({
+      key: `customPlant:${plant.id}`,
+      text: `Your plant “${here.name}”: different ${joinWords(customPlantDifference(here, plant))}`,
+    })
+    if (m.choice === 'backup') {
+      result[index] = plant
+      m.changes.customPlantsReplaced += 1
+    }
+  }
+  // A plant from the backup may share a name with one here under another id (say, after a
+  // rename); it gets " (2)" so the plant list never shows two plants with one name.
+  return withUniqueNames(result)
 }
 
 function isEmptyNote(note: PlantNote | undefined): boolean {
@@ -180,7 +231,13 @@ function sameNote(a: PlantNote, b: PlantNote): boolean {
   return a.worked === b.worked && a.change === b.change
 }
 
-function mergeYear(m: Merger, year: string, mine: YearNotes | undefined, theirs: YearNotes): YearNotes {
+function mergeYear(
+  m: Merger,
+  catalog: PlantCatalog,
+  year: string,
+  mine: YearNotes | undefined,
+  theirs: YearNotes,
+): YearNotes {
   let changed = false
   const general = m.pickText(mine?.general ?? '', theirs.general, {
     key: `notes:${year}:general`,
@@ -195,7 +252,10 @@ function mergeYear(m: Merger, year: string, mine: YearNotes | undefined, theirs:
       isEmptyNote(here) ? undefined : here,
       isEmptyNote(note) ? undefined : note,
       sameNote,
-      () => ({ key: `notes:${year}:plant:${id}`, text: `Notes for ${plantName(id)}, ${year}` }),
+      () => ({
+        key: `notes:${year}:plant:${id}`,
+        text: `Notes for ${plantName(catalog, id)}, ${year}`,
+      }),
     )
     if (value !== undefined) plants.set(id, value)
     changed ||= taken
@@ -204,10 +264,10 @@ function mergeYear(m: Merger, year: string, mine: YearNotes | undefined, theirs:
   return { general: general.value, plants: Object.fromEntries(plants) }
 }
 
-function mergeNotes(m: Merger, mine: Notes, theirs: Notes): Notes {
+function mergeNotes(m: Merger, catalog: PlantCatalog, mine: Notes, theirs: Notes): Notes {
   const result = new Map(Object.entries(mine))
   for (const year of Object.keys(theirs).sort()) {
-    result.set(year, mergeYear(m, year, result.get(year), theirs[year]))
+    result.set(year, mergeYear(m, catalog, year, result.get(year), theirs[year]))
   }
   return Object.fromEntries(result)
 }
@@ -298,6 +358,7 @@ export function mergeBackup(current: AppState, backup: BackupData, choice: Merge
   const m = new Merger(choice)
   const settings = mergeSettings(m, current.settings, backup.settings)
   const fertilize = mergeFertilize(m, current.fertilize, backup.fertilize)
+  const customPlants = mergeCustomPlants(m, current.customPlants, backup.customPlants)
 
   const selectedPlantIds = union(current.selectedPlantIds, backup.selectedPlantIds)
   const fallCropPlantIds = union(current.fallCropPlantIds, backup.fallCropPlantIds)
@@ -306,10 +367,20 @@ export function mergeBackup(current: AppState, backup: BackupData, choice: Merge
   const done = union(current.done, backup.done)
   m.changes.doneTasks = done.length - current.done.length
 
-  const notes = mergeNotes(m, current.notes, backup.notes)
+  const notes = mergeNotes(m, buildCatalog(customPlants), current.notes, backup.notes)
   const hydroponics = mergeHydroponics(m, current.hydroponics, backup.hydroponics)
   return {
-    state: { ...current, settings, fertilize, selectedPlantIds, fallCropPlantIds, done, notes, hydroponics },
+    state: {
+      ...current,
+      settings,
+      fertilize,
+      selectedPlantIds,
+      fallCropPlantIds,
+      done,
+      notes,
+      hydroponics,
+      customPlants,
+    },
     conflicts: m.conflicts,
     changes: m.changes,
   }
@@ -330,6 +401,7 @@ export function hasNoUserData(state: AppState): boolean {
     state.settings.firstFrost === undefined &&
     state.selectedPlantIds.length === 0 &&
     state.fallCropPlantIds.length === 0 &&
+    state.customPlants.length === 0 &&
     state.done.length === 0 &&
     state.fertilize.enabled === fertilize.enabled &&
     state.fertilize.everyWeeks === fertilize.everyWeeks &&
@@ -362,6 +434,15 @@ function count(n: number, one: string, many: string): string {
 
 function changeParts(changes: MergeChanges): string[] {
   const parts: string[] = []
+  // "Your own plants", as the plant list calls them.
+  if (changes.customPlantsAdded > 0) {
+    parts.push(count(changes.customPlantsAdded, 'plant of your own', 'plants of your own'))
+  }
+  if (changes.customPlantsReplaced > 0) {
+    parts.push(
+      count(changes.customPlantsReplaced, 'plant of your own replaced', 'plants of your own replaced'),
+    )
+  }
   if (changes.plants > 0) parts.push(count(changes.plants, 'plant', 'plants'))
   if (changes.doneTasks > 0) parts.push(count(changes.doneTasks, 'done task', 'done tasks'))
   parts.push(...changes.settings)

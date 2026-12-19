@@ -11,11 +11,21 @@ import {
 import { sanitizeHydroponics } from './hydroponics'
 import { emptySlots } from './hydroUnits'
 import { MAX_NOTE_LENGTH, type Notes } from './notes'
+import type { Plant } from './plants'
 import { defaultState, type AppState } from './storage'
 
 const NOTES: Notes = {
   '2025': { general: 'Dry summer.', plants: { tomato: { worked: 'Mulch', change: '' } } },
   '2026': { general: '', plants: { pea: { worked: '', change: 'Sow earlier' } } },
+}
+
+const TOMATILLO: Plant = {
+  id: 'custom-tomatillo',
+  name: 'Tomatillo',
+  feeding: 'heavy',
+  startIndoors: { from: -8, to: -6 },
+  transplant: { from: 1, to: 2 },
+  notes: 'Needs two plants to fruit.',
 }
 
 /** A state with something in every part. */
@@ -25,10 +35,10 @@ function fullState(): AppState {
   slots[3] = { kind: 'entry', id: 'p2' }
   return {
     settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07' },
-    selectedPlantIds: ['tomato', 'garlic'],
+    selectedPlantIds: ['tomato', 'garlic', 'custom-tomatillo'],
     fallCropPlantIds: ['lettuce'],
     view: 'month',
-    done: ['tomato-startIndoors-2027'],
+    done: ['tomato-startIndoors-2027', 'custom-tomatillo-transplant-2027'],
     showCompleted: true,
     notes: NOTES,
     fertilize: { enabled: false, everyWeeks: 3 },
@@ -40,6 +50,7 @@ function fullState(): AppState {
       ],
       notes: 'Top off on Sundays.',
     },
+    customPlants: [TOMATILLO],
   }
 }
 
@@ -53,6 +64,7 @@ function dataOf(state: AppState): BackupData {
     fertilize: state.fertilize,
     notes: state.notes,
     hydroponics: state.hydroponics,
+    customPlants: state.customPlants,
   }
 }
 
@@ -80,7 +92,7 @@ describe('buildBackup', () => {
       exportedOn: '2026-12-07',
       data: state,
     })
-    expect(BACKUP_VERSION).toBe(3)
+    expect(BACKUP_VERSION).toBe(4)
     expect(text).toContain('\n  "app": "garden-planner",\n')
     expect(text.endsWith('}\n')).toBe(true)
   })
@@ -128,7 +140,7 @@ describe('parseBackup', () => {
   })
 
   it('says a newer version can’t be restored', () => {
-    expect(parseBackup(v3Text({}, { version: 4 }))).toEqual({
+    expect(parseBackup(v3Text({}, { version: 5 }))).toEqual({
       ok: false,
       error: BACKUP_ERRORS.newerVersion,
     })
@@ -165,7 +177,46 @@ describe('parseBackup', () => {
       fertilize: {},
       notes: { '2026': { general: '', plants: { pea: { worked: 'x'.repeat(MAX_NOTE_LENGTH), change: '' } } } },
       hydroponics: { units: [], plants: [], notes: '' },
+      customPlants: [],
     })
+  })
+
+  it('reads a version 3 file (no custom plants), dropping choices of plants it doesn’t have', () => {
+    const parsed = parseBackup(
+      v3Text({
+        settings: { lastFrost: '2027-05-05' },
+        selectedPlantIds: ['tomato', 'custom-tomatillo'],
+        done: ['tomato-startIndoors-2027'],
+      }),
+    )
+    expect(parsed).toEqual({
+      ok: true,
+      data: {
+        ...emptyBackupData(),
+        settings: { lastFrost: '2027-05-05' },
+        selectedPlantIds: ['tomato'],
+        done: ['tomato-startIndoors-2027'],
+      },
+    })
+  })
+
+  it('reads a version 4 file’s custom plants, checked as on load', () => {
+    const parsed = parseBackup(
+      v3Text(
+        {
+          selectedPlantIds: ['custom-tomatillo', 'custom-bad'],
+          customPlants: [
+            TOMATILLO,
+            { id: 'custom-bad', name: 'Bad', feeding: 'light', directSow: { from: 3, to: 1 } },
+            { id: 'tomato', name: 'Not custom', feeding: 'light', directSow: { from: 1, to: 2 } },
+          ],
+        },
+        { version: 4 },
+      ),
+    )
+    if (!parsed.ok) throw new Error('expected a good parse')
+    expect(parsed.data.customPlants).toEqual([TOMATILLO])
+    expect(parsed.data.selectedPlantIds).toEqual(['custom-tomatillo'])
   })
 
   it('renumbers hand-edited plant ids, keeping the slots that point at them', () => {

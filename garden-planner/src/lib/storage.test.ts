@@ -41,6 +41,7 @@ const DEFAULTS: AppState = {
   notes: {},
   fertilize: { enabled: true, everyWeeks: 2 },
   hydroponics: { units: [], plants: [], notes: '' },
+  customPlants: [],
 }
 
 describe('defaultState', () => {
@@ -60,7 +61,7 @@ describe('saveState / loadState', () => {
     const storage = new MemoryStorage()
     const state: AppState = {
       settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07' },
-      selectedPlantIds: ['tomato', 'garlic', 'lettuce'],
+      selectedPlantIds: ['tomato', 'garlic', 'lettuce', 'custom-tomatillo'],
       fallCropPlantIds: ['lettuce', 'broccoli'],
       view: 'month',
       done: ['tomato-startIndoors-2027', 'garlic-fallPlant-2027'],
@@ -84,6 +85,16 @@ describe('saveState / loadState', () => {
         plants: [{ id: 'p1', name: 'Shiso', notes: 'Bolted\nfast' }],
         notes: 'Pump\nreplaced',
       },
+      customPlants: [
+        {
+          id: 'custom-tomatillo',
+          name: 'Tomatillo',
+          feeding: 'heavy',
+          startIndoors: { from: -8, to: -6 },
+          transplant: { from: 1, to: 2 },
+          notes: 'Plant two.',
+        },
+      ],
     }
     expect(saveState(state, storage)).toBe(true)
     expect(loadState(storage)).toEqual(state)
@@ -101,6 +112,7 @@ describe('saveState / loadState', () => {
       notes: {},
       fertilize: { enabled: true, everyWeeks: 2 },
       hydroponics: defaultHydroponics(),
+      customPlants: [],
     }
     saveState(state, storage)
     expect(loadState(storage)).toEqual(state)
@@ -118,6 +130,7 @@ describe('saveState / loadState', () => {
       notes: {},
       fertilize: { enabled: true, everyWeeks: 2 },
       hydroponics: defaultHydroponics(),
+      customPlants: [],
     }
     saveState(state, storage)
     expect(loadState(storage)).toEqual(state)
@@ -278,6 +291,7 @@ describe('old saves with a safety buffer', () => {
       notes: {},
       fertilize: { enabled: true, everyWeeks: 2 },
       hydroponics: defaultHydroponics(),
+      customPlants: [],
     })
   })
 
@@ -308,6 +322,7 @@ describe('view', () => {
       notes: {},
       fertilize: { enabled: true, everyWeeks: 2 },
       hydroponics: defaultHydroponics(),
+      customPlants: [],
     })
   })
 
@@ -362,6 +377,7 @@ describe('done and showCompleted', () => {
       notes: {},
       fertilize: { enabled: true, everyWeeks: 2 },
       hydroponics: defaultHydroponics(),
+      customPlants: [],
     })
   })
 
