@@ -1,13 +1,21 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Agenda } from './components/Agenda'
 import { BackupRestore } from './components/BackupRestore'
 import { NotesPage } from './components/NotesPage'
+import { PlantCatalogContext } from './components/plantCatalogContext'
 import { PlantPicker } from './components/PlantPicker'
 import { HydroponicsPage } from './components/HydroponicsPage'
 import { ProblemsPage } from './components/ProblemsPage'
 import { SettingsForm } from './components/SettingsForm'
 import { buildAgenda } from './lib/agenda'
 import { localIsoDate } from './lib/calendar'
+import { buildCatalog } from './lib/catalog'
+import {
+  addCustomPlant,
+  deleteCustomPlant,
+  editCustomPlant,
+  type CustomPlantSettings,
+} from './lib/customPlants'
 import { isValidIsoDate, type IsoDate } from './lib/dates'
 import type { FetchLike } from './lib/frostLookup'
 import { currentSeasonYear, setGeneralNote, setPlantNote } from './lib/notes'
@@ -70,7 +78,9 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
   // "#hydroponics" pins it; any other hash gets the default chosen at load, so finishing setup
   // doesn't jump the user away mid-task, and Back to the hash-less entry returns to the page
   // it showed. Plant health's view comes from the hash too ("#plant-health/hydroponics").
-  const [readyAtLoad] = useState(() => hasPlanInputs(state.settings, state))
+  const [readyAtLoad] = useState(() =>
+    hasPlanInputs(state.settings, state, buildCatalog(state.customPlants)),
+  )
   const [page, setPage] = useState<Page>(() => pageFromHash(window.location.hash, readyAtLoad))
   const [plantHealthView, setPlantHealthView] = useState<PlantHealthView>(() =>
     plantHealthViewFromHash(window.location.hash),
@@ -126,11 +136,15 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
     window.location.hash = plantHealthHash(view)
   }
 
+  // Built-in plants plus the user's own, for every part of the garden plan.
+  const catalog = useMemo(() => buildCatalog(state.customPlants), [state.customPlants])
+
   const agenda = buildAgenda(
     state.settings,
     state.selectedPlantIds,
     state.fallCropPlantIds,
     state.fertilize,
+    catalog,
   )
 
   function updateSettings(patch: Partial<AppState['settings']>) {
@@ -141,8 +155,15 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
     setState((s) => setChosen(s, list, id, checked))
   }
 
+  function handleAddPlant(settings: CustomPlantSettings): string {
+    // Called from a click, with nothing else updating the state in between.
+    const { state: next, id } = addCustomPlant(state, settings)
+    setState(next)
+    return id
+  }
+
   return (
-    <>
+    <PlantCatalogContext.Provider value={catalog}>
       <header className="site-header">
         <h1>
           <span aria-hidden="true">🌱</span>Garden planner
@@ -188,8 +209,11 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
               selectedPlantIds={state.selectedPlantIds}
               fallCropPlantIds={state.fallCropPlantIds}
               onToggle={handleToggle}
-              onSelectAll={() => setState(selectAllMain)}
+              onSelectAll={() => setState((s) => selectAllMain(s, buildCatalog(s.customPlants)))}
               onClear={() => setState(clearSelection)}
+              onAddPlant={handleAddPlant}
+              onEditPlant={(id, settings) => setState((s) => editCustomPlant(s, id, settings))}
+              onDeletePlant={(id) => setState((s) => deleteCustomPlant(s, id))}
             />
             <p className="page-link">
               <a href={pageHash('plan')}>See my plan</a>
@@ -199,7 +223,7 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
         ) : page === 'notes' ? (
           <NotesPage
             notes={state.notes}
-            gardenPlantIds={gardenPlantIds(state)}
+            gardenPlantIds={gardenPlantIds(state, catalog)}
             currentYear={currentSeasonYear(state.settings.lastFrost, today)}
             onGeneralChange={(year, text) =>
               setState((s) => ({ ...s, notes: setGeneralNote(s.notes, year, text) }))
@@ -211,7 +235,7 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
           />
         ) : page === 'plant-health' ? (
           <ProblemsPage
-            gardenPlantIds={gardenPlantIds(state)}
+            gardenPlantIds={gardenPlantIds(state, catalog)}
             view={plantHealthView}
             onViewChange={handlePlantHealthViewChange}
           />
@@ -234,7 +258,7 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
           />
         )}
       </main>
-    </>
+    </PlantCatalogContext.Provider>
   )
 }
 
