@@ -1960,8 +1960,11 @@ body {
    labels are visually hidden there. Nothing scrolls sideways. A long plant name is cut off
    inside its menu, like any select; the menu itself lists it in full. The menu's text says
    what's in the slot ("Empty" or a name), so nothing is shown by color. */
+/* A thin line and some room between units, so each reads as its own block. */
 .hydro-unit + .hydro-unit {
-  margin-top: 1rem;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--divider);
 }
 
 /* The unit heading (a disclosure button), its planted count, and the unit's buttons on the
