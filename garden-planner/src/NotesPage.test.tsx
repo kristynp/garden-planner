@@ -344,7 +344,6 @@ describe('Notes page', () => {
       'H3 Plants',
       'H4 Pea',
       'H4 Tomato',
-      'H3 Back up and restore',
     ])
     await expandPlant(user, 'Pea')
     await expandPlant(user, 'Tomato')
@@ -358,7 +357,6 @@ describe('Notes page', () => {
       'H4 Tomato',
       'H5 2026',
       'H5 2025',
-      'H3 Back up and restore',
     ])
     for (const summary of screen.getAllByText(/^Notes from earlier years/)) await user.click(summary)
     expectHeadingsInOrder()

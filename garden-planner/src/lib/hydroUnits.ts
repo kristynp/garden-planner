@@ -133,7 +133,8 @@ export function normalizeUnitName(name: string): string {
   return name.trim().replace(/\s+/g, ' ').slice(0, MAX_UNIT_NAME_LENGTH).trim()
 }
 
-function unitNameKey(name: string): string {
+/** A unit name for matching: normalized and lowercased. */
+export function unitNameKey(name: string): string {
   return normalizeUnitName(name).toLocaleLowerCase('en')
 }
 

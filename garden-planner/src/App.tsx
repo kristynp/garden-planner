@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Agenda } from './components/Agenda'
+import { BackupRestore } from './components/BackupRestore'
 import { NotesPage } from './components/NotesPage'
 import { PlantPicker } from './components/PlantPicker'
 import { HydroponicsPage } from './components/HydroponicsPage'
@@ -9,9 +10,7 @@ import { buildAgenda } from './lib/agenda'
 import { localIsoDate } from './lib/calendar'
 import { isValidIsoDate, type IsoDate } from './lib/dates'
 import type { FetchLike } from './lib/frostLookup'
-import { restoreHydroNotes } from './lib/hydroponics'
 import { currentSeasonYear, setGeneralNote, setPlantNote } from './lib/notes'
-import { restoreYears } from './lib/notesBackup'
 import {
   hasPlanInputs,
   PAGE_NAMES,
@@ -195,6 +194,7 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
             <p className="page-link">
               <a href={pageHash('plan')}>See my plan</a>
             </p>
+            <BackupRestore state={state} today={today} onRestore={setState} />
           </>
         ) : page === 'notes' ? (
           <NotesPage
@@ -208,18 +208,6 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
               setState((s) => ({ ...s, notes: setPlantNote(s.notes, year, plantId, field, text) }))
             }
             saveFailed={saveFailed}
-            today={today}
-            hydroponics={state.hydroponics}
-            onRestore={(backup, years, withHydroponics) =>
-              setState((s) => ({
-                ...s,
-                notes: restoreYears(s.notes, backup.notes, years),
-                hydroponics:
-                  withHydroponics && backup.hydroponics !== undefined
-                    ? restoreHydroNotes(s.hydroponics, backup.hydroponics)
-                    : s.hydroponics,
-              }))
-            }
           />
         ) : page === 'plant-health' ? (
           <ProblemsPage

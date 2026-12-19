@@ -366,7 +366,8 @@ describe('accessibility', () => {
       expect(ls[0]).toBe(1)
       ls.slice(1).forEach((level, i) => expect(level).toBeLessThanOrEqual(ls[i] + 1))
     }
-    expect(levels()).toEqual([1, 2, 3, 3])
+    // Setup: Frost dates, Plants, and Back up and restore.
+    expect(levels()).toEqual([1, 2, 3, 3, 3])
     await goToPage(user, 'My plan')
     assertInOrder(levels())
     expect(levels().slice(0, 4)).toEqual([1, 2, 3, 4])
@@ -387,6 +388,7 @@ describe('accessibility', () => {
     // The plant picker is named by its table, not as a region (it would repeat "Plants").
     expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-labelledby'))).toEqual([
       'settings-heading',
+      'backup-heading',
     ])
     await goToPage(user, 'My plan')
     expect(screen.getByRole('heading', { name: 'March 2027' })).toBeInTheDocument()

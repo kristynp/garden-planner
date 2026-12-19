@@ -9,17 +9,15 @@ import {
   defaultHydroponics,
   editHydroUnit,
   duplicateNameError,
+  entryNamed,
   EMPTY_NAME_ERROR,
   hasHydroNotes,
-  hydroNotesOf,
-  hydroRestoreConflicts,
   hydroPlantById,
   MAX_PLANT_NAME_LENGTH,
   nextEntryId,
   normalizePlantName,
   removeEntry,
   removeHydroUnit,
-  restoreHydroNotes,
   sanitizeHydroponics,
   setEntryNotes,
   setGeneralNotes,
@@ -354,76 +352,21 @@ describe('sanitizeHydroponics', () => {
   })
 })
 
-describe('hydroponics notes in backups', () => {
+describe('hasHydroNotes and entryNamed', () => {
   const entry = (id: string, name: string, notes = ''): HydroPlantEntry => ({ id, name, notes })
 
-  it('picks the general notes and plants, and knows when there are any', () => {
-    const state = setSlot(setGeneralNotes(withPlants('Basil'), 'Hi'), LOW, 0, catalog('basil'))
-    expect(hydroNotesOf(state)).toEqual({ notes: 'Hi', plants: state.plants })
-    expect(hasHydroNotes(hydroNotesOf(defaultHydroponics()))).toBe(false)
+  it('knows when there are any hydroponics notes', () => {
+    expect(hasHydroNotes({ notes: '', plants: [] })).toBe(false)
     expect(hasHydroNotes({ notes: '  \n', plants: [] })).toBe(false)
     expect(hasHydroNotes({ notes: 'x', plants: [] })).toBe(true)
     // A plant counts even without notes: the list itself is the user's record.
     expect(hasHydroNotes({ notes: '', plants: [entry('p1', 'Basil')] })).toBe(true)
   })
 
-  it('finds conflicts only where different, non-blank text would be replaced', () => {
-    let current = setGeneralNotes(withPlants('Basil', 'Lemon balm'), 'Mine')
-    current = setEntryNotes(current, 'p1', 'Basil here')
-    expect(hydroRestoreConflicts(current, { notes: 'Theirs', plants: [] })).toBe(true)
-    expect(hydroRestoreConflicts(current, { notes: 'Mine', plants: [] })).toBe(false)
-    expect(hydroRestoreConflicts(current, { notes: ' ', plants: [] })).toBe(false)
-    expect(hydroRestoreConflicts(current, { notes: '', plants: [entry('p9', 'BASIL', 'Other')] })).toBe(true)
-    expect(hydroRestoreConflicts(current, { notes: '', plants: [entry('p9', 'basil', 'Basil here')] })).toBe(false)
-    // Lemon balm has no notes here, so filling them replaces nothing.
-    expect(hydroRestoreConflicts(current, { notes: '', plants: [entry('p9', 'Lemon balm', 'New')] })).toBe(false)
-    expect(hydroRestoreConflicts(current, { notes: '', plants: [entry('p9', 'Shiso', 'New')] })).toBe(false)
-    expect(hydroRestoreConflicts(defaultHydroponics(), { notes: 'x', plants: [entry('p1', 'Basil', 'y')] })).toBe(false)
-  })
-
-  it('merges plants by name, keeping ids and slots, and replaces notes with non-blank backup text', () => {
-    let current = setGeneralNotes(withPlants('Lemon balm', 'Basil', 'Mint'), 'Mine')
-    current = setEntryNotes(current, 'p1', 'Balm here')
-    current = setEntryNotes(current, 'p3', 'Mint here')
-    current = setSlot(current, LOW, 0, own('p1'))
-    current = setSlot(current, HIGH, 5, catalog('basil'))
-    const result = restoreHydroNotes(current, {
-      notes: 'Theirs',
-      plants: [
-        entry('p7', 'LEMON BALM', 'Balm there'),
-        entry('p8', 'basil', 'Basil there'),
-        entry('p9', 'Mint', '  '),
-        entry('p1', 'Shiso', 'Shiso there'),
-        entry('p2', 'peas', ''),
-      ],
-    })
-    expect(result.notes).toBe('Theirs')
-    expect(result.plants).toEqual([
-      entry('p1', 'Lemon balm', 'Balm there'),
-      entry('p2', 'Basil', 'Basil there'),
-      // Blank backup notes don't erase notes here.
-      entry('p3', 'Mint', 'Mint here'),
-      // New plants get new ids here, whatever their ids in the backup.
-      entry('p4', 'Shiso', 'Shiso there'),
-      entry('p5', 'Peas', ''),
-    ])
-    expect(result.units).toEqual(current.units)
-  })
-
-  it('keeps the general notes when the backup’s are blank, and plants only here', () => {
-    const current = setGeneralNotes(withPlants('Basil'), 'Mine')
-    const result = restoreHydroNotes(current, { notes: '', plants: [] })
-    expect(result).toEqual(current)
-  })
-
-  it('restores into an empty state', () => {
-    const result = restoreHydroNotes(defaultHydroponics(), {
-      notes: 'Theirs',
-      plants: [entry('p3', 'Basil', 'B'), entry('p4', 'Shiso', '')],
-    })
-    expect(result.notes).toBe('Theirs')
-    expect(result.plants).toEqual([entry('p1', 'Basil', 'B'), entry('p2', 'Shiso', '')])
-    expect(result.units).toEqual([])
+  it('finds a plant by name, ignoring case and extra spaces', () => {
+    const plants = [entry('p1', 'Lemon balm'), entry('p2', 'Basil')]
+    expect(entryNamed(plants, '  lemon   BALM ')?.id).toBe('p1')
+    expect(entryNamed(plants, 'Mint')).toBeUndefined()
   })
 })
 

@@ -104,8 +104,11 @@ function knownIds(value: unknown, allowed: ReadonlySet<string>): string[] {
   return [...new Set(ids)]
 }
 
-/** Validates each field separately, so one bad value doesn't discard the rest. */
-function sanitize(raw: unknown): AppState {
+/**
+ * App state from stored (or backed-up) data. Validates each field separately, so one bad
+ * value doesn't discard the rest.
+ */
+export function sanitizeState(raw: unknown): AppState {
   const state = defaultState()
   if (!isRecord(raw)) return state
 
@@ -144,7 +147,7 @@ export function loadState(storage: StorageLike | undefined = browserStorage()): 
   try {
     const text = storage.getItem(STORAGE_KEY)
     if (text === null) return defaultState()
-    return sanitize(JSON.parse(text))
+    return sanitizeState(JSON.parse(text))
   } catch {
     return defaultState()
   }

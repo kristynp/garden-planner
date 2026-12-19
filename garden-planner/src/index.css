@@ -1389,12 +1389,12 @@ body {
   white-space: pre-wrap;
 }
 
-/* Backup card. The download is this card's one primary action, filled like the calendar
+/* Back up and restore (Setup page). The download is this card's one primary action, filled like the calendar
    download. The file input stays native (its own label, keyboard and screen reader
    behavior); only its built-in button is styled like a secondary button (--button-bg text
    and border, 5.4:1 on surface), and the whole input gets the global focus ring. The file
    name text next to it is --text (15.1:1). */
-.notes-backup > .hint {
+.backup-card > .hint {
   margin-top: 0;
 }
 
@@ -1468,7 +1468,26 @@ body {
   margin: 0;
 }
 
-/* On narrow screens the long Replace label would crowd Cancel: stack the buttons. */
+/* The restore question: a short lead-in, the list of conflicts, and a note, focused as one
+   block (tabIndex -1) so all of it is read. */
+.restore-question {
+  margin-bottom: 0.75rem;
+}
+
+.restore-question .restore-confirm-message {
+  margin-bottom: 0.25rem;
+}
+
+.restore-conflicts {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.restore-confirm-note {
+  margin: 0.5rem 0 0;
+}
+
+/* On narrow screens three buttons would crowd each other: stack them. */
 @media (max-width: 30rem) {
   .restore-confirm .button-row {
     flex-direction: column;
