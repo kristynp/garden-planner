@@ -1417,6 +1417,12 @@ body {
   margin: 0;
 }
 
+/* One column that may shrink below the file input's natural width (about 330px), so the
+   field fits a 320px screen instead of pushing the page sideways. */
+.restore-field {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .restore-field input[type='file'] {
   font: inherit;
   color: var(--text);
