@@ -576,6 +576,9 @@ button:hover {
 .custom-plant-tag {
   color: var(--text-muted);
   font-size: 0.85rem;
+  /* Kept whole: with no room after the name, it moves to its own line instead of
+     splitting into "Your / plant". */
+  white-space: nowrap;
 }
 
 .custom-plant-actions {
@@ -751,6 +754,55 @@ button:hover {
 
 .custom-plant-buttons {
   margin: 0;
+}
+
+/* The perennial form's care task rows: one fieldset each, with a thin top rule between
+   rows (the --border color, 4.6:1). Action and Timed from, and Every how many years and Detail,
+   sit side by side when there's room and stack at 320px and 200% zoom; the two week fields
+   wrap like the plant form's. Remove and Add care task are compact buttons, 36px tall. */
+.perennial-task {
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 0 0;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+
+.perennial-task legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 0.5rem;
+}
+
+.perennial-task-pair {
+  clear: both;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+}
+
+.perennial-task-pair > .custom-plant-field {
+  flex: 1 1 11rem;
+  margin-bottom: 0.5rem;
+}
+
+.perennial-task .custom-plant-field label {
+  font-weight: 400;
+}
+
+.perennial-task-pair > .perennial-task-every {
+  flex: 0 1 9rem;
+}
+
+.perennial-task .custom-plant-weeks {
+  margin-bottom: 0.5rem;
+}
+
+.perennial-task > .field-error {
+  margin: 0 0 0.5rem;
+}
+
+.perennial-add-task {
+  margin-top: 0.75rem;
 }
 
 /* Agenda */

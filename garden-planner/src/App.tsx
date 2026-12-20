@@ -12,6 +12,12 @@ import { buildAgenda } from './lib/agenda'
 import { localIsoDate } from './lib/calendar'
 import { buildCatalog } from './lib/catalog'
 import {
+  addCustomPerennial,
+  deleteCustomPerennial,
+  editCustomPerennial,
+  type CustomPerennialSettings,
+} from './lib/customPerennials'
+import {
   addCustomPlant,
   deleteCustomPlant,
   editCustomPlant,
@@ -81,7 +87,7 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
   // doesn't jump the user away mid-task, and Back to the hash-less entry returns to the page
   // it showed. Plant health's view comes from the hash too ("#plant-health/hydroponics").
   const [readyAtLoad] = useState(() =>
-    hasPlanInputs(state.settings, state, buildCatalog(state.customPlants)),
+    hasPlanInputs(state.settings, state, buildCatalog(state.customPlants, state.customPerennials)),
   )
   const [page, setPage] = useState<Page>(() => pageFromHash(window.location.hash, readyAtLoad))
   const [plantHealthView, setPlantHealthView] = useState<PlantHealthView>(() =>
@@ -138,8 +144,11 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
     window.location.hash = plantHealthHash(view)
   }
 
-  // Built-in plants plus the user's own, for every part of the garden plan.
-  const catalog = useMemo(() => buildCatalog(state.customPlants), [state.customPlants])
+  // Built-in plants and perennials plus the user's own, for every part of the garden plan.
+  const catalog = useMemo(
+    () => buildCatalog(state.customPlants, state.customPerennials),
+    [state.customPlants, state.customPerennials],
+  )
 
   const agenda = buildAgenda(state.settings, {
     selectedPlantIds: state.selectedPlantIds,
@@ -160,6 +169,13 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
   function handleAddPlant(settings: CustomPlantSettings): string {
     // Called from a click, with nothing else updating the state in between.
     const { state: next, id } = addCustomPlant(state, settings)
+    setState(next)
+    return id
+  }
+
+  function handleAddPerennial(settings: CustomPerennialSettings): string {
+    // Called from a click, with nothing else updating the state in between.
+    const { state: next, id } = addCustomPerennial(state, settings)
     setState(next)
     return id
   }
@@ -211,7 +227,9 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
               selectedPlantIds={state.selectedPlantIds}
               fallCropPlantIds={state.fallCropPlantIds}
               onToggle={handleToggle}
-              onSelectAll={() => setState((s) => selectAllMain(s, buildCatalog(s.customPlants)))}
+              onSelectAll={() =>
+                setState((s) => selectAllMain(s, buildCatalog(s.customPlants, s.customPerennials)))
+              }
               onClear={() => setState(clearSelection)}
               onAddPlant={handleAddPlant}
               onEditPlant={(id, settings) => setState((s) => editCustomPlant(s, id, settings))}
@@ -220,6 +238,11 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
             <PerennialPicker
               perennialIds={state.perennialIds}
               onToggle={(id, chosen) => setState((s) => setPerennialChosen(s, id, chosen))}
+              onAddPerennial={handleAddPerennial}
+              onEditPerennial={(id, settings) =>
+                setState((s) => editCustomPerennial(s, id, settings))
+              }
+              onDeletePerennial={(id) => setState((s) => deleteCustomPerennial(s, id))}
             />
             <p className="page-link">
               <a href={pageHash('plan')}>See my plan</a>
