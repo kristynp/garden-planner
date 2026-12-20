@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 
 // https://vite.dev/config/
 export default defineConfig(({ command, isPreview }) => ({
@@ -18,6 +18,8 @@ export default defineConfig(({ command, isPreview }) => ({
     // The component tests that run axe on a whole page take a few seconds each, and
     // GitHub's runners can be slower than this computer, so the 5s default timed out there.
     testTimeout: 20_000,
+    // e2e/ holds the Playwright browser checks (npm run e2e), not Vitest tests.
+    exclude: [...configDefaults.exclude, 'e2e/**'],
     // CSS is stubbed out in tests by default; index.css is read for real, so
     // src/reducedMotion.test.ts can check its reduced-motion rules.
     css: { include: [/src\/index\.css/] },
