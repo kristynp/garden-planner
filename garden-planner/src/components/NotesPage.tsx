@@ -141,8 +141,8 @@ type PlantNotesProps = {
 }
 
 /**
- * One plant as a compact disclosure row: the name and a short status, as a button inside
- * the plant's heading. Expanding it shows the two note fields for the year and the plant's
+ * One plant as a compact disclosure row: the name, as a button inside the plant's heading,
+ * and a short status beside it. Expanding it shows the two note fields for the year and the plant's
  * notes from earlier years. Open or closed is kept only while the page is shown.
  */
 function PlantNotes({ plant, year, note, notes, onChange }: PlantNotesProps) {
@@ -157,37 +157,38 @@ function PlantNotes({ plant, year, note, notes, onChange }: PlantNotesProps) {
 
   return (
     <li>
-      {/* The button is named by the plant name alone (so the heading is too) and described
-          by the status, so the name stays short and the status is still read. The status is
-          deliberately not a live region: the user changes it by typing, and announcing it on
-          every keystroke would be noise. */}
-      <h4 className="plant-notes-heading">
-        <button
-          type="button"
-          className="plant-notes-toggle"
-          aria-expanded={open}
-          aria-controls={`${id}-panel`}
-          aria-labelledby={`${id}-name`}
-          aria-describedby={`${id}-status`}
-          onClick={() => setOpen((o) => !o)}
-        >
-          <span className="plant-notes-icon" aria-hidden="true">
-            {open ? '▾' : '▸'}
-          </span>
-          <span id={`${id}-name`} className="plant-notes-name">
-            {plant.name}
-            {plant.perennial && (
-              <>
-                <span className="visually-hidden">,</span>{' '}
-                <span className="task-tag">Perennial</span>
-              </>
-            )}
-          </span>
-          <span id={`${id}-status`} className="plant-notes-status">
-            {status}
-          </span>
-        </button>
-      </h4>
+      {/* The heading and its button are named by the plant name alone, the visible label,
+          so the name stays short. The status sits beside the button, not in it, and is read
+          as the button's description. It is deliberately not a live region: the user
+          changes it by typing, and announcing it on every keystroke would be noise. */}
+      <div className="plant-notes-row">
+        <h4 className="plant-notes-heading">
+          <button
+            type="button"
+            className="plant-notes-toggle"
+            aria-expanded={open}
+            aria-controls={`${id}-panel`}
+            aria-describedby={`${id}-status`}
+            onClick={() => setOpen((o) => !o)}
+          >
+            <span className="plant-notes-icon" aria-hidden="true">
+              {open ? '▾' : '▸'}
+            </span>
+            <span className="plant-notes-name">
+              {plant.name}
+              {plant.perennial && (
+                <>
+                  <span className="visually-hidden">,</span>{' '}
+                  <span className="task-tag">Perennial</span>
+                </>
+              )}
+            </span>
+          </button>
+        </h4>
+        <p id={`${id}-status`} className="plant-notes-status">
+          {status}
+        </p>
+      </div>
       <div id={`${id}-panel`} className="plant-notes-panel" hidden={!open}>
         <div className="note-field">
           <label htmlFor={`${id}-worked`}>

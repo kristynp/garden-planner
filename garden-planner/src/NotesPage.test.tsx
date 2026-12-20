@@ -438,8 +438,11 @@ describe('Notes page plant rows', () => {
     await user.selectOptions(yearSelect(), '2026')
     const tomato = plantButton('Tomato')
     expect(tomato).toHaveAccessibleDescription('Notes: Cages held up, 1 earlier year')
-    // The status is shown, not only read out.
-    expect(within(tomato).getByText('Notes: Cages held up, 1 earlier year')).toBeVisible()
+    // The status is shown, not only read out, beside the button rather than in its name.
+    const status = document.getElementById(tomato.getAttribute('aria-describedby') ?? '')
+    expect(status).toHaveTextContent('Notes: Cages held up, 1 earlier year')
+    expect(status).toBeVisible()
+    expect(tomato).not.toContainElement(status)
   })
 
   it('update the snippet as you type', async () => {

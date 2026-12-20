@@ -1561,30 +1561,40 @@ body {
   padding: 0;
 }
 
-/* Plant rows: one compact disclosure button per plant, separated by --divider lines.
-   The whole row is the button (at least 44px tall). Closed it shows a ▸, open a ▾, so the
+/* Plant rows: one compact disclosure button per plant (the name, in its heading) and its
+   status, separated by --divider lines. Closed the button shows a ▸, open a ▾, so the
    state is shown by shape, not color, and aria-expanded tells assistive tech. Text: the
    name in --text (15.1:1 on surface, 13.3:1 on the hover tint), the status in --text-muted
-   (7.3:1 on surface, 6.5:1 on the hover tint). Hover: the --button-tint fill plus an
-   underlined name, so it isn't color alone. The transparent border becomes a real one in
-   forced colors, so the button's edges show there. Name and status share one line when
-   there's room and wrap onto the next at 320px or 200% zoom. */
+   (7.3:1 on surface). Hover: the --button-tint fill plus an underlined name, so it isn't
+   color alone. The transparent border becomes a real one in forced colors, so the button's
+   edges show there. Name and status share one line when there's room; when they don't
+   (long names at 320px or 200% zoom) the status wraps under the name, still on the right.
+   The ▸ keeps its own column, so a long name wraps beside it, never under it. */
 .plant-notes-list > li + li {
   border-top: 1px solid var(--divider);
 }
 
+.plant-notes-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  margin: 0.25rem 0;
+}
+
 .plant-notes-heading {
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
   font-size: 1.125rem;
 }
 
 .plant-notes-toggle {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1em minmax(0, 1fr);
   align-items: baseline;
   gap: 0 0.5rem;
   width: 100%;
-  margin: 0.25rem 0;
   padding: 0.5rem;
   text-align: left;
   color: var(--text);
@@ -1603,17 +1613,12 @@ body {
   text-underline-offset: 2px;
 }
 
-.plant-notes-icon {
-  flex: none;
-  width: 1em;
-}
-
 /* Pushed to the right edge of the row, away from the plant name. If the row is too narrow
-   it wraps onto its own line, still on the right. The row's hover tint spans the whole
-   width, which links the status back to its plant. */
+   it wraps onto its own line, still on the right. */
 .plant-notes-status {
   flex: 0 1 auto;
-  margin-left: auto;
+  margin: 0 0 0 auto;
+  padding: 0 0.5rem 0.5rem;
   text-align: right;
   min-width: 0;
   color: var(--text-muted);
