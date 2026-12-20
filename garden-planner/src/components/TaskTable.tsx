@@ -1,11 +1,12 @@
 import wateringCanUrl from '../assets/watering-can.svg'
-import { eventTips, plantName } from '../lib/agenda'
+import { eventStep, eventSubject, eventTips } from '../lib/agenda'
 import { usePlantCatalog } from './plantCatalogContext'
 import { EVENT_LABELS, formatDateRange } from '../lib/format'
 import type { ScheduleEvent } from '../lib/schedule'
 import { isDone, taskKey } from '../lib/tasks'
 import { PHOTO_SIZE, PlantPhoto } from './PlantPhoto'
 import { TaskTips } from './TaskTips'
+import { useNarrowScreen } from './useNarrowScreen'
 
 export type DoneChangeHandler = (
   event: ScheduleEvent,
@@ -32,10 +33,12 @@ type Props = {
 }
 
 /**
- * The small decorative picture beside a task: its plant's photo, or a watering can for
- * the garden-wide fertilize task. alt="", since the task's name is right beside it.
+ * The small decorative picture beside a task: its plant's or perennial's photo, or a
+ * watering can for the garden-wide fertilize task. alt="", since the task's name is right
+ * beside it.
  */
 function TaskPhoto({ event }: { event: ScheduleEvent }) {
+  if (event.kind === 'perennialCare') return <PlantPhoto plantId={event.perennialId} />
   if (event.kind !== 'fertilize') return <PlantPhoto plantId={event.plantId} />
   return (
     <img
@@ -56,6 +59,9 @@ function TaskPhoto({ event }: { event: ScheduleEvent }) {
  * header is the label and every name is unique. Done tasks only appear in tables under a
  * "Completed" heading, so a done row is just struck through; it doesn't repeat the word.
  *
+ * A perennial's care task is tagged "Perennial care" in words after its name (the
+ * checkbox's name includes it too), so the tag is never shown by color alone.
+ *
  * A task still to do with tips (its plant's growing tips, or a fertilize task's feeding
  * tips) gets a "Tips" toggle in its task cell, which shows the tips under the task. Done
  * tasks don't need tips, so they get no toggle. The row header is named by the task only,
@@ -63,6 +69,11 @@ function TaskPhoto({ event }: { event: ScheduleEvent }) {
  * the row. Some screen readers
  * announce row headers from their text instead, in which case they may still be repeated;
  * that is harmless.
+ *
+ * On narrow screens (320px, or 200% zoom) there is no Dates column: each task's dates go on
+ * their own line under its name, inside the row header, so the task names get the width
+ * and words never break mid-word. The table stays a real two-column table (Task, Done),
+ * and the row header and checkbox names include the dates there, so nothing is lost.
  *
  * With showPhotos (the list view), each task cell has a small decorative picture at the
  * left, with the name and Tips toggle in a column beside it. The picture is pinned to the
@@ -82,9 +93,11 @@ export function TaskTable({
 }: Props) {
   const doneHeaderId = `${tableId}-done-col`
   const catalog = usePlantCatalog()
+  const narrow = useNarrowScreen()
+  const classes = ['task-table', showPhotos && 'task-table-photos', narrow && 'task-table-narrow']
   return (
     <table
-      className={showPhotos ? 'task-table task-table-photos' : 'task-table'}
+      className={classes.filter(Boolean).join(' ')}
       aria-labelledby={labelledBy}
       data-task-list={isTaskList ? '' : undefined}
       data-focus-fallback={focusFallbackId}
@@ -94,9 +107,11 @@ export function TaskTable({
           <th scope="col" className="task-col">
             Task
           </th>
-          <th scope="col" className="dates-col">
-            Dates
-          </th>
+          {!narrow && (
+            <th scope="col" className="dates-col">
+              Dates
+            </th>
+          )}
           <th scope="col" id={doneHeaderId} className="done-col">
             Done
           </th>
@@ -108,21 +123,35 @@ export function TaskTable({
           const taskId = `${rowIdPrefix}-task-${key}`
           const eventDone = isDone(event, done)
           const tips = eventDone ? undefined : eventTips(event, catalog)
+          const subject = eventSubject(event, catalog)
+          const dates = formatDateRange(event.start, event.end)
           const label = (
             <>
               <span id={taskId} className="task-name">
-                {event.kind === 'fertilize' ? (
+                {subject === undefined ? (
                   // Not tied to a plant, so the whole label is the task's name.
-                  <strong>{EVENT_LABELS[event.kind]}</strong>
+                  <strong>{eventStep(event)}</strong>
                 ) : (
                   <>
-                    <strong>{plantName(event.plantId, catalog)}</strong>: {EVENT_LABELS[event.kind]}
+                    <strong>{subject}</strong>: {eventStep(event)}
+                  </>
+                )}
+                {event.kind === 'perennialCare' && (
+                  <>
+                    <span className="visually-hidden">,</span>{' '}
+                    <span className="task-tag">{EVENT_LABELS[event.kind]}</span>
+                  </>
+                )}
+                {narrow && (
+                  <>
+                    <span className="visually-hidden">,</span>{' '}
+                    <span className="task-dates-inline">{dates}</span>
                   </>
                 )}
               </span>
               {tips !== undefined && (
                 <TaskTips
-                  subject={event.kind === 'fertilize' ? 'fertilizing' : plantName(event.plantId, catalog)}
+                  subject={subject ?? 'fertilizing'}
                   tips={tips}
                   panelId={`${rowIdPrefix}-tips-${key}`}
                 />
@@ -145,7 +174,7 @@ export function TaskTable({
                   label
                 )}
               </th>
-              <td className="dates-cell">{formatDateRange(event.start, event.end)}</td>
+              {!narrow && <td className="dates-cell">{dates}</td>}
               <td className="done-cell">
                 <input
                   type="checkbox"

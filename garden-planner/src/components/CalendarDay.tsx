@@ -1,9 +1,9 @@
 import type { KeyboardEvent } from 'react'
-import { plantName } from '../lib/agenda'
+import { eventSubject } from '../lib/agenda'
 import { usePlantCatalog } from './plantCatalogContext'
 import { formatWeekdayDate } from '../lib/calendar'
 import { parseIsoDate, type IsoDate } from '../lib/dates'
-import { CHIP_COLOR_KIND, SHORT_EVENT_LABELS } from '../lib/format'
+import { CHIP_COLOR_KIND, chipStep } from '../lib/format'
 import type { ScheduleEvent } from '../lib/schedule'
 import { countDone, isDone, taskKey } from '../lib/tasks'
 
@@ -30,7 +30,9 @@ function taskCount(count: number, doneCount: number): string {
  * One day of the month grid: a button (roving tabindex) with the day number, a "Today"
  * marker, and either up to three step chips (wide screens) or a task count (narrow
  * screens; CSS hides the other, which also hides it from screen readers). Done tasks'
- * chips get a check mark, a strikethrough and "done" for screen readers.
+ * chips get a check mark, a strikethrough and "done" for screen readers. A perennial's care
+ * chip names its action ("Lilac Prune"; no planting step uses those words), with
+ * ", perennial care" for screen readers.
  */
 export function CalendarDay({ date, events, done, isToday, isActive, isSelected, onSelect, onKeyDown }: Props) {
   const catalog = usePlantCatalog()
@@ -68,6 +70,7 @@ export function CalendarDay({ date, events, done, isToday, isActive, isSelected,
             <span className="day-chips">
               {shown.map((e) => {
                 const chipDone = isDone(e, done)
+                const subject = eventSubject(e, catalog)
                 return (
                   <span
                     key={taskKey(e)}
@@ -75,8 +78,11 @@ export function CalendarDay({ date, events, done, isToday, isActive, isSelected,
                   >
                     <span className="visually-hidden">, </span>
                     {chipDone && <span aria-hidden="true">✓ </span>}
-                    {e.kind !== 'fertilize' && `${plantName(e.plantId, catalog)} `}
-                    <span className="chip-step">{SHORT_EVENT_LABELS[e.kind]}</span>
+                    {subject !== undefined && `${subject} `}
+                    <span className="chip-step">{chipStep(e)}</span>
+                    {e.kind === 'perennialCare' && (
+                      <span className="visually-hidden">, perennial care</span>
+                    )}
                     {chipDone && <span className="visually-hidden"> (done)</span>}
                   </span>
                 )

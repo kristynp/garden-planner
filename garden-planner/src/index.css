@@ -39,9 +39,10 @@
   --chip-directSow: #0b5c8a; /* blue: 7.2:1 for chip-text, 7.2:1 against the cell */
   --chip-fallPlant: #9b1c3d; /* red: 8.0:1 for chip-text, 8.0:1 against the cell */
   --chip-fertilize: #5e554b; /* warm gray (garden-wide task): 7.3:1 for chip-text, 7.3:1 against the cell */
+  --chip-perennialCare: #0f6466; /* teal (perennial care): 6.9:1 for chip-text, 6.9:1 against the cell */
   /* Selected day background (unchanged). Everything on it still passes: --text 12.9:1;
-     chips 5.6:1 (transplant) to 7.4:1 (startIndoors), fertilize 6.3:1; today's number
-     pill 4.6:1; count badge 6.2:1; focus ring 6.8:1. */
+     chips 5.6:1 (transplant) to 7.4:1 (startIndoors), fertilize 6.3:1, perennial care
+     5.9:1; today's number pill 4.6:1; count badge 6.2:1; focus ring 6.8:1. */
   --day-selected-bg: #e3eef9;
 
   color-scheme: light;
@@ -595,6 +596,60 @@ button:hover {
   margin-top: 0.5rem;
 }
 
+/* The Perennials table on Setup shares the plant table's look. Each name has a "Care"
+   toggle under it (the Tips toggle's look) that opens a short list of the care tasks in a
+   second row spanning the table, so the list gets the full width at 320px instead of the
+   narrow name column. So nothing moves when it opens, the photo is pinned to the top (as in
+   the task table), and the "In my garden" box is pushed down to line up with the photo's
+   middle: (56px photo - 24px box) / 2 = 16px, or 8px with the 40px photo on narrow
+   screens. */
+.perennial-table .garden-col,
+.perennial-table .garden-cell {
+  width: 5.5rem;
+  padding-right: 0;
+  text-align: center;
+}
+
+.perennial-table tbody th,
+.perennial-table tbody td {
+  vertical-align: top;
+}
+
+.perennial-cell {
+  align-items: flex-start;
+}
+
+.perennial-table .garden-cell {
+  padding-top: calc(0.25rem + 16px);
+}
+
+/* The care row belongs to the row above it: no line between them, and the list starts
+   under the name (past the 56px photo and its 0.75rem gap). */
+.plant-table tbody .perennial-care-row > td {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.perennial-care-list {
+  margin: 0 0 0.5rem;
+  padding-left: calc(56px + 0.75rem + 1.25rem);
+}
+
+.perennial-care-list li + li {
+  margin-top: 0.125rem;
+}
+
+/* Narrow screens: the list uses the whole row width. */
+@media (max-width: 30rem) {
+  .perennial-table .garden-cell {
+    padding-top: calc(0.25rem + 8px);
+  }
+
+  .perennial-care-list {
+    padding-left: 1.25rem;
+  }
+}
+
 /* "Add your own plant" under the table, and the add/edit form it opens. Fields share the
    date input's look (--border 4.6:1 on surface) and fill the card up to a comfortable
    width, so they fit at 320px and 200% zoom. Each timing's two week fields sit side by
@@ -731,8 +786,12 @@ button:hover {
    Fixed layout: the column widths come from the header row (Done 2.75rem, Dates 40%, Task
    the rest), not from the cell contents, so opening a task's Tips never widens the Task
    column or moves the Dates and Done columns sideways; the opened row only grows taller.
-   At 320px that is about 44px Done, 91px Dates and 137px Task; text wraps inside each cell
-   (overflow-wrap: anywhere from .card), so nothing scrolls sideways. */
+   Narrow screens (320px, 200% zoom) have no Dates column (see TaskTable and
+   .task-dates-inline): a three-column table left the Task column about 137px, 89px of text
+   beside the photo, and overflow-wrap: anywhere from .card then split words mid-word
+   ("Fertiliz / e"). With two columns, Task gets about 228px (about 168px of text beside
+   the 40px photo), so names wrap between words; overflow-wrap only splits a single word
+   wider than that, so nothing scrolls sideways. */
 .task-table {
   width: 100%;
   border-collapse: collapse;
@@ -765,8 +824,16 @@ button:hover {
   color: var(--text-muted); /* 7.3:1 on surface */
 }
 
-.dates-cell {
+.dates-cell,
+.task-dates-inline {
   font-variant-numeric: tabular-nums;
+}
+
+/* Narrow screens: the task's dates on their own line under its name (in --text, 15.1:1). */
+.task-dates-inline {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.9rem;
 }
 
 /* Narrow and fixed (2.75rem: 8px padding plus room for the ~31px "Done" header), so the
@@ -899,6 +966,15 @@ h5 {
   margin: 0.25rem 0 0;
   color: var(--text-muted);
   font-size: 0.9rem;
+}
+
+/* "Perennial care" after a care task's name (and "Perennial" on the Notes page): small
+   --text-muted words, 7.3:1 on surface and over 6:1 on the hover tints. The words carry
+   the tag, not color. */
+.task-tag {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 400;
 }
 
 .progress,
@@ -1209,6 +1285,9 @@ body {
 }
 .chip-fertilize {
   background: var(--chip-fertilize);
+}
+.chip-perennialCare {
+  background: var(--chip-perennialCare);
 }
 
 /* A done task's chip (Show completed on): a check mark and strikethrough, not color alone. */

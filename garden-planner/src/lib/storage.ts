@@ -8,6 +8,7 @@ import { defaultFertilizeSettings, isValidFertilizeWeeks, type FertilizeSettings
 import { sanitizeFrostCache, type FrostLookupCache } from './frostLookup'
 import { defaultHydroponics, sanitizeHydroponics, type HydroponicsState } from './hydroponics'
 import { pruneNotes, sanitizeNotes, type Notes } from './notes'
+import { PERENNIALS } from './perennials'
 import { hasFallCrop, type Plant } from './plants'
 import { isTaskKey } from './tasks'
 
@@ -38,6 +39,11 @@ export type AppState = {
    * those now load as fall-only plantings. Optional in older saves.
    */
   fallCropPlantIds: string[]
+  /**
+   * Perennials in the user's garden (see lib/perennials), without duplicates; each gets its
+   * yearly care tasks. Optional in older saves.
+   */
+  perennialIds: string[]
   /** Optional in stored data (older saves don't have it); always set once loaded. */
   view: ViewMode
   /** Keys (see taskKey) of tasks marked done, without duplicates. Optional in older saves. */
@@ -68,6 +74,7 @@ export function defaultState(): AppState {
     settings: {},
     selectedPlantIds: [],
     fallCropPlantIds: [],
+    perennialIds: [],
     view: 'list',
     done: [],
     showCompleted: false,
@@ -134,6 +141,8 @@ export function sanitizeState(raw: unknown): AppState {
     raw.fallCropPlantIds,
     new Set(catalog.plants.filter(hasFallCrop).map((p) => p.id)),
   )
+  // Unknown perennials (say, from a newer version) are dropped.
+  state.perennialIds = knownIds(raw.perennialIds, new Set(PERENNIALS.map((p) => p.id)))
 
   state.view = storedViewMode(raw.view) ?? state.view
 
@@ -175,6 +184,7 @@ export function saveState(
     settings: { lastFrost, firstFrost },
     selectedPlantIds: state.selectedPlantIds,
     fallCropPlantIds: state.fallCropPlantIds,
+    perennialIds: state.perennialIds,
     view: state.view,
     done: state.done,
     showCompleted: state.showCompleted,

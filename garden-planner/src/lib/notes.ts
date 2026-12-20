@@ -3,6 +3,7 @@
 
 import { isValidIsoDate, type IsoDate } from './dates'
 import { BUILT_IN_CATALOG, type PlantCatalog } from './catalog'
+import { PERENNIALS } from './perennials'
 
 /** Notes for one plant in one season. */
 export type PlantNote = { worked: string; change: string }
@@ -46,30 +47,44 @@ function isEmptyPlantNote(note: PlantNote): boolean {
   return isBlank(note.worked) && isBlank(note.change)
 }
 
-/** A plant to show on the Notes page. Unknown ids (no longer in the catalog) use the id. */
-export type NotesPlant = { id: string; name: string }
+/**
+ * A plant to show on the Notes page. Unknown ids (no longer in the catalog) use the id.
+ * `perennial` is set for perennials (see lib/perennials), which the page tags as such.
+ */
+export type NotesPlant = { id: string; name: string; perennial?: true }
 
 /**
  * The plants to show for a year: the plants in the garden (see gardenPlantIds: chosen for
- * spring, fall or both) plus any plant with notes that year,
- * in catalog order. Plants with notes that are no longer in the catalog come last, named
- * by their id, so the user's text is never hidden.
+ * spring, fall or both), the perennials in the garden, plus any plant or perennial with
+ * notes that year, alphabetical by name (as in the plant list). Plants with notes that are
+ * no longer in the catalog come last, named by their id, so the user's text is never hidden.
  */
 export function plantsForYear(
   notes: Notes,
   year: string,
   gardenPlantIds: readonly string[],
   catalog: PlantCatalog = BUILT_IN_CATALOG,
+  perennialIds: readonly string[] = [],
 ): NotesPlant[] {
   // Every plant entry counts, even a blank one: saved data never has blank entries (they're
   // pruned), so a blank one is being edited now, and must not vanish while the user types.
   const noted = Object.keys(notes[year]?.plants ?? {})
-  const wanted = new Set([...gardenPlantIds, ...noted])
-  const known: NotesPlant[] = catalog.plants
+  const wanted = new Set([...gardenPlantIds, ...perennialIds, ...noted])
+  const plants: NotesPlant[] = catalog.plants
     .filter((p) => wanted.has(p.id))
     .map((p) => ({ id: p.id, name: p.name }))
+  const perennials: NotesPlant[] = PERENNIALS.filter((p) => wanted.has(p.id)).map((p) => ({
+    id: p.id,
+    name: p.name,
+    perennial: true,
+  }))
+  // Stable, so equal names keep the plant list's order, then perennials.
+  const known = [...plants, ...perennials].sort((a, b) =>
+    a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }),
+  )
+  const knownIds = new Set(known.map((p) => p.id))
   const unknown: NotesPlant[] = noted
-    .filter((id) => !catalog.byId.has(id))
+    .filter((id) => !knownIds.has(id))
     .sort()
     .map((id) => ({ id, name: id }))
   return [...known, ...unknown]

@@ -2,6 +2,7 @@
 // just `location.hash`, so links, bookmarks and browser back/forward all work.
 
 import { BUILT_IN_CATALOG, type PlantCatalog } from './catalog'
+import { chosenPerennials } from './perennials'
 import { gardenPlants, type PlantSelection } from './plantSelection'
 import type { StoredSettings } from './storage'
 
@@ -53,15 +54,19 @@ export function plantHealthViewFromHash(hash: string): PlantHealthView {
 
 /**
  * True once the user has made the choices a plan needs: a last spring frost date and at
- * least one plant from the catalog, in spring or fall (a fall crop alone counts).
+ * least one plant from the catalog, in spring or fall (a fall crop alone counts), or at
+ * least one perennial.
  */
 export function hasPlanInputs(
   settings: Pick<StoredSettings, 'lastFrost'>,
-  selection: PlantSelection,
+  selection: PlantSelection & { perennialIds?: readonly string[] },
   catalog: PlantCatalog = BUILT_IN_CATALOG,
 ): boolean {
   if (settings.lastFrost === undefined) return false
-  return gardenPlants(selection, catalog).length > 0
+  return (
+    gardenPlants(selection, catalog).length > 0 ||
+    chosenPerennials(selection.perennialIds ?? []).length > 0
+  )
 }
 
 /**

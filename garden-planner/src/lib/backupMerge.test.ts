@@ -56,6 +56,35 @@ describe('lists', () => {
     expect(result.changes.doneTasks).toBe(1)
   })
 
+  it('joins perennials, keeping mine first, counts the new ones and says so', () => {
+    const current = state({ perennialIds: ['perennial-lilac'] })
+    const result = mergeBackup(
+      current,
+      backup({
+        perennialIds: ['perennial-iris', 'perennial-lilac'],
+        done: ['perennial-iris-divide-2027'],
+      }),
+      'mine',
+    )
+    expect(result.state.perennialIds).toEqual(['perennial-lilac', 'perennial-iris'])
+    expect(result.state.done).toEqual(['perennial-iris-divide-2027'])
+    expect(result.conflicts).toEqual([])
+    expect(result.changes.perennials).toBe(1)
+    // Perennials aren't counted as plants.
+    expect(result.changes.plants).toBe(0)
+    expect(restoreSummary(result, 'mine')).toBe('Restored: 1 perennial, 1 done task.')
+    const two = mergeBackup(state({}), backup({ perennialIds: ['perennial-iris', 'perennial-lilac'] }), 'mine')
+    expect(restoreSummary(two, 'mine')).toBe('Restored: 2 perennials.')
+  })
+
+  it('names a perennial in a notes conflict', () => {
+    const note = (worked: string) => ({
+      '2027': { general: '', plants: { 'perennial-lilac': { worked, change: '' } } },
+    })
+    const result = mergeBackup(state({ notes: note('Mine') }), backup({ notes: note('Theirs') }), 'mine')
+    expect(result.conflicts.map((c) => c.text)).toEqual(['Notes for Lilac, 2027'])
+  })
+
   it('keeps the view and Show completed as they are here', () => {
     const current = state({ view: 'week', showCompleted: true })
     const result = mergeBackup(current, backup({}), 'backup')
@@ -427,6 +456,7 @@ describe('hasNoUserData', () => {
     ['a first frost', { settings: { firstFrost: '2027-10-07' } }],
     ['a spring plant', { selectedPlantIds: ['tomato'] }],
     ['a fall crop', { fallCropPlantIds: ['lettuce'] }],
+    ['a perennial', { perennialIds: ['perennial-lilac'] }],
     ['a done task', { done: ['tomato-startIndoors-2027'] }],
     ['fertilizing turned off', { fertilize: { enabled: false, everyWeeks: 2 } }],
     ['another fertilizing interval', { fertilize: { enabled: true, everyWeeks: 3 } }],

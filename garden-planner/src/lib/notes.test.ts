@@ -93,6 +93,31 @@ describe('plantsForYear', () => {
     expect(plantsForYear(notes, '2027', [])).toEqual([{ id: 'pea', name: 'Pea' }])
   })
 
+  it('lists perennials in the garden with the plants, alphabetically, tagged', () => {
+    expect(
+      plantsForYear({}, '2027', ['tomato', 'basil'], undefined, ['perennial-lilac', 'perennial-iris']),
+    ).toEqual([
+      { id: 'basil', name: 'Basil' },
+      { id: 'perennial-iris', name: 'Iris (bearded)', perennial: true },
+      { id: 'perennial-lilac', name: 'Lilac', perennial: true },
+      { id: 'tomato', name: 'Tomato' },
+    ])
+  })
+
+  it('keeps a perennial with notes that year, even once it is out of the garden', () => {
+    const notes: Notes = {
+      '2027': { general: '', plants: { 'perennial-lilac': { worked: 'Pruned late', change: '' } } },
+    }
+    expect(plantsForYear(notes, '2027', [])).toEqual([
+      { id: 'perennial-lilac', name: 'Lilac', perennial: true },
+    ])
+    // Unknown perennial ids from notes are still shown, by id.
+    const gone: Notes = { '2027': { general: '', plants: { 'perennial-gone': { worked: 'x', change: '' } } } }
+    expect(plantsForYear(gone, '2027', [], undefined, ['perennial-gone'])).toEqual([
+      { id: 'perennial-gone', name: 'perennial-gone' },
+    ])
+  })
+
   it('lists noted plants no longer in the catalog last, named by id', () => {
     const notes: Notes = {
       '2027': {

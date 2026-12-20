@@ -1,6 +1,6 @@
 // Merging a backup (see lib/backup) into the current data. Pure functions only.
 //
-// - Lists (plants chosen for spring and fall, done tasks) are joined.
+// - Lists (plants chosen for spring and fall, perennials, done tasks) are joined.
 // - A setting (frost dates, fertilizing) only one side has is kept; two different values
 //   are a conflict.
 // - Notes (each year's general notes, each plant's notes, the hydroponics general notes and
@@ -26,6 +26,7 @@ import { formatMonthDayYear } from './format'
 import { addEntry, entryNamed, setEntryNotes, slotValue, type HydroponicsState } from './hydroponics'
 import { nextUnitId, unitNameKey, type GrowUnit, type Slot } from './hydroUnits'
 import { pruneNotes, type Notes, type PlantNote, type YearNotes } from './notes'
+import { findPerennial } from './perennials'
 import type { Plant } from './plants'
 import type { AppState, StoredSettings } from './storage'
 
@@ -39,6 +40,8 @@ export type MergeConflict = { key: string; text: string }
 export type MergeChanges = {
   /** Garden plants newly chosen, for spring or fall. */
   plants: number
+  /** Perennials newly added to the garden. */
+  perennials: number
   doneTasks: number
   /** Settings taken from the backup, e.g. "last spring frost". */
   settings: string[]
@@ -63,6 +66,7 @@ export type MergeResult = {
 function noChanges(): MergeChanges {
   return {
     plants: 0,
+    perennials: 0,
     doneTasks: 0,
     settings: [],
     noteYears: [],
@@ -176,8 +180,9 @@ function union(mine: readonly string[], theirs: readonly string[]): string[] {
   return [...new Set([...mine, ...theirs])]
 }
 
+/** A plant's or perennial's name (both can have notes), or the id itself if unknown. */
 function plantName(catalog: PlantCatalog, id: string): string {
-  return catalog.byId.get(id)?.name ?? id
+  return catalog.byId.get(id)?.name ?? findPerennial(id)?.name ?? id
 }
 
 /** "a", "a and b", "a, b and c". */
@@ -364,6 +369,8 @@ export function mergeBackup(current: AppState, backup: BackupData, choice: Merge
   const fallCropPlantIds = union(current.fallCropPlantIds, backup.fallCropPlantIds)
   const before = new Set([...current.selectedPlantIds, ...current.fallCropPlantIds])
   m.changes.plants = new Set([...selectedPlantIds, ...fallCropPlantIds].filter((id) => !before.has(id))).size
+  const perennialIds = union(current.perennialIds, backup.perennialIds)
+  m.changes.perennials = perennialIds.length - current.perennialIds.length
   const done = union(current.done, backup.done)
   m.changes.doneTasks = done.length - current.done.length
 
@@ -376,6 +383,7 @@ export function mergeBackup(current: AppState, backup: BackupData, choice: Merge
       fertilize,
       selectedPlantIds,
       fallCropPlantIds,
+      perennialIds,
       done,
       notes,
       hydroponics,
@@ -401,6 +409,7 @@ export function hasNoUserData(state: AppState): boolean {
     state.settings.firstFrost === undefined &&
     state.selectedPlantIds.length === 0 &&
     state.fallCropPlantIds.length === 0 &&
+    state.perennialIds.length === 0 &&
     state.customPlants.length === 0 &&
     state.done.length === 0 &&
     state.fertilize.enabled === fertilize.enabled &&
@@ -444,6 +453,7 @@ function changeParts(changes: MergeChanges): string[] {
     )
   }
   if (changes.plants > 0) parts.push(count(changes.plants, 'plant', 'plants'))
+  if (changes.perennials > 0) parts.push(count(changes.perennials, 'perennial', 'perennials'))
   if (changes.doneTasks > 0) parts.push(count(changes.doneTasks, 'done task', 'done tasks'))
   parts.push(...changes.settings)
   if (changes.noteYears.length > 0) {

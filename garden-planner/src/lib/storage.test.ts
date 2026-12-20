@@ -35,6 +35,7 @@ const DEFAULTS: AppState = {
   settings: {},
   selectedPlantIds: [],
   fallCropPlantIds: [],
+  perennialIds: [],
   view: 'list',
   done: [],
   showCompleted: false,
@@ -63,8 +64,9 @@ describe('saveState / loadState', () => {
       settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07' },
       selectedPlantIds: ['tomato', 'garlic', 'lettuce', 'custom-tomatillo'],
       fallCropPlantIds: ['lettuce', 'broccoli'],
+      perennialIds: ['perennial-iris', 'perennial-lilac'],
       view: 'month',
-      done: ['tomato-startIndoors-2027', 'garlic-fallPlant-2027'],
+      done: ['tomato-startIndoors-2027', 'garlic-fallPlant-2027', 'perennial-iris-divide-2027'],
       showCompleted: true,
       notes: {
         '2026': { general: 'Wet spring.', plants: { tomato: { worked: 'Cages', change: '' } } },
@@ -106,6 +108,7 @@ describe('saveState / loadState', () => {
       settings: {},
       selectedPlantIds: [],
       fallCropPlantIds: [],
+      perennialIds: [],
       view: 'list',
       done: [],
       showCompleted: false,
@@ -124,6 +127,7 @@ describe('saveState / loadState', () => {
       settings: { lastFrost: '2028-02-29' },
       selectedPlantIds: [],
       fallCropPlantIds: [],
+      perennialIds: [],
       view: 'list',
       done: [],
       showCompleted: false,
@@ -285,6 +289,7 @@ describe('old saves with a safety buffer', () => {
       settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07' },
       selectedPlantIds: ['tomato', 'garlic', 'pea'],
       fallCropPlantIds: [],
+      perennialIds: [],
       view: 'week',
       done: ['tomato-startIndoors-2027', 'garlic-fallPlant-2027'],
       showCompleted: true,
@@ -316,6 +321,7 @@ describe('view', () => {
       settings: { lastFrost: '2027-05-05' },
       selectedPlantIds: ['tomato'],
       fallCropPlantIds: [],
+      perennialIds: [],
       view: 'list',
       done: [],
       showCompleted: false,
@@ -371,6 +377,7 @@ describe('done and showCompleted', () => {
       settings: { lastFrost: '2027-05-05' },
       selectedPlantIds: ['tomato'],
       fallCropPlantIds: [],
+      perennialIds: [],
       view: 'month',
       done: [],
       showCompleted: false,
@@ -740,5 +747,41 @@ describe('hydroponics', () => {
     const extra = { ...defaultHydroponics(), colour: 'green' }
     saveState({ ...defaultState(), hydroponics: extra }, storage)
     expect(storage.getItem(STORAGE_KEY)).not.toContain('colour')
+  })
+})
+
+describe('perennialIds', () => {
+  it('loads an older save without the field as no perennials', () => {
+    const state = loadState(storageWith({ selectedPlantIds: ['tomato'] }))
+    expect(state.perennialIds).toEqual([])
+    expect(state.selectedPlantIds).toEqual(['tomato'])
+  })
+
+  it('drops unknown ids, plant ids, non-strings and duplicates', () => {
+    const state = loadState(
+      storageWith({
+        perennialIds: ['perennial-lilac', 'perennial-kudzu', 'tomato', 'lilac', 7, null, 'perennial-iris', 'perennial-lilac'],
+      }),
+    )
+    expect(state.perennialIds).toEqual(['perennial-lilac', 'perennial-iris'])
+  })
+
+  it('uses none when the field is not an array', () => {
+    expect(loadState(storageWith({ perennialIds: 'perennial-lilac' })).perennialIds).toEqual([])
+  })
+
+  it('keeps done marks for care tasks and drops malformed ones', () => {
+    const state = loadState(
+      storageWith({
+        done: [
+          'perennial-lilac-prune-2027',
+          'perennial-iris-divide-2028',
+          'perennial-lilac-weed-2027',
+          'perennial-lilac-prune-27',
+          'lilac-prune-2027',
+        ],
+      }),
+    )
+    expect(state.done).toEqual(['perennial-lilac-prune-2027', 'perennial-iris-divide-2028'])
   })
 })

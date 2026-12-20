@@ -9,6 +9,7 @@ import {
   icsFileName,
   icsTimestamp,
 } from './ics'
+import type { PlantCatalog } from './catalog'
 import type { Plant } from './plants'
 import type { ScheduleEvent } from './schedule'
 
@@ -16,6 +17,11 @@ const NOW = new Date(Date.UTC(2026, 11, 4, 15, 30, 5))
 
 const TOMATO: Plant = { id: 'tomato', name: 'Tomato', feeding: 'heavy', startIndoors: { from: -8, to: -6 } }
 const PLANTS = new Map<string, Plant>([['tomato', TOMATO]])
+
+/** A catalog of just these plants, so the tests control names and notes. */
+function catalogOf(plants: ReadonlyMap<string, Plant>): PlantCatalog {
+  return { plants: [...plants.values()], byId: plants, customIds: new Set() }
+}
 
 const TOMATO_START: ScheduleEvent = {
   plantId: 'tomato',
@@ -138,7 +144,7 @@ describe('eventUid', () => {
 
 describe('buildIcs', () => {
   it('wraps events in a VCALENDAR with CRLF line endings', () => {
-    const ics = buildIcs([TOMATO_START], PLANTS, { now: NOW })
+    const ics = buildIcs([TOMATO_START], catalogOf(PLANTS), { now: NOW })
     expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true)
     expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true)
     // Every LF is part of a CRLF.
@@ -151,7 +157,7 @@ describe('buildIcs', () => {
   })
 
   it('writes a one-day all-day tomato event on the window start, with the window described', () => {
-    const ics = buildIcs([TOMATO_START], PLANTS, { now: NOW })
+    const ics = buildIcs([TOMATO_START], catalogOf(PLANTS), { now: NOW })
     expect(eventBlock(ics)).toEqual([
       'BEGIN:VEVENT',
       'UID:tomato-startIndoors-2027@garden-planner',
@@ -176,7 +182,7 @@ describe('buildIcs', () => {
       { plantId: 'tomato', kind: 'hardenOff', start: '2027-05-16', end: '2027-05-25' },
       { plantId: 'tomato', kind: 'transplant', start: '2027-05-26', end: '2027-06-02' },
     ]
-    const lines = unfold(buildIcs(events, PLANTS, { now: NOW }))
+    const lines = unfold(buildIcs(events, catalogOf(PLANTS), { now: NOW }))
     expect(lines.filter((l) => l === 'BEGIN:VEVENT')).toHaveLength(3)
     expect(lines.filter((l) => l.startsWith('SUMMARY:'))).toEqual([
       'SUMMARY:Tomato: Start seeds indoors',
@@ -193,7 +199,7 @@ describe('buildIcs', () => {
       { plantId: 'tomato', kind: 'fallTransplant', start: '2027-07-15', end: '2027-07-29' },
       { plantId: 'tomato', kind: 'fallDirectSow', start: '2027-08-12', end: '2027-08-26' },
     ]
-    const lines = unfold(buildIcs(events, PLANTS, { now: NOW }))
+    const lines = unfold(buildIcs(events, catalogOf(PLANTS), { now: NOW }))
     expect(lines.filter((l) => l.startsWith('SUMMARY:'))).toEqual([
       'SUMMARY:Tomato: Start seeds indoors',
       'SUMMARY:Tomato: Start seeds indoors for fall crop',
@@ -207,7 +213,7 @@ describe('buildIcs', () => {
   })
 
   it('writes an empty calendar when there are no events', () => {
-    const ics = buildIcs([], PLANTS, { now: NOW })
+    const ics = buildIcs([], catalogOf(PLANTS), { now: NOW })
     expect(ics).not.toContain('BEGIN:VEVENT')
     expect(ics).toContain('END:VCALENDAR')
   })
@@ -216,7 +222,7 @@ describe('buildIcs', () => {
     /** DTSTART and DTEND for an event whose window runs from `start` for two weeks. */
     function dates(start: string): string[] {
       const end = addDays(start, 14)
-      const ics = buildIcs([{ plantId: 'tomato', kind: 'transplant', start, end }], PLANTS, {
+      const ics = buildIcs([{ plantId: 'tomato', kind: 'transplant', start, end }], catalogOf(PLANTS), {
         now: NOW,
       })
       return unfold(ics).filter((l) => l.startsWith('DTSTART') || l.startsWith('DTEND'))
@@ -261,7 +267,7 @@ describe('buildIcs', () => {
 
   describe('description', () => {
     function description(event: ScheduleEvent, plants = PLANTS): string | undefined {
-      return unfold(buildIcs([event], plants, { now: NOW })).find((l) =>
+      return unfold(buildIcs([event], catalogOf(plants), { now: NOW })).find((l) =>
         l.startsWith('DESCRIPTION:Window'),
       )
     }
@@ -293,7 +299,7 @@ describe('buildIcs', () => {
     it('folds a long non-ASCII note without breaking any character', () => {
       const notes = 'Piment d’Espelette: sème à l’intérieur, à 25 °C — germe lentement. 🌶️ Très frileux.'
       const plants = new Map([['tomato', { ...TOMATO, notes }]])
-      const ics = buildIcs([TOMATO_START], plants, { now: NOW })
+      const ics = buildIcs([TOMATO_START], catalogOf(plants), { now: NOW })
       const physical = ics.split('\r\n')
       expect(physical.every((l) => utf8Length(l) <= 75)).toBe(true)
       expect(physical.some((l) => l.startsWith(' '))).toBe(true)
@@ -304,14 +310,14 @@ describe('buildIcs', () => {
     })
 
     it('falls back to the plant id when the plant is unknown', () => {
-      const ics = buildIcs([TOMATO_START], new Map(), { now: NOW })
+      const ics = buildIcs([TOMATO_START], catalogOf(new Map()), { now: NOW })
       expect(unfold(ics)).toContain('SUMMARY:tomato: Start seeds indoors')
     })
   })
 
   it('escapes special characters in plant names', () => {
     const plants = new Map([['tomato', { ...TOMATO, name: 'Tomato, cherry; red' }]])
-    expect(unfold(buildIcs([TOMATO_START], plants, { now: NOW }))).toContain(
+    expect(unfold(buildIcs([TOMATO_START], catalogOf(plants), { now: NOW }))).toContain(
       'SUMMARY:Tomato\\, cherry\\; red: Start seeds indoors',
     )
   })
@@ -319,7 +325,7 @@ describe('buildIcs', () => {
   it('uses the given now for DTSTAMP on every event', () => {
     const later = new Date(Date.UTC(2027, 1, 28, 23, 59, 59))
     const events = [TOMATO_START, { ...TOMATO_START, kind: 'transplant' as const }]
-    const stamps = unfold(buildIcs(events, PLANTS, { now: later })).filter((l) =>
+    const stamps = unfold(buildIcs(events, catalogOf(PLANTS), { now: later })).filter((l) =>
       l.startsWith('DTSTAMP'),
     )
     expect(stamps).toEqual(['DTSTAMP:20270228T235959Z', 'DTSTAMP:20270228T235959Z'])
@@ -351,7 +357,7 @@ describe('fertilize tasks in the calendar file', () => {
 
   it('writes an all-day "Fertilize garden" event with a date-based UID and the tips', () => {
     // No plant map entry is needed: the task isn't tied to a plant.
-    const ics = buildIcs([FEED], new Map(), { now: NOW })
+    const ics = buildIcs([FEED], catalogOf(new Map()), { now: NOW })
     expect(eventBlock(ics)).toEqual([
       'BEGIN:VEVENT',
       'UID:garden-fertilize-2027-05-19@garden-planner',
@@ -372,7 +378,7 @@ describe('fertilize tasks in the calendar file', () => {
 
   it('gives each reminder its own UID, alongside plant events', () => {
     const next = { ...FEED, start: '2027-06-02', end: '2027-06-02' }
-    const lines = unfold(buildIcs([TOMATO_START, FEED, next], PLANTS, { now: NOW }))
+    const lines = unfold(buildIcs([TOMATO_START, FEED, next], catalogOf(PLANTS), { now: NOW }))
     expect(lines.filter((l) => l.startsWith('UID:'))).toEqual([
       'UID:tomato-startIndoors-2027@garden-planner',
       'UID:garden-fertilize-2027-05-19@garden-planner',
@@ -383,5 +389,46 @@ describe('fertilize tasks in the calendar file', () => {
       'SUMMARY:Fertilize garden',
       'SUMMARY:Fertilize garden',
     ])
+  })
+})
+
+describe('perennial care tasks in the calendar file', () => {
+  const PRUNE: ScheduleEvent = {
+    kind: 'perennialCare',
+    perennialId: 'perennial-lilac',
+    action: 'prune',
+    title: 'Prune',
+    detail: 'Right after flowering.',
+    start: '2027-05-26',
+    end: '2027-06-16',
+  }
+
+  it('writes an all-day event tagged as perennial care, with the window and the notes', () => {
+    // No plant map entry is needed: perennials have their own catalog.
+    const lines = eventBlock(buildIcs([PRUNE], catalogOf(new Map()), { now: NOW }))
+    expect(lines.slice(0, 5)).toEqual([
+      'BEGIN:VEVENT',
+      'UID:perennial-lilac-prune-2027@garden-planner',
+      'DTSTAMP:20261204T153005Z',
+      'DTSTART;VALUE=DATE:20270526',
+      'DTEND;VALUE=DATE:20270527',
+    ])
+    expect(lines).toContain('SUMMARY:Lilac: Prune – perennial care')
+    expect(lines).toContain('DESCRIPTION:Lilac: Prune – perennial care')
+    // The detail left out of the short summary leads the description, then the notes.
+    const description = lines.find((l) => l.startsWith('DESCRIPTION:Window'))
+    expect(description).toMatch(
+      /^DESCRIPTION:Window: May 26 – Jun 16\\, 2027\\nRight after flowering\. Blooms on last year’s wood/,
+    )
+  })
+
+  it('names both years for a window across a year end, and keeps UIDs apart from plant steps', () => {
+    const late = { ...PRUNE, start: '2027-12-20', end: '2028-01-10' }
+    const lines = unfold(buildIcs([TOMATO_START, late], catalogOf(PLANTS), { now: NOW }))
+    expect(lines.filter((l) => l.startsWith('UID:'))).toEqual([
+      'UID:tomato-startIndoors-2027@garden-planner',
+      'UID:perennial-lilac-prune-2027@garden-planner',
+    ])
+    expect(lines.some((l) => l.startsWith('DESCRIPTION:Window: Dec 20\\, 2027 – Jan 10\\, 2028'))).toBe(true)
   })
 })

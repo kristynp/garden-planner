@@ -56,6 +56,13 @@ describe('hasPlanInputs', () => {
     expect(hasPlanInputs(FROST, fallCrop('tomato'))).toBe(false)
   })
 
+  it('counts a perennial on its own, but not an unknown one', () => {
+    const perennial = (...ids: string[]) => ({ ...main(), perennialIds: ids })
+    expect(hasPlanInputs(FROST, perennial('perennial-lilac'))).toBe(true)
+    expect(hasPlanInputs({}, perennial('perennial-lilac'))).toBe(false)
+    expect(hasPlanInputs(FROST, perennial('perennial-kudzu'))).toBe(false)
+  })
+
   it('ignores plant ids that are not in the catalog', () => {
     expect(hasPlanInputs(FROST, main('not-a-plant'))).toBe(false)
     expect(hasPlanInputs(FROST, main('not-a-plant', 'tomato'))).toBe(true)

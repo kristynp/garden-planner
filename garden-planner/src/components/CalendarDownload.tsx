@@ -37,7 +37,7 @@ export function CalendarDownload({ events }: Props) {
   useEffect(() => () => clearTimeout(timer.current), [])
 
   function handleDownload() {
-    const ics = buildIcs(events, catalog.byId, { now: new Date() })
+    const ics = buildIcs(events, catalog, { now: new Date() })
     downloadFile(ics, icsFileName(events), 'text/calendar;charset=utf-8')
     // Clear first, then set, so a repeat download changes the text and is announced again.
     setAnnouncement('')

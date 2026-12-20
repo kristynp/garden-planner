@@ -135,7 +135,7 @@ describe('Back up and restore card', () => {
     const blob = createObjectURL.mock.calls[0][0]
     expect(blob.type).toBe('application/json;charset=utf-8')
     const saved = JSON.parse(await blob.text())
-    expect(saved).toMatchObject({ app: 'garden-planner', kind: 'backup', version: 4, exportedOn: TODAY })
+    expect(saved).toMatchObject({ app: 'garden-planner', kind: 'backup', version: 5, exportedOn: TODAY })
     expect(saved.data).toEqual(JSON.parse(JSON.stringify(defaultState())))
     await waitFor(() => expect(message()).toHaveTextContent('Backup downloaded.'))
   })
@@ -296,7 +296,7 @@ describe('Restoring', () => {
     ['a file that is not JSON', file('not json'), "This file couldn't be read."],
     [
       'a newer backup',
-      file(JSON.stringify({ app: 'garden-planner', kind: 'backup', version: 5, data: {} })),
+      file(JSON.stringify({ app: 'garden-planner', kind: 'backup', version: 6, data: {} })),
       'made by a newer version',
     ],
   ])('shows an error tied to the input for %s', async (_, bad, error) => {

@@ -3,8 +3,9 @@
 // Setup page's "Back up and restore" card reads and writes the files, and lib/backupMerge
 // merges a backup into the current data.
 //
-// Version 4 files ({ kind: 'backup' }) hold everything, including the user's own plants.
-// Version 3 files are the same without them, and still restore. The older notes-only files
+// Version 5 files ({ kind: 'backup' }) hold everything, including the user's own plants and
+// perennials. Version 4 files are the same without perennials, and version 3 files are also
+// without the user's own plants; both still restore. The older notes-only files
 // ({ kind: 'notes' }, versions 1 and 2; see lib/notesBackup) still restore: they read as a
 // backup with only notes (and hydroponics notes and plants).
 
@@ -19,9 +20,12 @@ import { sanitizeState, type AppState, type StoredSettings } from './storage'
 export { BACKUP_ERRORS, MAX_BACKUP_BYTES } from './notesBackup'
 
 const BACKUP_KIND = 'backup'
-export const BACKUP_VERSION = 4
-/** Full-backup versions that can still be restored: 3 has no custom plants. */
-const READABLE_VERSIONS: readonly unknown[] = [3, 4]
+export const BACKUP_VERSION = 5
+/**
+ * Full-backup versions that can still be restored: 4 has no perennials, and 3 has no custom
+ * plants either.
+ */
+const READABLE_VERSIONS: readonly unknown[] = [3, 4, 5]
 
 /** "garden-planner-backup-2026-12-07.json", named for the day it was saved. */
 export function backupFileName(today: IsoDate): string {
@@ -34,11 +38,13 @@ export function backupFileName(today: IsoDate): string {
  * state, so it isn't included.
  */
 export function buildBackup(state: AppState, today: IsoDate): string {
-  const { settings, selectedPlantIds, fallCropPlantIds, view, done, showCompleted } = state
+  const { settings, selectedPlantIds, fallCropPlantIds, perennialIds, view, done, showCompleted } =
+    state
   const data: AppState = {
     settings: { lastFrost: settings.lastFrost, firstFrost: settings.firstFrost },
     selectedPlantIds,
     fallCropPlantIds,
+    perennialIds,
     view,
     done,
     showCompleted,
@@ -66,6 +72,8 @@ export type BackupData = {
   settings: StoredSettings
   selectedPlantIds: string[]
   fallCropPlantIds: string[]
+  /** Perennials in the garden (see lib/perennials); none in version 4 and older files. */
+  perennialIds: string[]
   done: string[]
   fertilize: Partial<FertilizeSettings>
   notes: Notes
@@ -86,6 +94,7 @@ export function emptyBackupData(): BackupData {
     settings: {},
     selectedPlantIds: [],
     fallCropPlantIds: [],
+    perennialIds: [],
     done: [],
     fertilize: {},
     notes: {},
@@ -142,8 +151,9 @@ function parseHydroponics(raw: unknown): HydroponicsState {
 }
 
 /**
- * A version 3 or 4 backup's data, every part checked the same way as on load. The plants
- * chosen are checked against the file's own custom plants (none in version 3).
+ * A version 3, 4 or 5 backup's data, every part checked the same way as on load. The plants
+ * chosen are checked against the file's own custom plants (none in version 3); version 3
+ * and 4 files have no perennials, so theirs read as none.
  */
 function parseData(raw: Record<string, unknown>): BackupData {
   const state = sanitizeState(raw)
@@ -151,6 +161,7 @@ function parseData(raw: Record<string, unknown>): BackupData {
     settings: state.settings,
     selectedPlantIds: state.selectedPlantIds,
     fallCropPlantIds: state.fallCropPlantIds,
+    perennialIds: state.perennialIds,
     done: state.done,
     fertilize: parseFertilize(raw.fertilize),
     notes: state.notes,
@@ -160,7 +171,8 @@ function parseData(raw: Record<string, unknown>): BackupData {
 }
 
 /**
- * Reads a backup file's text: a full backup (version 4, or 3 without custom plants), or an
+ * Reads a backup file's text: a full backup (version 5, 4 without perennials, or 3 without
+ * custom plants either), or an
  * older notes-only backup (versions 1 and 2), which reads as a backup with only notes. Text
  * that isn't JSON couldn't be read; anything else that isn't a backup is rejected with a
  * plain-language error. Everything is sanitized as on load, so bad entries are dropped and

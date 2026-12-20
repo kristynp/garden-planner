@@ -2,6 +2,9 @@
  * Small plant photos for the Setup page's plant table and the My plan list view, bundled by
  * Vite from src/assets/plants/<plant-id>.jpg (sources and licenses in
  * src/assets/plants/CREDITS.md).
+ * Perennials (see lib/perennials) use the same folder and lookup: their ids start with
+ * "perennial-", so a photo for Lilac is src/assets/plants/perennial-lilac.jpg plus its
+ * CREDITS.md row. Until a file is added, the Setup table and the plan show the placeholder.
  * Nothing is fetched from another site.
  */
 const PHOTO_URLS: Record<string, string> = import.meta.glob<string>('../assets/plants/*.jpg', {

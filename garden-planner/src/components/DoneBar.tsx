@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { ScheduleEvent } from '../lib/schedule'
-import { doneAnnouncement, taskLabel } from '../lib/tasks'
+import { eventLabel } from '../lib/agenda'
+import { doneAnnouncement } from '../lib/tasks'
 import { usePlantCatalog } from './plantCatalogContext'
 
 /** CSS variable for the bar's height; index.css pads the page and scrollport by it. */
@@ -53,7 +54,7 @@ export function DoneBar({ message, undoEvent, onUndo, onClose }: Props) {
           <p>{doneAnnouncement(undoEvent, true, catalog)}</p>
           <div className="button-row">
             <button type="button" onClick={onUndo}>
-              Undo<span className="visually-hidden">: {taskLabel(undoEvent, catalog)}</span>
+              Undo<span className="visually-hidden">: {eventLabel(undoEvent, catalog)}</span>
             </button>
             {/* The name starts with the visible text (label in name). */}
             <button type="button" aria-label="Close message" onClick={onClose}>

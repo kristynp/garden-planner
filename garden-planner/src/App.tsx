@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Agenda } from './components/Agenda'
 import { BackupRestore } from './components/BackupRestore'
 import { NotesPage } from './components/NotesPage'
+import { PerennialPicker } from './components/PerennialPicker'
 import { PlantCatalogContext } from './components/plantCatalogContext'
 import { PlantPicker } from './components/PlantPicker'
 import { HydroponicsPage } from './components/HydroponicsPage'
@@ -19,6 +20,7 @@ import {
 import { isValidIsoDate, type IsoDate } from './lib/dates'
 import type { FetchLike } from './lib/frostLookup'
 import { currentSeasonYear, setGeneralNote, setPlantNote } from './lib/notes'
+import { setPerennialChosen } from './lib/perennials'
 import {
   hasPlanInputs,
   PAGE_NAMES,
@@ -139,13 +141,13 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
   // Built-in plants plus the user's own, for every part of the garden plan.
   const catalog = useMemo(() => buildCatalog(state.customPlants), [state.customPlants])
 
-  const agenda = buildAgenda(
-    state.settings,
-    state.selectedPlantIds,
-    state.fallCropPlantIds,
-    state.fertilize,
+  const agenda = buildAgenda(state.settings, {
+    selectedPlantIds: state.selectedPlantIds,
+    fallCropPlantIds: state.fallCropPlantIds,
+    perennialIds: state.perennialIds,
+    fertilize: state.fertilize,
     catalog,
-  )
+  })
 
   function updateSettings(patch: Partial<AppState['settings']>) {
     setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }))
@@ -215,6 +217,10 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
               onEditPlant={(id, settings) => setState((s) => editCustomPlant(s, id, settings))}
               onDeletePlant={(id) => setState((s) => deleteCustomPlant(s, id))}
             />
+            <PerennialPicker
+              perennialIds={state.perennialIds}
+              onToggle={(id, chosen) => setState((s) => setPerennialChosen(s, id, chosen))}
+            />
             <p className="page-link">
               <a href={pageHash('plan')}>See my plan</a>
             </p>
@@ -224,6 +230,7 @@ function App({ storage, today: injectedToday, fetchFn, loadZipCentroids }: Props
           <NotesPage
             notes={state.notes}
             gardenPlantIds={gardenPlantIds(state, catalog)}
+            perennialIds={state.perennialIds}
             currentYear={currentSeasonYear(state.settings.lastFrost, today)}
             onGeneralChange={(year, text) =>
               setState((s) => ({ ...s, notes: setGeneralNote(s.notes, year, text) }))

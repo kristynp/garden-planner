@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { eventLabel } from './agenda'
 import { eventUid } from './ics'
+import { careEvents } from './perennialCare'
+import { chosenPerennials } from './perennials'
 import { PLANTS } from './plants'
 import { computeGardenSchedule, type ScheduleEvent } from './schedule'
 import {
@@ -14,7 +17,6 @@ import {
   summarizeDay,
   summarizeProgress,
   taskKey,
-  taskLabel,
   visibleEvents,
 } from './tasks'
 
@@ -106,6 +108,9 @@ describe('isTaskKey', () => {
     'broccoli-fallHardenOff-2027',
     'broccoli-fallTransplant-2027',
     'lettuce-fallDirectSow-2027',
+    'perennial-lilac-prune-2027',
+    'perennial-mexican-feather-grass-cutBack-2027',
+    'perennial-iris-divide-0099',
   ])(
     'accepts %j',
     (key) => {
@@ -120,6 +125,11 @@ describe('isTaskKey', () => {
     'tomato-sprout-2027',
     'tomato-startIndoors-27',
     '-startIndoors-2027',
+    'perennial-lilac-weed-2027',
+    'perennial-lilac-prune-27',
+    'perennial--prune-2027',
+    'lilac-prune-2027',
+    'perennial-lilac-startIndoors-x',
     7,
     null,
     ['tomato-startIndoors-2027'],
@@ -170,7 +180,7 @@ describe('isDone, visibleEvents and countDone', () => {
 
 describe('wording', () => {
   it('names the task', () => {
-    expect(taskLabel(TOMATO_START)).toBe('Tomato: Start seeds indoors')
+    expect(eventLabel(TOMATO_START)).toBe('Tomato: Start seeds indoors')
   })
 
   it('announces done and not done', () => {
@@ -301,7 +311,7 @@ describe('fertilize tasks', () => {
   })
 
   it('is labelled and announced without a plant name', () => {
-    expect(taskLabel(FEED)).toBe('Fertilize garden')
+    expect(eventLabel(FEED)).toBe('Fertilize garden')
     expect(doneAnnouncement(FEED, true)).toBe('Fertilize garden marked done.')
     expect(doneAnnouncement(FEED, false)).toBe('Fertilize garden marked not done.')
   })
@@ -311,5 +321,49 @@ describe('fertilize tasks', () => {
     expect(summarizeDay('2027-05-19', [FEED, TOMATO_START], done)).toBe(
       'Tasks for Wed, May 19, 2027: 1 to do, 1 done.',
     )
+  })
+})
+
+describe('perennial care tasks', () => {
+  const both = { lastFrost: '2027-05-05', firstFrost: '2027-10-07' }
+  const iris = (settings: { lastFrost: string; firstFrost?: string }) =>
+    careEvents(chosenPerennials(['perennial-iris']), settings).events
+
+  it('keys each task by perennial, action and start year, unique per task', () => {
+    const keys = iris(both).map(taskKey)
+    expect(keys).toEqual([
+      'perennial-iris-deadhead-2027',
+      'perennial-iris-divide-2027',
+      'perennial-iris-cutBack-2027',
+    ])
+    expect(keys.every(isTaskKey)).toBe(true)
+    expect(iris(both).map(eventUid)).toEqual(keys.map((k) => `${k}@garden-planner`))
+  })
+
+  it('gives each year its own task, and keeps a task done when the frost date moves a little', () => {
+    const next = iris({ lastFrost: '2028-05-03', firstFrost: '2028-10-05' }).map(taskKey)
+    expect(next).toEqual([
+      'perennial-iris-deadhead-2028',
+      'perennial-iris-divide-2028',
+      'perennial-iris-cutBack-2028',
+    ])
+    const done = new Set(['perennial-iris-divide-2027'])
+    const moved = iris({ lastFrost: '2027-05-09', firstFrost: '2027-10-10' })
+    expect(moved.filter((e) => isDone(e, done)).map((e) => e.action)).toEqual(['divide'])
+    expect(countDone(iris({ lastFrost: '2028-05-03', firstFrost: '2028-10-05' }), done)).toBe(0)
+  })
+
+  it('uses the start year for a window that crosses into the next year', () => {
+    const [cutBack] = iris({ lastFrost: '2027-05-05', firstFrost: '2027-12-27' }).filter(
+      (e) => e.action === 'cutBack',
+    )
+    expect(cutBack).toMatchObject({ start: '2027-12-27', end: '2028-01-17' })
+    expect(taskKey(cutBack)).toBe('perennial-iris-cutBack-2027')
+  })
+
+  it('names the task and announces done marks', () => {
+    const [deadhead] = iris(both)
+    expect(eventLabel(deadhead)).toBe('Iris (bearded): Deadhead')
+    expect(doneAnnouncement(deadhead, true)).toBe('Iris (bearded): Deadhead marked done.')
   })
 })

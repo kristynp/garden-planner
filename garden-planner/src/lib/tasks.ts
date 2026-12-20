@@ -2,22 +2,33 @@
 // filtering and the related wording.
 // Pure functions only; App keeps the list of done keys in state and storage.
 
-import { plantName } from './agenda'
+import { eventLabel } from './agenda'
 import { BUILT_IN_CATALOG, type PlantCatalog } from './catalog'
 import { formatWeekdayDate } from './calendar'
 import type { IsoDate } from './dates'
 import { isValidIsoDate, parseIsoDate } from './dates'
 import { EVENT_LABELS } from './format'
+import { CARE_ACTION_LABELS, PERENNIAL_ID_PREFIX, type CareAction } from './perennials'
 import type { EventKind, ScheduleEvent } from './schedule'
 
-const PLANT_KINDS = (Object.keys(EVENT_LABELS) as EventKind[]).filter((k) => k !== 'fertilize')
+const PLANT_KINDS = (Object.keys(EVENT_LABELS) as EventKind[]).filter(
+  (k) => k !== 'fertilize' && k !== 'perennialCare',
+)
 const PLANT_TASK_KEY_PATTERN = new RegExp(`^.+-(${PLANT_KINDS.join('|')})-\\d{4}$`)
+const CARE_ACTIONS = Object.keys(CARE_ACTION_LABELS) as CareAction[]
+const CARE_TASK_KEY_PATTERN = new RegExp(
+  `^${PERENNIAL_ID_PREFIX}[a-z0-9]+(-[a-z0-9]+)*-(${CARE_ACTIONS.join('|')})-\\d{4}$`,
+)
 const FERTILIZE_KEY_PREFIX = 'garden-fertilize-'
 
 /**
  * A plant step's key, "tomato-startIndoors-2027": stable per plant, step and start year,
  * but not the exact dates, so a task stays done when the frost dates move within the year.
  * A start that moves into another year is a new task.
+ *
+ * A perennial care task's key, "perennial-lilac-prune-2027", works the same way: stable per
+ * perennial, action and start year (a perennial has at most one task per action), so each
+ * year's task is its own and the same task stays done within a year.
  *
  * A fertilize task's key, "garden-fertilize-2027-05-19", is its date: the reminders repeat,
  * so each one is its own task. Moving the last frost date (or the interval) moves the
@@ -26,6 +37,7 @@ const FERTILIZE_KEY_PREFIX = 'garden-fertilize-'
 export function taskKey(event: ScheduleEvent): string {
   if (event.kind === 'fertilize') return `${FERTILIZE_KEY_PREFIX}${event.start}`
   const year = String(parseIsoDate(event.start).year).padStart(4, '0')
+  if (event.kind === 'perennialCare') return `${event.perennialId}-${event.action}-${year}`
   return `${event.plantId}-${event.kind}-${year}`
 }
 
@@ -35,7 +47,7 @@ export function isTaskKey(value: unknown): value is string {
   if (value.startsWith(FERTILIZE_KEY_PREFIX)) {
     return isValidIsoDate(value.slice(FERTILIZE_KEY_PREFIX.length))
   }
-  return PLANT_TASK_KEY_PATTERN.test(value)
+  return PLANT_TASK_KEY_PATTERN.test(value) || CARE_TASK_KEY_PATTERN.test(value)
 }
 
 const PLANT_TASK_SUFFIX_PATTERN = new RegExp(`^(${PLANT_KINDS.join('|')})-\\d{4}$`)
@@ -117,19 +129,13 @@ export function summarizeDay(
   return `Tasks for ${formatWeekdayDate(date)}: ${parts.length > 0 ? parts.join(', ') : 'none'}.`
 }
 
-/** "Tomato: Start seeds indoors", or "Fertilize garden" for a task not tied to a plant. */
-export function taskLabel(event: ScheduleEvent, catalog: PlantCatalog = BUILT_IN_CATALOG): string {
-  if (event.kind === 'fertilize') return EVENT_LABELS[event.kind]
-  return `${plantName(event.plantId, catalog)}: ${EVENT_LABELS[event.kind]}`
-}
-
-/** "Tomato: Start seeds indoors marked done." or "… marked not done." */
+/** "Tomato: Start seeds indoors marked done." or "… marked not done." (see eventLabel) */
 export function doneAnnouncement(
   event: ScheduleEvent,
   done: boolean,
   catalog: PlantCatalog = BUILT_IN_CATALOG,
 ): string {
-  return `${taskLabel(event, catalog)} marked ${done ? 'done' : 'not done'}.`
+  return `${eventLabel(event, catalog)} marked ${done ? 'done' : 'not done'}.`
 }
 
 /** "1 done task hidden." */

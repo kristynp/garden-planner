@@ -17,6 +17,8 @@ type Props = {
   notes: Notes
   /** Plants in the garden, chosen for spring, fall or both (see gardenPlantIds). */
   gardenPlantIds: readonly string[]
+  /** Perennials in the garden (see lib/perennials); listed with the plants, tagged. */
+  perennialIds: readonly string[]
   /** The season being planned (see currentSeasonYear); selected when the page opens. */
   currentYear: string
   onGeneralChange: (year: string, text: string) => void
@@ -28,6 +30,7 @@ type Props = {
 export function NotesPage({
   notes,
   gardenPlantIds,
+  perennialIds,
   currentYear,
   onGeneralChange,
   onPlantChange,
@@ -37,7 +40,7 @@ export function NotesPage({
   const years = yearOptions(notes, currentYear)
   const yearNotes = notes[year]
   const catalog = usePlantCatalog()
-  const plants = plantsForYear(notes, year, gardenPlantIds, catalog)
+  const plants = plantsForYear(notes, year, gardenPlantIds, catalog, perennialIds)
   const earlierGeneral = earlierGeneralNotes(notes, year)
 
   return (
@@ -173,6 +176,12 @@ function PlantNotes({ plant, year, note, notes, onChange }: PlantNotesProps) {
           </span>
           <span id={`${id}-name`} className="plant-notes-name">
             {plant.name}
+            {plant.perennial && (
+              <>
+                <span className="visually-hidden">,</span>{' '}
+                <span className="task-tag">Perennial</span>
+              </>
+            )}
           </span>
           <span id={`${id}-status`} className="plant-notes-status">
             {status}

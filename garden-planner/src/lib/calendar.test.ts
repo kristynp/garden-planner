@@ -165,6 +165,20 @@ describe('eventsOnDate', () => {
   it('returns nothing for no events', () => {
     expect(eventsOnDate([], '2027-03-24')).toEqual([])
   })
+
+  it('includes perennial care tasks, across a year end', () => {
+    const care: ScheduleEvent = {
+      kind: 'perennialCare',
+      perennialId: 'perennial-iris',
+      action: 'cutBack',
+      title: 'Cut back (only yellow or brown leaves)',
+      start: '2027-12-27',
+      end: '2028-01-17',
+    }
+    expect(eventsOnDate([tomatoStart, care], '2027-12-31')).toEqual([care])
+    expect(eventsOnDate([care], '2028-01-01')).toEqual([care])
+    expect(eventsOnDate([care], '2028-01-18')).toEqual([])
+  })
 })
 
 describe('initialMonth', () => {

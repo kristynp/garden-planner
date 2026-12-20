@@ -2,8 +2,9 @@
 // Each event is a one-day, all-day event on the day its window opens, with a 9:30 reminder.
 
 import { addDays, parseIsoDate, type IsoDate } from './dates'
+import { eventLabel, eventTips } from './agenda'
+import type { PlantCatalog } from './catalog'
 import { EVENT_LABELS, formatDateRange } from './format'
-import type { Plant } from './plants'
 import type { ScheduleEvent } from './schedule'
 import { taskKey } from './tasks'
 
@@ -67,10 +68,16 @@ export function foldLine(line: string): string {
   return parts.join(CRLF)
 }
 
-/** "Tomato: Start seeds indoors", or "Fertilize garden" for a task not tied to a plant. */
-function eventSummary(event: ScheduleEvent, plant: Plant | undefined): string {
-  if (event.kind === 'fertilize') return EVENT_LABELS[event.kind]
-  return `${plant?.name ?? event.plantId}: ${EVENT_LABELS[event.kind]}`
+/**
+ * "Tomato: Start seeds indoors", "Lilac: Prune – perennial care", or "Fertilize garden" for
+ * a task not tied to a plant (see eventLabel). The care tag is in the summary, so a phone
+ * calendar shows it without opening the event.
+ */
+function eventSummary(event: ScheduleEvent, catalog: PlantCatalog): string {
+  const label = eventLabel(event, catalog)
+  return event.kind === 'perennialCare'
+    ? `${label} – ${EVENT_LABELS[event.kind].toLowerCase()}`
+    : label
 }
 
 /** "Mar 24 – Apr 7, 2027", or "Mar 24, 2027"; ranges across a year end already name both years. */
@@ -80,16 +87,19 @@ function windowInWords(event: ScheduleEvent): string {
   return parseIsoDate(event.end).year === startYear ? `${range}, ${startYear}` : range
 }
 
-/** The window (a fertilize task's date), then the plant's notes or the task's tips. */
-function eventDescription(event: ScheduleEvent, plant: Plant | undefined): string {
+/**
+ * The window (a fertilize task's date), then the task's tips: a plant's notes, a care task's
+ * detail and its perennial's notes, or a fertilize task's tips (see eventTips).
+ */
+function eventDescription(event: ScheduleEvent, catalog: PlantCatalog): string {
   const lines = [`${event.kind === 'fertilize' ? 'Date' : 'Window'}: ${windowInWords(event)}`]
-  const tips = event.kind === 'fertilize' ? event.tips : plant?.notes
+  const tips = eventTips(event, catalog)
   if (tips) lines.push(tips)
   return lines.join('\n')
 }
 
 /**
- * Stable per plant, step and start year, but not the exact dates, so re-importing after a
+ * Stable per plant (or perennial), step and start year, but not the exact dates, so re-importing after a
  * frost-date change updates the event instead of adding a copy. A start that moves across
  * a year boundary gets a new UID (and so a new event). A fertilize task's UID is its date.
  * Built from the same key as the done state, so both follow a task the same way.
@@ -102,12 +112,8 @@ export function eventUid(event: ScheduleEvent): string {
  * A single all-day event on the day the window opens (the full window is in the
  * description), so a phone calendar shows one entry instead of a multi-week bar.
  */
-function eventLines(
-  event: ScheduleEvent,
-  plant: Plant | undefined,
-  stamp: string,
-): string[] {
-  const summary = eventSummary(event, plant)
+function eventLines(event: ScheduleEvent, catalog: PlantCatalog, stamp: string): string[] {
+  const summary = eventSummary(event, catalog)
   return [
     'BEGIN:VEVENT',
     `UID:${eventUid(event)}`,
@@ -116,7 +122,7 @@ function eventLines(
     // DTEND is exclusive for all-day events: the day after the start makes a one-day event.
     `DTEND;VALUE=DATE:${icsDate(addDays(event.start, 1))}`,
     `SUMMARY:${escapeText(summary)}`,
-    `DESCRIPTION:${escapeText(eventDescription(event, plant))}`,
+    `DESCRIPTION:${escapeText(eventDescription(event, catalog))}`,
     'TRANSP:TRANSPARENT',
     'BEGIN:VALARM',
     'ACTION:DISPLAY',
@@ -128,10 +134,13 @@ function eventLines(
   ]
 }
 
-/** An RFC 5545 VCALENDAR with one all-day VEVENT per schedule event, CRLF line endings. */
+/**
+ * An RFC 5545 VCALENDAR with one all-day VEVENT per schedule event, CRLF line endings.
+ * Plants are named and described from `catalog` (built-in plants and the user's own).
+ */
 export function buildIcs(
   events: readonly ScheduleEvent[],
-  plantsById: ReadonlyMap<string, Plant>,
+  catalog: PlantCatalog,
   { now }: IcsOptions,
 ): string {
   const stamp = icsTimestamp(now)
@@ -143,13 +152,7 @@ export function buildIcs(
     // Common in files meant for importing (not an invitation that expects replies).
     'METHOD:PUBLISH',
     'X-WR-CALNAME:Garden planner',
-    ...events.flatMap((event) =>
-      eventLines(
-        event,
-        event.kind === 'fertilize' ? undefined : plantsById.get(event.plantId),
-        stamp,
-      ),
-    ),
+    ...events.flatMap((event) => eventLines(event, catalog, stamp)),
     'END:VCALENDAR',
   ]
   return lines.map(foldLine).join(CRLF) + CRLF

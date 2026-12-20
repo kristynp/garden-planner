@@ -76,7 +76,7 @@ describe('App', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Spring Tomato' }))
     await goToPage(user, 'My plan')
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Enter your last spring frost date to see your plant schedule.',
+      'Enter your last spring frost date to see your schedule.',
     )
   })
 
@@ -366,8 +366,8 @@ describe('accessibility', () => {
       expect(ls[0]).toBe(1)
       ls.slice(1).forEach((level, i) => expect(level).toBeLessThanOrEqual(ls[i] + 1))
     }
-    // Setup: Frost dates, Plants, and Back up and restore.
-    expect(levels()).toEqual([1, 2, 3, 3, 3])
+    // Setup: Frost dates, Plants, Perennials, and Back up and restore.
+    expect(levels()).toEqual([1, 2, 3, 3, 3, 3])
     await goToPage(user, 'My plan')
     assertInOrder(levels())
     expect(levels().slice(0, 4)).toEqual([1, 2, 3, 4])

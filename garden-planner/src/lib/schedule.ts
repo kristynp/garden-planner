@@ -6,6 +6,7 @@ import {
   type Plant,
   type WeekRange,
 } from './plants'
+import type { CareAction } from './perennials'
 
 export type Settings = {
   lastFrost: IsoDate
@@ -26,8 +27,11 @@ export type PlantEventKind =
   | 'fallTransplant'
   | 'fallDirectSow'
 
-/** Every kind of task: a plant's steps, plus garden-wide ones that aren't tied to a plant. */
-export type EventKind = PlantEventKind | 'fertilize'
+/**
+ * Every kind of task: a plant's steps, a perennial's yearly care, plus garden-wide ones that
+ * aren't tied to a plant.
+ */
+export type EventKind = PlantEventKind | 'perennialCare' | 'fertilize'
 
 /** A step for one plant. Inclusive date range; start <= end. */
 export type PlantEvent = {
@@ -48,7 +52,23 @@ export type FertilizeEvent = {
   tips: string
 }
 
-export type ScheduleEvent = PlantEvent | FertilizeEvent
+/**
+ * A perennial's yearly care task (see lib/perennials and lib/perennialCare). It carries its
+ * short title ("Prune", or "Divide (only if crowded, every 3–5 years)") and the detail the
+ * title leaves out ("Right after flowering."), so it can be shown without looking up the task.
+ */
+export type CareEvent = {
+  kind: 'perennialCare'
+  perennialId: string
+  action: CareAction
+  title: string
+  /** Shown first in the task's tips; absent when the title has it or there is none. */
+  detail?: string
+  start: IsoDate
+  end: IsoDate
+}
+
+export type ScheduleEvent = PlantEvent | CareEvent | FertilizeEvent
 
 export type ScheduleResult = { events: PlantEvent[]; warnings: string[] }
 
@@ -63,8 +83,10 @@ const KIND_ORDER: Record<EventKind, number> = {
   fallHardenOff: 6,
   fallTransplant: 7,
   fallDirectSow: 8,
-  // Garden-wide, so after the day's plant steps.
-  fertilize: 9,
+  // After the day's planting steps.
+  perennialCare: 9,
+  // Garden-wide, so after the day's plant steps and care.
+  fertilize: 10,
 }
 
 function validateSettings(settings: Settings): void {

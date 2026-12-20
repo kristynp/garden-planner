@@ -3,7 +3,8 @@
 // so no date can shift by a day in any time zone.
 
 import { parseIsoDate, type IsoDate } from './dates'
-import type { EventKind } from './schedule'
+import { CARE_ACTION_LABELS } from './perennials'
+import type { EventKind, ScheduleEvent } from './schedule'
 
 const MONTHS = [
   'January',
@@ -73,6 +74,8 @@ export const EVENT_LABELS: Record<EventKind, string> = {
   fallHardenOff: 'Begin hardening off fall crop',
   fallTransplant: 'Transplant fall crop outdoors',
   fallDirectSow: 'Sow fall crop outdoors',
+  // The tag shown with each care task; the task itself is named by its title.
+  perennialCare: 'Perennial care',
   fertilize: 'Fertilize garden',
 }
 
@@ -87,7 +90,16 @@ export const SHORT_EVENT_LABELS: Record<EventKind, string> = {
   fallHardenOff: 'Fall harden',
   fallTransplant: 'Fall set out',
   fallDirectSow: 'Fall sow',
+  // Not shown on chips: a care chip names its action instead (see chipStep).
+  perennialCare: 'Care',
   fertilize: 'Fertilize',
+}
+
+/** A chip's step: the short label, or a care task's action ("Prune", "Cut back"). */
+export function chipStep(event: ScheduleEvent): string {
+  return event.kind === 'perennialCare'
+    ? CARE_ACTION_LABELS[event.action]
+    : SHORT_EVENT_LABELS[event.kind]
 }
 
 /**
@@ -104,5 +116,6 @@ export const CHIP_COLOR_KIND: Record<EventKind, EventKind> = {
   fallHardenOff: 'hardenOff',
   fallTransplant: 'transplant',
   fallDirectSow: 'directSow',
+  perennialCare: 'perennialCare',
   fertilize: 'fertilize',
 }

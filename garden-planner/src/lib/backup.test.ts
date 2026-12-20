@@ -37,8 +37,13 @@ function fullState(): AppState {
     settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07' },
     selectedPlantIds: ['tomato', 'garlic', 'custom-tomatillo'],
     fallCropPlantIds: ['lettuce'],
+    perennialIds: ['perennial-lilac', 'perennial-iris'],
     view: 'month',
-    done: ['tomato-startIndoors-2027', 'custom-tomatillo-transplant-2027'],
+    done: [
+      'tomato-startIndoors-2027',
+      'custom-tomatillo-transplant-2027',
+      'perennial-lilac-prune-2027',
+    ],
     showCompleted: true,
     notes: NOTES,
     fertilize: { enabled: false, everyWeeks: 3 },
@@ -60,6 +65,7 @@ function dataOf(state: AppState): BackupData {
     settings: state.settings,
     selectedPlantIds: state.selectedPlantIds,
     fallCropPlantIds: state.fallCropPlantIds,
+    perennialIds: state.perennialIds,
     done: state.done,
     fertilize: state.fertilize,
     notes: state.notes,
@@ -92,7 +98,7 @@ describe('buildBackup', () => {
       exportedOn: '2026-12-07',
       data: state,
     })
-    expect(BACKUP_VERSION).toBe(4)
+    expect(BACKUP_VERSION).toBe(5)
     expect(text).toContain('\n  "app": "garden-planner",\n')
     expect(text.endsWith('}\n')).toBe(true)
   })
@@ -140,7 +146,7 @@ describe('parseBackup', () => {
   })
 
   it('says a newer version can’t be restored', () => {
-    expect(parseBackup(v3Text({}, { version: 5 }))).toEqual({
+    expect(parseBackup(v3Text({}, { version: 6 }))).toEqual({
       ok: false,
       error: BACKUP_ERRORS.newerVersion,
     })
@@ -173,6 +179,7 @@ describe('parseBackup', () => {
       selectedPlantIds: ['tomato'],
       // Tomato has no fall crop.
       fallCropPlantIds: ['lettuce'],
+      perennialIds: [],
       done: ['tomato-startIndoors-2027'],
       fertilize: {},
       notes: { '2026': { general: '', plants: { pea: { worked: 'x'.repeat(MAX_NOTE_LENGTH), change: '' } } } },
@@ -217,6 +224,33 @@ describe('parseBackup', () => {
     if (!parsed.ok) throw new Error('expected a good parse')
     expect(parsed.data.customPlants).toEqual([TOMATILLO])
     expect(parsed.data.selectedPlantIds).toEqual(['custom-tomatillo'])
+  })
+
+  it('reads a version 4 file (no perennials) as one with none', () => {
+    const parsed = parseBackup(
+      v3Text(
+        { selectedPlantIds: ['custom-tomatillo'], customPlants: [TOMATILLO] },
+        { version: 4 },
+      ),
+    )
+    if (!parsed.ok) throw new Error('expected a good parse')
+    expect(parsed.data.perennialIds).toEqual([])
+    expect(parsed.data.customPlants).toEqual([TOMATILLO])
+  })
+
+  it('reads a version 5 file’s perennials and their done tasks, dropping unknown ones', () => {
+    const parsed = parseBackup(
+      v3Text(
+        {
+          perennialIds: ['perennial-lilac', 'perennial-kudzu', 'perennial-lilac', 'tomato', 3],
+          done: ['perennial-lilac-prune-2027', 'perennial-lilac-weed-2027'],
+        },
+        { version: 5 },
+      ),
+    )
+    if (!parsed.ok) throw new Error('expected a good parse')
+    expect(parsed.data.perennialIds).toEqual(['perennial-lilac'])
+    expect(parsed.data.done).toEqual(['perennial-lilac-prune-2027'])
   })
 
   it('renumbers hand-edited plant ids, keeping the slots that point at them', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildAgenda, eventTips, plantName, plantTips } from './agenda'
+import { buildAgenda, eventLabel, eventTips, plantName, plantTips } from './agenda'
 import { BUILT_IN_CATALOG, buildCatalog, findPlant, isCustomPlant } from './catalog'
 import { buildIcs } from './ics'
 import { plantsForYear } from './notes'
@@ -9,7 +9,7 @@ import { PLANTS, type Plant } from './plants'
 import { problemsForPlants, PROBLEMS } from './problems'
 import type { PlantEvent } from './schedule'
 import { defaultState, loadState, saveState, sanitizeState, STORAGE_KEY, type StorageLike } from './storage'
-import { doneAnnouncement, taskKey, taskLabel } from './tasks'
+import { doneAnnouncement, taskKey } from './tasks'
 
 const TOMATILLO: Plant = {
   id: 'custom-tomatillo',
@@ -67,16 +67,14 @@ describe('custom plants in the garden', () => {
   })
 
   it('get schedule steps from the frost dates as entered, across a year boundary', () => {
-    const agenda = buildAgenda(
-      { lastFrost: '2027-01-05', firstFrost: '2027-10-07' },
-      selection.selectedPlantIds,
-      [],
-      { enabled: false, everyWeeks: 2 },
-      CATALOG,
-    )
+    const agenda = buildAgenda({ lastFrost: '2027-01-05', firstFrost: '2027-10-07' }, {
+      selectedPlantIds: selection.selectedPlantIds,
+      fertilize: { enabled: false, everyWeeks: 2 },
+      catalog: CATALOG,
+    })
     if (agenda.status !== 'ready') throw new Error(`expected a schedule, got ${agenda.status}`)
     const events = agenda.groups.flatMap((g) => g.events)
-    const tomatillo = events.filter((e) => e.kind !== 'fertilize' && e.plantId === 'custom-tomatillo')
+    const tomatillo = events.filter((e) => 'plantId' in e && e.plantId === 'custom-tomatillo')
     expect(tomatillo).toEqual([
       // 8 to 6 weeks before Jan 5: back into the previous year.
       { plantId: 'custom-tomatillo', kind: 'startIndoors', start: '2026-11-10', end: '2026-11-24' },
@@ -84,7 +82,7 @@ describe('custom plants in the garden', () => {
       { plantId: 'custom-tomatillo', kind: 'hardenOff', start: '2027-01-02', end: '2027-01-11' },
       { plantId: 'custom-tomatillo', kind: 'transplant', start: '2027-01-12', end: '2027-01-19' },
     ])
-    const crocus = events.filter((e) => e.kind !== 'fertilize' && e.plantId === 'custom-crocus')
+    const crocus = events.filter((e) => 'plantId' in e && e.plantId === 'custom-crocus')
     expect(crocus).toEqual([
       { plantId: 'custom-crocus', kind: 'fallPlant', start: '2027-09-09', end: '2027-10-07' },
     ])
@@ -92,14 +90,20 @@ describe('custom plants in the garden', () => {
   })
 
   it('crosses a leap day like any plant', () => {
-    const agenda = buildAgenda({ lastFrost: '2028-03-07' }, ['custom-amaranth'], [], undefined, CATALOG)
+    const agenda = buildAgenda({ lastFrost: '2028-03-07' }, {
+      selectedPlantIds: ['custom-amaranth'],
+      catalog: CATALOG,
+    })
     if (agenda.status !== 'ready') throw new Error('expected a schedule')
     const sow = agenda.groups.flatMap((g) => g.events).find((e) => e.kind === 'directSow')
     expect(sow).toMatchObject({ start: '2028-03-14', end: '2028-03-28' })
   })
 
   it('feed into the fertilizing tips by their feeding level', () => {
-    const agenda = buildAgenda({ lastFrost: '2027-05-05' }, ['custom-tomatillo'], [], undefined, CATALOG)
+    const agenda = buildAgenda({ lastFrost: '2027-05-05' }, {
+      selectedPlantIds: ['custom-tomatillo'],
+      catalog: CATALOG,
+    })
     if (agenda.status !== 'ready') throw new Error('expected a schedule')
     const feed = agenda.groups.flatMap((g) => g.events).find((e) => e.kind === 'fertilize')
     expect(feed && eventTips(feed)).toContain('Tomatillo')
@@ -111,14 +115,14 @@ describe('custom plants in the garden', () => {
     expect(plantTips('custom-tomatillo', CATALOG)).toBe('Needs two plants to fruit.')
     expect(plantTips('custom-amaranth', CATALOG)).toBeUndefined()
     expect(eventTips(event, CATALOG)).toBe('Needs two plants to fruit.')
-    expect(taskLabel(event, CATALOG)).toBe('Tomatillo: Transplant outdoors')
+    expect(eventLabel(event, CATALOG)).toBe('Tomatillo: Transplant outdoors')
     expect(doneAnnouncement(event, true, CATALOG)).toBe('Tomatillo: Transplant outdoors marked done.')
     expect(taskKey(event)).toBe('custom-tomatillo-transplant-2027')
   })
 
   it('export to the calendar file with their name and notes', () => {
     const event: PlantEvent = { plantId: 'custom-tomatillo', kind: 'transplant', start: '2027-05-12', end: '2027-05-19' }
-    const ics = buildIcs([event], CATALOG.byId, { now: new Date(Date.UTC(2026, 11, 19)) }).replace(/\r\n /g, '')
+    const ics = buildIcs([event], CATALOG, { now: new Date(Date.UTC(2026, 11, 19)) }).replace(/\r\n /g, '')
     expect(ics).toContain('SUMMARY:Tomatillo: Transplant outdoors')
     expect(ics).toContain('UID:custom-tomatillo-transplant-2027@')
     expect(ics).toContain('Needs two plants to fruit.')
