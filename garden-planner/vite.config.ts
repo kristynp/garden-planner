@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 // https://vite.dev/config/
 export default defineConfig(({ command, isPreview }) => ({
@@ -13,5 +13,10 @@ export default defineConfig(({ command, isPreview }) => ({
     // only on the first ZIP lookup, so its size doesn't slow the page load. The limit is
     // raised just above it to keep the build quiet; the main bundle is far below it.
     chunkSizeWarningLimit: 800,
+  },
+  test: {
+    // The component tests that run axe on a whole page take a few seconds each, and
+    // GitHub's runners can be slower than this computer, so the 5s default timed out there.
+    testTimeout: 20_000,
   },
 }))
