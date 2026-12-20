@@ -3,9 +3,14 @@
 import { parseIsoDate } from './dates'
 import { defaultFertilizeSettings, fertilizeEvents, type FertilizeSettings } from './fertilize'
 import { EVENT_LABELS, formatMonthYear } from './format'
-import { BUILT_IN_CATALOG, findPlant, type PlantCatalog } from './catalog'
+import {
+  BUILT_IN_CATALOG,
+  chosenPerennials,
+  findPerennial,
+  findPlant,
+  type PlantCatalog,
+} from './catalog'
 import { careEvents } from './perennialCare'
-import { chosenPerennials, findPerennial } from './perennials'
 import { gardenPlants } from './plantSelection'
 import { compareEvents, computeGardenSchedule, type ScheduleEvent } from './schedule'
 import type { StoredSettings } from './storage'
@@ -79,7 +84,7 @@ export function buildAgenda(
 ): Agenda {
   // Catalog order, so plants that share a date always list in the same order.
   const plants = gardenPlants({ selectedPlantIds, fallCropPlantIds }, catalog)
-  const perennials = chosenPerennials(perennialIds)
+  const perennials = chosenPerennials(catalog, perennialIds)
   const { lastFrost, firstFrost } = settings
   const missingPlants = plants.length === 0 && perennials.length === 0
   if (lastFrost === undefined || missingPlants) {
@@ -125,33 +130,28 @@ export function plantTips(id: string, catalog: PlantCatalog = BUILT_IN_CATALOG):
 }
 
 /** Display name for a perennial id, falling back to the id itself. */
-export function perennialName(id: string): string {
-  return findPerennial(id)?.name ?? id
+export function perennialName(id: string, catalog: PlantCatalog): string {
+  return findPerennial(catalog, id)?.name ?? id
 }
 
 /**
  * A task's tips: a fertilize task's own, its plant's notes, or for a perennial care task its
  * detail followed by the perennial's notes (undefined if none).
  */
-export function eventTips(
-  event: ScheduleEvent,
-  catalog: PlantCatalog = BUILT_IN_CATALOG,
-): string | undefined {
+export function eventTips(event: ScheduleEvent, catalog: PlantCatalog): string | undefined {
   if (event.kind === 'fertilize') return event.tips
   if (event.kind === 'perennialCare') {
-    const parts = [event.detail, findPerennial(event.perennialId)?.notes.trim()].filter(Boolean)
+    const notes = findPerennial(catalog, event.perennialId)?.notes.trim()
+    const parts = [event.detail, notes].filter(Boolean)
     return parts.length > 0 ? parts.join(' ') : undefined
   }
   return plantTips(event.plantId, catalog)
 }
 
 /** The plant or perennial a task is for ("Tomato", "Lilac"), or undefined for a garden-wide one. */
-export function eventSubject(
-  event: ScheduleEvent,
-  catalog: PlantCatalog = BUILT_IN_CATALOG,
-): string | undefined {
+export function eventSubject(event: ScheduleEvent, catalog: PlantCatalog): string | undefined {
   if (event.kind === 'fertilize') return undefined
-  if (event.kind === 'perennialCare') return perennialName(event.perennialId)
+  if (event.kind === 'perennialCare') return perennialName(event.perennialId, catalog)
   return plantName(event.plantId, catalog)
 }
 
@@ -161,7 +161,7 @@ export function eventStep(event: ScheduleEvent): string {
 }
 
 /** "Tomato: Start seeds indoors", "Lilac: Prune", or "Fertilize garden" for a task not tied to a plant. */
-export function eventLabel(event: ScheduleEvent, catalog: PlantCatalog = BUILT_IN_CATALOG): string {
+export function eventLabel(event: ScheduleEvent, catalog: PlantCatalog): string {
   const subject = eventSubject(event, catalog)
   return subject === undefined ? eventStep(event) : `${subject}: ${eventStep(event)}`
 }

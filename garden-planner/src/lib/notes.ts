@@ -3,7 +3,6 @@
 
 import { isValidIsoDate, type IsoDate } from './dates'
 import { BUILT_IN_CATALOG, type PlantCatalog } from './catalog'
-import { PERENNIALS } from './perennials'
 
 /** Notes for one plant in one season. */
 export type PlantNote = { worked: string; change: string }
@@ -73,7 +72,7 @@ export function plantsForYear(
   const plants: NotesPlant[] = catalog.plants
     .filter((p) => wanted.has(p.id))
     .map((p) => ({ id: p.id, name: p.name }))
-  const perennials: NotesPlant[] = PERENNIALS.filter((p) => wanted.has(p.id)).map((p) => ({
+  const perennials: NotesPlant[] = catalog.perennials.filter((p) => wanted.has(p.id)).map((p) => ({
     id: p.id,
     name: p.name,
     perennial: true,

@@ -3,13 +3,15 @@
 // Setup page's "Back up and restore" card reads and writes the files, and lib/backupMerge
 // merges a backup into the current data.
 //
-// Version 5 files ({ kind: 'backup' }) hold everything, including the user's own plants and
-// perennials. Version 4 files are the same without perennials, and version 3 files are also
-// without the user's own plants; both still restore. The older notes-only files
+// Version 6 files ({ kind: 'backup' }) hold everything, including the user's own plants and
+// perennials. Version 5 files are the same without the user's own perennials, version 4
+// files are also without perennials in the garden, and version 3 files are also without the
+// user's own plants; all still restore. The older notes-only files
 // ({ kind: 'notes' }, versions 1 and 2; see lib/notesBackup) still restore: they read as a
 // backup with only notes (and hydroponics notes and plants).
 
 import type { IsoDate } from './dates'
+import type { Perennial } from './perennials'
 import type { Plant } from './plants'
 import { isValidFertilizeWeeks, type FertilizeSettings } from './fertilize'
 import { sanitizeHydroponics, type HydroponicsState } from './hydroponics'
@@ -20,12 +22,12 @@ import { sanitizeState, type AppState, type StoredSettings } from './storage'
 export { BACKUP_ERRORS, MAX_BACKUP_BYTES } from './notesBackup'
 
 const BACKUP_KIND = 'backup'
-export const BACKUP_VERSION = 5
+export const BACKUP_VERSION = 6
 /**
- * Full-backup versions that can still be restored: 4 has no perennials, and 3 has no custom
- * plants either.
+ * Full-backup versions that can still be restored: 5 has no custom perennials, 4 has no
+ * perennials at all, and 3 has no custom plants either.
  */
-const READABLE_VERSIONS: readonly unknown[] = [3, 4, 5]
+const READABLE_VERSIONS: readonly unknown[] = [3, 4, 5, 6]
 
 /** "garden-planner-backup-2026-12-07.json", named for the day it was saved. */
 export function backupFileName(today: IsoDate): string {
@@ -56,6 +58,7 @@ export function buildBackup(state: AppState, today: IsoDate): string {
       notes: state.hydroponics.notes,
     },
     customPlants: state.customPlants,
+    customPerennials: state.customPerennials,
   }
   const backup = { app: BACKUP_APP, kind: BACKUP_KIND, version: BACKUP_VERSION, exportedOn: today, data }
   return JSON.stringify(backup, null, 2) + '\n'
@@ -80,6 +83,8 @@ export type BackupData = {
   hydroponics: HydroponicsState
   /** The user's own plants (see lib/customPlants); none in version 3 and older files. */
   customPlants: Plant[]
+  /** The user's own perennials (see lib/customPerennials); none in version 5 and older files. */
+  customPerennials: Perennial[]
 }
 
 export type ParsedFullBackup = { ok: true; data: BackupData } | { ok: false; error: string }
@@ -100,6 +105,7 @@ export function emptyBackupData(): BackupData {
     notes: {},
     hydroponics: { units: [], plants: [], notes: '' },
     customPlants: [],
+    customPerennials: [],
   }
 }
 
@@ -151,9 +157,10 @@ function parseHydroponics(raw: unknown): HydroponicsState {
 }
 
 /**
- * A version 3, 4 or 5 backup's data, every part checked the same way as on load. The plants
- * chosen are checked against the file's own custom plants (none in version 3); version 3
- * and 4 files have no perennials, so theirs read as none.
+ * A version 3 to 6 backup's data, every part checked the same way as on load. The plants
+ * and perennials chosen are checked against the file's own custom ones (no custom plants in
+ * version 3, no custom perennials before version 6); version 3 and 4 files have no
+ * perennials, so theirs read as none.
  */
 function parseData(raw: Record<string, unknown>): BackupData {
   const state = sanitizeState(raw)
@@ -167,16 +174,16 @@ function parseData(raw: Record<string, unknown>): BackupData {
     notes: state.notes,
     hydroponics: parseHydroponics(raw.hydroponics),
     customPlants: state.customPlants,
+    customPerennials: state.customPerennials,
   }
 }
 
 /**
- * Reads a backup file's text: a full backup (version 5, 4 without perennials, or 3 without
- * custom plants either), or an
- * older notes-only backup (versions 1 and 2), which reads as a backup with only notes. Text
- * that isn't JSON couldn't be read; anything else that isn't a backup is rejected with a
- * plain-language error. Everything is sanitized as on load, so bad entries are dropped and
- * the rest kept.
+ * Reads a backup file's text: a full backup (version 6, 5 without custom perennials, 4
+ * without perennials, or 3 without custom plants either), or an older notes-only backup
+ * (versions 1 and 2), which reads as a backup with only notes. Text that isn't JSON
+ * couldn't be read; anything else that isn't a backup is rejected with a plain-language
+ * error. Everything is sanitized as on load, so bad entries are dropped and the rest kept.
  */
 export function parseBackup(text: string): ParsedFullBackup {
   let file: unknown

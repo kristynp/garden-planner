@@ -68,11 +68,11 @@ export function normalizePlantName(name: string): string {
 }
 
 /** A plant name for matching: normalized and lowercased. */
-function nameKey(name: string): string {
+export function nameKey(name: string): string {
   return normalizePlantName(name).toLocaleLowerCase('en')
 }
 
-function isWeek(value: unknown): value is number {
+export function isWeek(value: unknown): value is number {
   return (
     typeof value === 'number' &&
     Number.isInteger(value) &&
@@ -113,7 +113,7 @@ export function timingProblems(timings: Partial<Record<Timing, WeekRange>>): Cus
   return errors
 }
 
-function sanitizeRange(value: unknown): WeekRange | undefined {
+export function sanitizeRange(value: unknown): WeekRange | undefined {
   if (!isRecord(value) || !isWeek(value.from) || !isWeek(value.to)) return undefined
   return value.from <= value.to ? { from: value.from, to: value.to } : undefined
 }
@@ -142,7 +142,7 @@ function sanitizeCustomPlant(raw: unknown): Plant | undefined {
 }
 
 /** `name`, or with " (2)", " (3)", … added (cut to fit the length cap) if its key is taken. */
-function uniqueName(name: string, taken: ReadonlySet<string>): string {
+export function uniqueName(name: string, taken: ReadonlySet<string>): string {
   if (!taken.has(nameKey(name))) return name
   for (let n = 2; ; n += 1) {
     const suffix = ` (${n})`
@@ -198,7 +198,7 @@ export function sameCustomPlant(a: CustomPlantSettings, b: CustomPlantSettings):
 }
 
 /** The id part made from a name: "Cherry tomato (Sungold)" gives "cherry-tomato-sungold". */
-function slug(name: string): string {
+export function slug(name: string): string {
   const ascii = name.normalize('NFKD').replace(/[̀-ͯ]/g, '')
   const text = ascii
     .toLowerCase()
@@ -276,7 +276,7 @@ export function duplicatePlantNameError(name: string): string {
 }
 
 /** A typed week number: whole, optionally signed (a typographic minus counts too). */
-function parseWeek(text: string): number | undefined {
+export function parseWeek(text: string): number | undefined {
   const trimmed = text.trim().replace('−', '-')
   if (!/^[-+]?\d{1,3}$/.test(trimmed)) return undefined
   const value = Number(trimmed)

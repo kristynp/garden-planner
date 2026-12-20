@@ -106,7 +106,7 @@ describe('custom plants in the garden', () => {
     })
     if (agenda.status !== 'ready') throw new Error('expected a schedule')
     const feed = agenda.groups.flatMap((g) => g.events).find((e) => e.kind === 'fertilize')
-    expect(feed && eventTips(feed)).toContain('Tomatillo')
+    expect(feed && eventTips(feed, BUILT_IN_CATALOG)).toContain('Tomatillo')
   })
 
   it('are named, with tips, in task labels and announcements', () => {

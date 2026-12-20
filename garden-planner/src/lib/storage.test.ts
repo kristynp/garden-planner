@@ -43,6 +43,7 @@ const DEFAULTS: AppState = {
   fertilize: { enabled: true, everyWeeks: 2 },
   hydroponics: { units: [], plants: [], notes: '' },
   customPlants: [],
+  customPerennials: [],
 }
 
 describe('defaultState', () => {
@@ -64,9 +65,14 @@ describe('saveState / loadState', () => {
       settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07' },
       selectedPlantIds: ['tomato', 'garlic', 'lettuce', 'custom-tomatillo'],
       fallCropPlantIds: ['lettuce', 'broccoli'],
-      perennialIds: ['perennial-iris', 'perennial-lilac'],
+      perennialIds: ['perennial-iris', 'perennial-lilac', 'perennial-custom-rose'],
       view: 'month',
-      done: ['tomato-startIndoors-2027', 'garlic-fallPlant-2027', 'perennial-iris-divide-2027'],
+      done: [
+        'tomato-startIndoors-2027',
+        'garlic-fallPlant-2027',
+        'perennial-iris-divide-2027',
+        'perennial-custom-rose-prune-2027',
+      ],
       showCompleted: true,
       notes: {
         '2026': { general: 'Wet spring.', plants: { tomato: { worked: 'Cages', change: '' } } },
@@ -97,6 +103,23 @@ describe('saveState / loadState', () => {
           notes: 'Plant two.',
         },
       ],
+      customPerennials: [
+        {
+          id: 'perennial-custom-rose',
+          name: 'Rose',
+          notes: '',
+          care: [
+            { action: 'prune', relativeTo: 'lastFrost', weeks: { from: -4, to: -2 } },
+            {
+              action: 'mulch',
+              relativeTo: 'firstFrost',
+              weeks: { from: 0, to: 2 },
+              everyYears: { from: 2, to: 3 },
+              detail: 'over the graft',
+            },
+          ],
+        },
+      ],
     }
     expect(saveState(state, storage)).toBe(true)
     expect(loadState(storage)).toEqual(state)
@@ -116,6 +139,7 @@ describe('saveState / loadState', () => {
       fertilize: { enabled: true, everyWeeks: 2 },
       hydroponics: defaultHydroponics(),
       customPlants: [],
+      customPerennials: [],
     }
     saveState(state, storage)
     expect(loadState(storage)).toEqual(state)
@@ -135,6 +159,7 @@ describe('saveState / loadState', () => {
       fertilize: { enabled: true, everyWeeks: 2 },
       hydroponics: defaultHydroponics(),
       customPlants: [],
+      customPerennials: [],
     }
     saveState(state, storage)
     expect(loadState(storage)).toEqual(state)
@@ -297,6 +322,7 @@ describe('old saves with a safety buffer', () => {
       fertilize: { enabled: true, everyWeeks: 2 },
       hydroponics: defaultHydroponics(),
       customPlants: [],
+      customPerennials: [],
     })
   })
 
@@ -329,6 +355,7 @@ describe('view', () => {
       fertilize: { enabled: true, everyWeeks: 2 },
       hydroponics: defaultHydroponics(),
       customPlants: [],
+      customPerennials: [],
     })
   })
 
@@ -385,6 +412,7 @@ describe('done and showCompleted', () => {
       fertilize: { enabled: true, everyWeeks: 2 },
       hydroponics: defaultHydroponics(),
       customPlants: [],
+      customPerennials: [],
     })
   })
 
@@ -783,5 +811,35 @@ describe('perennialIds', () => {
       }),
     )
     expect(state.done).toEqual(['perennial-lilac-prune-2027', 'perennial-iris-divide-2028'])
+  })
+})
+
+describe('customPerennials', () => {
+  const ROSE = {
+    id: 'perennial-custom-rose',
+    name: 'Rose',
+    notes: 'Feed in spring.',
+    care: [{ action: 'prune', relativeTo: 'lastFrost', weeks: { from: -4, to: -2 } }],
+  }
+
+  it('loads an older save without the field as none, and drops choices of unknown ones', () => {
+    const state = loadState(storageWith({ perennialIds: ['perennial-custom-rose', 'perennial-lilac'] }))
+    expect(state.customPerennials).toEqual([])
+    expect(state.perennialIds).toEqual(['perennial-lilac'])
+  })
+
+  it('keeps choices of the user’s own perennials, and drops bad entries without crashing', () => {
+    const state = loadState(
+      storageWith({
+        customPerennials: [ROSE, { ...ROSE, id: 'perennial-custom-bad', care: [] }, 'junk', null],
+        perennialIds: ['perennial-custom-rose', 'perennial-custom-bad'],
+      }),
+    )
+    expect(state.customPerennials).toEqual([ROSE])
+    expect(state.perennialIds).toEqual(['perennial-custom-rose'])
+  })
+
+  it('uses none when the field is not an array', () => {
+    expect(loadState(storageWith({ customPerennials: ROSE })).customPerennials).toEqual([])
   })
 })

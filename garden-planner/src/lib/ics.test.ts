@@ -9,7 +9,7 @@ import {
   icsFileName,
   icsTimestamp,
 } from './ics'
-import type { PlantCatalog } from './catalog'
+import { BUILT_IN_CATALOG, type PlantCatalog } from './catalog'
 import type { Plant } from './plants'
 import type { ScheduleEvent } from './schedule'
 
@@ -20,7 +20,7 @@ const PLANTS = new Map<string, Plant>([['tomato', TOMATO]])
 
 /** A catalog of just these plants, so the tests control names and notes. */
 function catalogOf(plants: ReadonlyMap<string, Plant>): PlantCatalog {
-  return { plants: [...plants.values()], byId: plants, customIds: new Set() }
+  return { ...BUILT_IN_CATALOG, plants: [...plants.values()], byId: plants, customIds: new Set() }
 }
 
 const TOMATO_START: ScheduleEvent = {

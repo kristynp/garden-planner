@@ -2,13 +2,14 @@
 // through loadState/saveState, so the backing store can be swapped out later.
 
 import { buildCatalog } from './catalog'
+import { sanitizeCustomPerennials } from './customPerennials'
 import { sanitizeCustomPlants } from './customPlants'
 import { isValidIsoDate, type IsoDate } from './dates'
 import { defaultFertilizeSettings, isValidFertilizeWeeks, type FertilizeSettings } from './fertilize'
 import { sanitizeFrostCache, type FrostLookupCache } from './frostLookup'
 import { defaultHydroponics, sanitizeHydroponics, type HydroponicsState } from './hydroponics'
 import { pruneNotes, sanitizeNotes, type Notes } from './notes'
-import { PERENNIALS } from './perennials'
+import type { Perennial } from './perennials'
 import { hasFallCrop, type Plant } from './plants'
 import { isTaskKey } from './tasks'
 
@@ -64,6 +65,11 @@ export type AppState = {
    * Optional in older saves.
    */
   customPlants: Plant[]
+  /**
+   * The user's own perennials (see lib/customPerennials), used in the garden like built-in
+   * ones. Optional in older saves.
+   */
+  customPerennials: Perennial[]
 }
 
 /** The subset of the Web Storage API this module needs. */
@@ -82,6 +88,7 @@ export function defaultState(): AppState {
     fertilize: defaultFertilizeSettings(),
     hydroponics: defaultHydroponics(),
     customPlants: [],
+    customPerennials: [],
   }
 }
 
@@ -132,9 +139,11 @@ export function sanitizeState(raw: unknown): AppState {
     if (isValidIsoDate(settings.firstFrost)) state.settings.firstFrost = settings.firstFrost
   }
 
-  // The user's own plants come first: the plants chosen are checked against them too.
+  // The user's own plants and perennials come first: the ones chosen are checked against
+  // them too.
   state.customPlants = sanitizeCustomPlants(raw.customPlants)
-  const catalog = buildCatalog(state.customPlants)
+  state.customPerennials = sanitizeCustomPerennials(raw.customPerennials)
+  const catalog = buildCatalog(state.customPlants, state.customPerennials)
   state.selectedPlantIds = knownIds(raw.selectedPlantIds, new Set(catalog.byId.keys()))
   // Unknown plants and plants without fall-crop data are dropped.
   state.fallCropPlantIds = knownIds(
@@ -142,7 +151,7 @@ export function sanitizeState(raw: unknown): AppState {
     new Set(catalog.plants.filter(hasFallCrop).map((p) => p.id)),
   )
   // Unknown perennials (say, from a newer version) are dropped.
-  state.perennialIds = knownIds(raw.perennialIds, new Set(PERENNIALS.map((p) => p.id)))
+  state.perennialIds = knownIds(raw.perennialIds, new Set(catalog.perennialsById.keys()))
 
   state.view = storedViewMode(raw.view) ?? state.view
 
@@ -198,6 +207,7 @@ export function saveState(
       notes: state.hydroponics.notes,
     },
     customPlants: state.customPlants,
+    customPerennials: state.customPerennials,
   }
   try {
     storage.setItem(STORAGE_KEY, JSON.stringify(data))

@@ -3,8 +3,9 @@
 // range counted from the last spring frost or the first fall frost, used exactly as
 // entered, and repeats every year. See lib/perennialCare for the schedule.
 //
-// Perennials are separate from the vegetable plant catalog (lib/plants, lib/catalog): they
-// aren't in the Spring/Fall plant picker, plant health or hydroponics.
+// Perennials are separate from the vegetable plants (lib/plants): they aren't in the
+// Spring/Fall plant picker, plant health or hydroponics. The user can add their own (see
+// lib/customPerennials); lib/catalog combines both, so look perennials up there.
 
 import type { WeekRange } from './plants'
 
@@ -50,6 +51,16 @@ export type Perennial = {
 
 /** Every perennial id starts with this; no vegetable or custom plant id does (tests check). */
 export const PERENNIAL_ID_PREFIX = 'perennial-'
+
+/** Every care action, in form order. */
+export const CARE_ACTIONS: readonly CareAction[] = [
+  'cutBack',
+  'prune',
+  'divide',
+  'deadhead',
+  'mulch',
+  'water',
+]
 
 export const CARE_ACTION_LABELS: Record<CareAction, string> = {
   cutBack: 'Cut back',
@@ -405,23 +416,6 @@ export const PERENNIALS: readonly Perennial[] = [
     ],
   },
 ]
-
-const PERENNIALS_BY_ID: ReadonlyMap<string, Perennial> = new Map(PERENNIALS.map((p) => [p.id, p]))
-
-/** A perennial by id, or undefined if there is none. */
-export function findPerennial(id: string): Perennial | undefined {
-  return PERENNIALS_BY_ID.get(id)
-}
-
-export function isPerennialId(id: string): boolean {
-  return PERENNIALS_BY_ID.has(id)
-}
-
-/** The chosen perennials, in catalog (alphabetical) order; unknown ids are ignored. */
-export function chosenPerennials(perennialIds: readonly string[]): Perennial[] {
-  const ids = new Set(perennialIds)
-  return PERENNIALS.filter((p) => ids.has(p.id))
-}
 
 /** "every 3–5 years", or "every 3 years" when both ends are the same. */
 function everyYearsText({ from, to }: YearRange): string {

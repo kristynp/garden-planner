@@ -10,6 +10,7 @@ import {
 } from './backupMerge'
 import type { HydroPlantEntry } from './hydroponics'
 import { emptySlots, type GrowUnit, type Slot } from './hydroUnits'
+import type { Perennial } from './perennials'
 import type { Plant } from './plants'
 import { defaultState, type AppState } from './storage'
 
@@ -468,6 +469,14 @@ describe('hasNoUserData', () => {
       'a custom plant',
       { customPlants: [{ id: 'custom-x', name: 'X', feeding: 'light', directSow: { from: 0, to: 1 } }] },
     ],
+    [
+      'a perennial of your own',
+      {
+        customPerennials: [
+          { id: 'perennial-custom-x', name: 'X', notes: '', care: [{ action: 'prune', relativeTo: 'lastFrost', weeks: { from: 0, to: 1 } }] },
+        ],
+      },
+    ],
   ])('is false with %s', (_, fields) => {
     expect(hasNoUserData(state(fields))).toBe(false)
   })
@@ -556,5 +565,114 @@ describe('custom plants', () => {
     const result = mergeBackup(defaultState(), parsed.data, 'backup')
     expect(result.state.customPlants).toEqual([TOMATILLO])
     expect(result.state.selectedPlantIds).toEqual(['custom-tomatillo'])
+  })
+})
+
+describe('custom perennials', () => {
+  const ROSE: Perennial = {
+    id: 'perennial-custom-rose',
+    name: 'Rose',
+    notes: 'Feed in spring.',
+    care: [{ action: 'prune', relativeTo: 'lastFrost', weeks: { from: -4, to: -2 } }],
+  }
+  const PEONY: Perennial = {
+    id: 'perennial-custom-peony',
+    name: 'Peony',
+    notes: '',
+    care: [
+      { action: 'cutBack', relativeTo: 'firstFrost', weeks: { from: 0, to: 2 } },
+      { action: 'divide', relativeTo: 'firstFrost', weeks: { from: -6, to: -4 }, everyYears: { from: 5, to: 10 } },
+    ],
+  }
+
+  it('adds the backup’s perennials by id, with their choices, done tasks and notes', () => {
+    const current = state({ customPerennials: [ROSE], perennialIds: ['perennial-custom-rose'] })
+    const result = mergeBackup(
+      current,
+      backup({
+        customPerennials: [ROSE, PEONY],
+        perennialIds: ['perennial-custom-peony'],
+        done: ['perennial-custom-peony-cutBack-2027'],
+        notes: { '2027': { general: '', plants: { 'perennial-custom-peony': { worked: 'Big', change: '' } } } },
+      }),
+      'mine',
+    )
+    expect(result.conflicts).toEqual([])
+    expect(result.state.customPerennials).toEqual([ROSE, PEONY])
+    expect(result.state.perennialIds).toEqual(['perennial-custom-rose', 'perennial-custom-peony'])
+    expect(result.state.done).toEqual(['perennial-custom-peony-cutBack-2027'])
+    expect(result.changes.customPerennialsAdded).toBe(1)
+    expect(restoreSummary(result, 'mine')).toBe(
+      'Restored: 1 perennial of your own, 1 perennial, 1 done task, notes for 1 year.',
+    )
+    const two = mergeBackup(state({}), backup({ customPerennials: [ROSE, PEONY] }), 'mine')
+    expect(restoreSummary(two, 'mine')).toBe('Restored: 2 perennials of your own.')
+  })
+
+  it('makes a perennial with the same id but different content a conflict, settled by the choice', () => {
+    const theirs: Perennial = {
+      ...ROSE,
+      name: 'Climbing rose',
+      care: [{ action: 'prune', relativeTo: 'lastFrost', weeks: { from: -3, to: -2 } }],
+    }
+    const current = state({ customPerennials: [ROSE, PEONY] })
+    const data = backup({ customPerennials: [theirs] })
+    expect(backupConflicts(current, data)).toEqual([
+      { key: 'customPerennial:perennial-custom-rose', text: 'Your perennial “Rose”: different name and care tasks' },
+    ])
+    const mine = mergeBackup(current, data, 'mine')
+    expect(mine.state.customPerennials).toEqual([ROSE, PEONY])
+    expect(hasChanges(mine.changes)).toBe(false)
+    const taken = mergeBackup(current, data, 'backup')
+    expect(taken.state.customPerennials).toEqual([theirs, PEONY])
+    expect(taken.changes.customPerennialsReplaced).toBe(1)
+    expect(restoreSummary(taken, 'backup')).toBe(
+      'Restored: 1 perennial of your own replaced; 1 conflict replaced with the backup’s.',
+    )
+  })
+
+  it('lists every difference, and none for the same perennial', () => {
+    const current = state({ customPerennials: [PEONY] })
+    const detail = { ...PEONY, care: [PEONY.care[0], { ...PEONY.care[1], detail: 'if crowded' }] }
+    expect(backupConflicts(current, backup({ customPerennials: [{ ...detail, name: 'P', notes: 'N' }] }))[0].text).toBe(
+      'Your perennial “Peony”: different name, care tasks and notes',
+    )
+    // Task order counts, so a reordered list is a difference too.
+    const reordered = { ...PEONY, care: [PEONY.care[1], PEONY.care[0]] }
+    expect(backupConflicts(current, backup({ customPerennials: [reordered] }))).toHaveLength(1)
+    expect(backupConflicts(current, backup({ customPerennials: [structuredClone(PEONY)] }))).toEqual([])
+  })
+
+  it('names custom perennials in notes conflicts', () => {
+    const notes = (worked: string) => ({ '2027': { general: '', plants: { 'perennial-custom-rose': { worked, change: '' } } } })
+    const current = state({ customPerennials: [ROSE], notes: notes('Mine') })
+    expect(backupConflicts(current, backup({ notes: notes('Theirs'), customPerennials: [ROSE] }))).toEqual([
+      { key: 'notes:2027:plant:perennial-custom-rose', text: 'Notes for Rose, 2027' },
+    ])
+  })
+
+  it('renames a backup perennial whose name is taken here by another id, or by a built-in', () => {
+    const other = { ...PEONY, id: 'perennial-custom-other', name: 'rose' }
+    const lilac = { ...PEONY, id: 'perennial-custom-lilac', name: 'Lilac' }
+    const result = mergeBackup(state({ customPerennials: [ROSE] }), backup({ customPerennials: [other, lilac] }), 'mine')
+    expect(result.state.customPerennials.map((p) => [p.id, p.name])).toEqual([
+      ['perennial-custom-rose', 'Rose'],
+      ['perennial-custom-other', 'rose (2)'],
+      ['perennial-custom-lilac', 'Lilac (2)'],
+    ])
+  })
+
+  it('round trips through a version 6 backup file', () => {
+    const current = state({
+      customPerennials: [ROSE],
+      perennialIds: ['perennial-custom-rose'],
+      done: ['perennial-custom-rose-prune-2027'],
+    })
+    const parsed = parseBackup(buildBackup(current, '2026-12-19'))
+    if (!parsed.ok) throw new Error('expected a good parse')
+    const result = mergeBackup(defaultState(), parsed.data, 'backup')
+    expect(result.state.customPerennials).toEqual([ROSE])
+    expect(result.state.perennialIds).toEqual(['perennial-custom-rose'])
+    expect(result.state.done).toEqual(['perennial-custom-rose-prune-2027'])
   })
 })

@@ -1,8 +1,7 @@
 // The app's pages and how the URL hash picks between them. No router: the page is
 // just `location.hash`, so links, bookmarks and browser back/forward all work.
 
-import { BUILT_IN_CATALOG, type PlantCatalog } from './catalog'
-import { chosenPerennials } from './perennials'
+import { BUILT_IN_CATALOG, chosenPerennials, type PlantCatalog } from './catalog'
 import { gardenPlants, type PlantSelection } from './plantSelection'
 import type { StoredSettings } from './storage'
 
@@ -65,7 +64,7 @@ export function hasPlanInputs(
   if (settings.lastFrost === undefined) return false
   return (
     gardenPlants(selection, catalog).length > 0 ||
-    chosenPerennials(selection.perennialIds ?? []).length > 0
+    chosenPerennials(catalog, selection.perennialIds ?? []).length > 0
   )
 }
 

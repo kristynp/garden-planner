@@ -9,6 +9,8 @@
 // - The user's own plants are matched by id; plants only in the backup are added (renamed
 //   with " (2)" if the name is taken here), and a plant with the same id but a different
 //   name, feeding, timings or notes is a conflict.
+// - The user's own perennials work the same way: matched by id, added (renamed with " (2)"
+//   if the name is taken) or, with the same id but different content, a conflict.
 // - Hydroponic plants are matched by name; plants only in the backup are added.
 // - Hydroponic units are matched by name; units only in the backup are added, and a unit
 //   with the same name but a different size, nutrient strength or plants is a conflict.
@@ -18,7 +20,8 @@
 // a conflict is merged either way.
 
 import type { BackupData } from './backup'
-import { buildCatalog, type PlantCatalog } from './catalog'
+import { buildCatalog, findPerennial, type PlantCatalog } from './catalog'
+import { sameCare, sameCustomPerennial, withUniquePerennialNames } from './customPerennials'
 import { sameCustomPlant, TIMINGS, withUniqueNames } from './customPlants'
 import type { IsoDate } from './dates'
 import { defaultFertilizeSettings, type FertilizeSettings } from './fertilize'
@@ -26,7 +29,7 @@ import { formatMonthDayYear } from './format'
 import { addEntry, entryNamed, setEntryNotes, slotValue, type HydroponicsState } from './hydroponics'
 import { nextUnitId, unitNameKey, type GrowUnit, type Slot } from './hydroUnits'
 import { pruneNotes, type Notes, type PlantNote, type YearNotes } from './notes'
-import { findPerennial } from './perennials'
+import type { Perennial } from './perennials'
 import type { Plant } from './plants'
 import type { AppState, StoredSettings } from './storage'
 
@@ -55,6 +58,9 @@ export type MergeChanges = {
   /** The user's own plants added from the backup, and ones replaced by the backup's. */
   customPlantsAdded: number
   customPlantsReplaced: number
+  /** The user's own perennials added from the backup, and ones replaced by the backup's. */
+  customPerennialsAdded: number
+  customPerennialsReplaced: number
 }
 
 export type MergeResult = {
@@ -76,6 +82,8 @@ function noChanges(): MergeChanges {
     unitsReplaced: 0,
     customPlantsAdded: 0,
     customPlantsReplaced: 0,
+    customPerennialsAdded: 0,
+    customPerennialsReplaced: 0,
   }
 }
 
@@ -182,7 +190,7 @@ function union(mine: readonly string[], theirs: readonly string[]): string[] {
 
 /** A plant's or perennial's name (both can have notes), or the id itself if unknown. */
 function plantName(catalog: PlantCatalog, id: string): string {
-  return catalog.byId.get(id)?.name ?? findPerennial(id)?.name ?? id
+  return catalog.byId.get(id)?.name ?? findPerennial(catalog, id)?.name ?? id
 }
 
 /** "a", "a and b", "a, b and c". */
@@ -226,6 +234,43 @@ function mergeCustomPlants(m: Merger, mine: readonly Plant[], theirs: readonly P
   // A plant from the backup may share a name with one here under another id (say, after a
   // rename); it gets " (2)" so the plant list never shows two plants with one name.
   return withUniqueNames(result)
+}
+
+/** What differs between two custom perennials with the same id, e.g. ["name", "care tasks"]. */
+function customPerennialDifference(mine: Perennial, theirs: Perennial): string[] {
+  const parts: string[] = []
+  if (mine.name !== theirs.name) parts.push('name')
+  if (!sameCare(mine.care, theirs.care)) parts.push('care tasks')
+  if (mine.notes !== theirs.notes) parts.push('notes')
+  return parts
+}
+
+function mergeCustomPerennials(
+  m: Merger,
+  mine: readonly Perennial[],
+  theirs: readonly Perennial[],
+): Perennial[] {
+  const result = [...mine]
+  for (const perennial of theirs) {
+    const index = result.findIndex((p) => p.id === perennial.id)
+    if (index === -1) {
+      result.push(perennial)
+      m.changes.customPerennialsAdded += 1
+      continue
+    }
+    const here = result[index]
+    if (sameCustomPerennial(here, perennial)) continue
+    m.conflicts.push({
+      key: `customPerennial:${perennial.id}`,
+      text: `Your perennial “${here.name}”: different ${joinWords(customPerennialDifference(here, perennial))}`,
+    })
+    if (m.choice === 'backup') {
+      result[index] = perennial
+      m.changes.customPerennialsReplaced += 1
+    }
+  }
+  // As with plants, a perennial from the backup whose name is taken here gets " (2)".
+  return withUniquePerennialNames(result)
 }
 
 function isEmptyNote(note: PlantNote | undefined): boolean {
@@ -364,6 +409,11 @@ export function mergeBackup(current: AppState, backup: BackupData, choice: Merge
   const settings = mergeSettings(m, current.settings, backup.settings)
   const fertilize = mergeFertilize(m, current.fertilize, backup.fertilize)
   const customPlants = mergeCustomPlants(m, current.customPlants, backup.customPlants)
+  const customPerennials = mergeCustomPerennials(
+    m,
+    current.customPerennials,
+    backup.customPerennials,
+  )
 
   const selectedPlantIds = union(current.selectedPlantIds, backup.selectedPlantIds)
   const fallCropPlantIds = union(current.fallCropPlantIds, backup.fallCropPlantIds)
@@ -374,7 +424,8 @@ export function mergeBackup(current: AppState, backup: BackupData, choice: Merge
   const done = union(current.done, backup.done)
   m.changes.doneTasks = done.length - current.done.length
 
-  const notes = mergeNotes(m, buildCatalog(customPlants), current.notes, backup.notes)
+  const catalog = buildCatalog(customPlants, customPerennials)
+  const notes = mergeNotes(m, catalog, current.notes, backup.notes)
   const hydroponics = mergeHydroponics(m, current.hydroponics, backup.hydroponics)
   return {
     state: {
@@ -388,6 +439,7 @@ export function mergeBackup(current: AppState, backup: BackupData, choice: Merge
       notes,
       hydroponics,
       customPlants,
+      customPerennials,
     },
     conflicts: m.conflicts,
     changes: m.changes,
@@ -411,6 +463,7 @@ export function hasNoUserData(state: AppState): boolean {
     state.fallCropPlantIds.length === 0 &&
     state.perennialIds.length === 0 &&
     state.customPlants.length === 0 &&
+    state.customPerennials.length === 0 &&
     state.done.length === 0 &&
     state.fertilize.enabled === fertilize.enabled &&
     state.fertilize.everyWeeks === fertilize.everyWeeks &&
@@ -450,6 +503,20 @@ function changeParts(changes: MergeChanges): string[] {
   if (changes.customPlantsReplaced > 0) {
     parts.push(
       count(changes.customPlantsReplaced, 'plant of your own replaced', 'plants of your own replaced'),
+    )
+  }
+  if (changes.customPerennialsAdded > 0) {
+    parts.push(
+      count(changes.customPerennialsAdded, 'perennial of your own', 'perennials of your own'),
+    )
+  }
+  if (changes.customPerennialsReplaced > 0) {
+    parts.push(
+      count(
+        changes.customPerennialsReplaced,
+        'perennial of your own replaced',
+        'perennials of your own replaced',
+      ),
     )
   }
   if (changes.plants > 0) parts.push(count(changes.plants, 'plant', 'plants'))

@@ -2,21 +2,23 @@ import { describe, expect, it } from 'vitest'
 import { CUSTOM_PLANT_ID_PREFIX } from './customPlants'
 import {
   CARE_ACTION_LABELS,
+  CARE_ACTIONS,
   careEventTitle,
   careTaskText,
   careTaskTitle,
   careTitleDetail,
   careWeeksText,
-  chosenPerennials,
-  findPerennial,
-  isPerennialId,
   PERENNIAL_ID_PREFIX,
   PERENNIALS,
   setPerennialChosen,
   type CareAction,
   type CareTask,
 } from './perennials'
+import { BUILT_IN_CATALOG, chosenPerennials as chosenIn, findPerennial as findIn } from './catalog'
 import { PLANTS } from './plants'
+
+const findPerennial = (id: string) => findIn(BUILT_IN_CATALOG, id)
+const chosenPerennials = (ids: readonly string[]) => chosenIn(BUILT_IN_CATALOG, ids)
 
 describe('PERENNIALS catalog', () => {
   it('is in alphabetical order by name', () => {
@@ -42,6 +44,11 @@ describe('PERENNIALS catalog', () => {
       expect(plant.id.startsWith(PERENNIAL_ID_PREFIX), plant.id).toBe(false)
     }
     expect(PERENNIAL_ID_PREFIX).not.toBe(CUSTOM_PLANT_ID_PREFIX)
+  })
+
+  it('lists every care action once in CARE_ACTIONS, each with a label', () => {
+    expect([...CARE_ACTIONS].sort()).toEqual(Object.keys(CARE_ACTION_LABELS).sort())
+    expect(new Set(CARE_ACTIONS).size).toBe(CARE_ACTIONS.length)
   })
 
   it('uses every care action, so the set stays minimal', () => {
@@ -124,13 +131,12 @@ describe('PERENNIALS catalog', () => {
   })
 })
 
-describe('findPerennial and isPerennialId', () => {
+describe('findPerennial', () => {
   it('finds perennials by exact id only', () => {
     expect(findPerennial('perennial-lilac')?.name).toBe('Lilac')
-    expect(isPerennialId('perennial-lilac')).toBe(true)
     expect(findPerennial('lilac')).toBeUndefined()
-    expect(isPerennialId('foxtail-lily')).toBe(false)
-    expect(isPerennialId('')).toBe(false)
+    expect(findPerennial('foxtail-lily')).toBeUndefined()
+    expect(findPerennial('')).toBeUndefined()
   })
 })
 

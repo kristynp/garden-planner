@@ -11,6 +11,7 @@ import {
   plantTips,
   summarizeAgenda,
 } from './agenda'
+import { BUILT_IN_CATALOG } from './catalog'
 import type { FertilizeSettings } from './fertilize'
 import type { PlantEvent, ScheduleEvent } from './schedule'
 
@@ -383,24 +384,30 @@ describe('buildAgenda fertilizing reminders', () => {
 
 describe('eventTips', () => {
   it('gives a plant step its plant tips', () => {
-    expect(eventTips({ plantId: 'basil', kind: 'startIndoors', start: '2027-03-01', end: '2027-03-08' })).toBe(
-      'Very frost-tender.',
-    )
-    expect(
-      eventTips({ plantId: 'tomato', kind: 'startIndoors', start: '2027-03-01', end: '2027-03-08' }),
-    ).toBeUndefined()
+    const step = (plantId: string): ScheduleEvent => ({
+      plantId,
+      kind: 'startIndoors',
+      start: '2027-03-01',
+      end: '2027-03-08',
+    })
+    expect(eventTips(step('basil'), BUILT_IN_CATALOG)).toBe('Very frost-tender.')
+    expect(eventTips(step('tomato'), BUILT_IN_CATALOG)).toBeUndefined()
   })
 
   it('gives a fertilize task its own tips', () => {
-    expect(eventTips({ kind: 'fertilize', start: '2027-05-05', end: '2027-05-05', tips: 'Feed.' })).toBe(
-      'Feed.',
-    )
+    const feed: ScheduleEvent = {
+      kind: 'fertilize',
+      start: '2027-05-05',
+      end: '2027-05-05',
+      tips: 'Feed.',
+    }
+    expect(eventTips(feed, BUILT_IN_CATALOG)).toBe('Feed.')
   })
 })
 
 describe('perennial care in the agenda', () => {
   const both = { lastFrost: '2027-05-05', firstFrost: '2027-10-07' }
-  const label = (e: ScheduleEvent) => eventLabel(e)
+  const label = (e: ScheduleEvent) => eventLabel(e, BUILT_IN_CATALOG)
 
   it('mixes care tasks with planting steps and fertilizing by date', () => {
     const agenda = buildAgenda(both, {
@@ -428,7 +435,7 @@ describe('perennial care in the agenda', () => {
     expect(agenda.groups.find((g) => g.key === '2027-05')?.events).toContain(lilac)
     // Fertilizing stays vegetable-only: its tips don't name perennials.
     const fertilize = events.find((e) => e.kind === 'fertilize')
-    expect(fertilize && eventTips(fertilize)).not.toMatch(/Lilac/)
+    expect(fertilize && eventTips(fertilize, BUILT_IN_CATALOG)).not.toMatch(/Lilac/)
   })
 
   it('is ready with perennials alone, and has no fertilizing reminders then', () => {
@@ -498,21 +505,27 @@ describe('perennial care in the agenda', () => {
       fertilize: OFF,
       perennialIds: ['perennial-lilac'],
     }))
-    expect(eventSubject(care)).toBe('Lilac')
+    expect(eventSubject(care, BUILT_IN_CATALOG)).toBe('Lilac')
     expect(eventStep(care)).toBe('Prune')
-    expect(eventLabel(care)).toBe('Lilac: Prune')
+    expect(eventLabel(care, BUILT_IN_CATALOG)).toBe('Lilac: Prune')
     // The detail the short title leaves out comes first in the tips, then the notes.
-    expect(eventTips(care)).toMatch(/^Right after flowering\. Blooms on last year’s wood/)
-    expect(perennialName('perennial-lilac')).toBe('Lilac')
-    expect(perennialName('perennial-gone')).toBe('perennial-gone')
+    expect(eventTips(care, BUILT_IN_CATALOG)).toMatch(
+      /^Right after flowering\. Blooms on last year’s wood/,
+    )
+    expect(perennialName('perennial-lilac', BUILT_IN_CATALOG)).toBe('Lilac')
+    expect(perennialName('perennial-gone', BUILT_IN_CATALOG)).toBe('perennial-gone')
   })
 
   it('labels plant steps and fertilizing as before', () => {
     const tomato: ScheduleEvent = { plantId: 'tomato', kind: 'startIndoors', start: '2027-03-10', end: '2027-03-24' }
-    expect(eventLabel(tomato)).toBe('Tomato: Start seeds indoors')
-    expect(eventSubject({ kind: 'fertilize', start: '2027-05-05', end: '2027-05-05', tips: 'x' })).toBeUndefined()
-    expect(eventLabel({ kind: 'fertilize', start: '2027-05-05', end: '2027-05-05', tips: 'x' })).toBe(
-      'Fertilize garden',
-    )
+    expect(eventLabel(tomato, BUILT_IN_CATALOG)).toBe('Tomato: Start seeds indoors')
+    const feed: ScheduleEvent = {
+      kind: 'fertilize',
+      start: '2027-05-05',
+      end: '2027-05-05',
+      tips: 'x',
+    }
+    expect(eventSubject(feed, BUILT_IN_CATALOG)).toBeUndefined()
+    expect(eventLabel(feed, BUILT_IN_CATALOG)).toBe('Fertilize garden')
   })
 })

@@ -11,6 +11,7 @@ import {
 import { sanitizeHydroponics } from './hydroponics'
 import { emptySlots } from './hydroUnits'
 import { MAX_NOTE_LENGTH, type Notes } from './notes'
+import type { Perennial } from './perennials'
 import type { Plant } from './plants'
 import { defaultState, type AppState } from './storage'
 
@@ -28,6 +29,22 @@ const TOMATILLO: Plant = {
   notes: 'Needs two plants to fruit.',
 }
 
+const ROSE: Perennial = {
+  id: 'perennial-custom-rose',
+  name: 'Rose',
+  notes: 'Feed in spring.',
+  care: [
+    { action: 'prune', relativeTo: 'lastFrost', weeks: { from: -4, to: -2 } },
+    {
+      action: 'mulch',
+      relativeTo: 'firstFrost',
+      weeks: { from: 0, to: 2 },
+      everyYears: { from: 2, to: 3 },
+      detail: 'over the graft',
+    },
+  ],
+}
+
 /** A state with something in every part. */
 function fullState(): AppState {
   const slots = emptySlots({ levels: 2, slotsPerLevel: 2 })
@@ -37,12 +54,13 @@ function fullState(): AppState {
     settings: { lastFrost: '2027-05-05', firstFrost: '2027-10-07' },
     selectedPlantIds: ['tomato', 'garlic', 'custom-tomatillo'],
     fallCropPlantIds: ['lettuce'],
-    perennialIds: ['perennial-lilac', 'perennial-iris'],
+    perennialIds: ['perennial-lilac', 'perennial-iris', 'perennial-custom-rose'],
     view: 'month',
     done: [
       'tomato-startIndoors-2027',
       'custom-tomatillo-transplant-2027',
       'perennial-lilac-prune-2027',
+      'perennial-custom-rose-mulch-2027',
     ],
     showCompleted: true,
     notes: NOTES,
@@ -56,6 +74,7 @@ function fullState(): AppState {
       notes: 'Top off on Sundays.',
     },
     customPlants: [TOMATILLO],
+    customPerennials: [ROSE],
   }
 }
 
@@ -71,6 +90,7 @@ function dataOf(state: AppState): BackupData {
     notes: state.notes,
     hydroponics: state.hydroponics,
     customPlants: state.customPlants,
+    customPerennials: state.customPerennials,
   }
 }
 
@@ -98,7 +118,7 @@ describe('buildBackup', () => {
       exportedOn: '2026-12-07',
       data: state,
     })
-    expect(BACKUP_VERSION).toBe(5)
+    expect(BACKUP_VERSION).toBe(6)
     expect(text).toContain('\n  "app": "garden-planner",\n')
     expect(text.endsWith('}\n')).toBe(true)
   })
@@ -146,7 +166,7 @@ describe('parseBackup', () => {
   })
 
   it('says a newer version can’t be restored', () => {
-    expect(parseBackup(v3Text({}, { version: 6 }))).toEqual({
+    expect(parseBackup(v3Text({}, { version: 7 }))).toEqual({
       ok: false,
       error: BACKUP_ERRORS.newerVersion,
     })
@@ -185,6 +205,7 @@ describe('parseBackup', () => {
       notes: { '2026': { general: '', plants: { pea: { worked: 'x'.repeat(MAX_NOTE_LENGTH), change: '' } } } },
       hydroponics: { units: [], plants: [], notes: '' },
       customPlants: [],
+      customPerennials: [],
     })
   })
 
@@ -251,6 +272,49 @@ describe('parseBackup', () => {
     if (!parsed.ok) throw new Error('expected a good parse')
     expect(parsed.data.perennialIds).toEqual(['perennial-lilac'])
     expect(parsed.data.done).toEqual(['perennial-lilac-prune-2027'])
+  })
+
+  it('reads a version 5 file (no custom perennials) as none, dropping choices of them', () => {
+    const parsed = parseBackup(
+      v3Text(
+        { perennialIds: ['perennial-lilac', 'perennial-custom-rose'], customPerennials: [ROSE] },
+        { version: 5 },
+      ),
+    )
+    if (!parsed.ok) throw new Error('expected a good parse')
+    // A version 5 file can't have them; one that does is hand-edited, and read the same way.
+    expect(parsed.data.customPerennials).toEqual([ROSE])
+    const plain = parseBackup(
+      v3Text({ perennialIds: ['perennial-lilac', 'perennial-custom-rose'] }, { version: 5 }),
+    )
+    if (!plain.ok) throw new Error('expected a good parse')
+    expect(plain.data.customPerennials).toEqual([])
+    expect(plain.data.perennialIds).toEqual(['perennial-lilac'])
+  })
+
+  it('reads a version 6 file’s own perennials, checked as on load, with choices and done tasks', () => {
+    const parsed = parseBackup(
+      v3Text(
+        {
+          perennialIds: ['perennial-custom-rose', 'perennial-custom-bad'],
+          done: ['perennial-custom-rose-prune-2027'],
+          customPerennials: [
+            ROSE,
+            {
+              ...ROSE,
+              id: 'perennial-custom-bad',
+              care: [{ action: 'weed', relativeTo: 'lastFrost', weeks: { from: 0, to: 1 } }],
+            },
+            { ...ROSE, id: 'perennial-lilac', name: 'Not custom' },
+          ],
+        },
+        { version: 6 },
+      ),
+    )
+    if (!parsed.ok) throw new Error('expected a good parse')
+    expect(parsed.data.customPerennials).toEqual([ROSE])
+    expect(parsed.data.perennialIds).toEqual(['perennial-custom-rose'])
+    expect(parsed.data.done).toEqual(['perennial-custom-rose-prune-2027'])
   })
 
   it('renumbers hand-edited plant ids, keeping the slots that point at them', () => {

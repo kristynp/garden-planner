@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { compareDates } from './dates'
 import { careEvents } from './perennialCare'
-import { chosenPerennials, findPerennial, type Perennial } from './perennials'
+import { BUILT_IN_CATALOG, chosenPerennials as chosenIn, findPerennial as findIn } from './catalog'
+import type { Perennial } from './perennials'
+
+const findPerennial = (id: string) => findIn(BUILT_IN_CATALOG, id)
+const chosenPerennials = (ids: readonly string[]) => chosenIn(BUILT_IN_CATALOG, ids)
 
 const SETTINGS = { lastFrost: '2027-05-05', firstFrost: '2027-10-07' }
 

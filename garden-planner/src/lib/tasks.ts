@@ -3,19 +3,18 @@
 // Pure functions only; App keeps the list of done keys in state and storage.
 
 import { eventLabel } from './agenda'
-import { BUILT_IN_CATALOG, type PlantCatalog } from './catalog'
+import type { PlantCatalog } from './catalog'
 import { formatWeekdayDate } from './calendar'
 import type { IsoDate } from './dates'
 import { isValidIsoDate, parseIsoDate } from './dates'
 import { EVENT_LABELS } from './format'
-import { CARE_ACTION_LABELS, PERENNIAL_ID_PREFIX, type CareAction } from './perennials'
+import { CARE_ACTIONS, PERENNIAL_ID_PREFIX } from './perennials'
 import type { EventKind, ScheduleEvent } from './schedule'
 
 const PLANT_KINDS = (Object.keys(EVENT_LABELS) as EventKind[]).filter(
   (k) => k !== 'fertilize' && k !== 'perennialCare',
 )
 const PLANT_TASK_KEY_PATTERN = new RegExp(`^.+-(${PLANT_KINDS.join('|')})-\\d{4}$`)
-const CARE_ACTIONS = Object.keys(CARE_ACTION_LABELS) as CareAction[]
 const CARE_TASK_KEY_PATTERN = new RegExp(
   `^${PERENNIAL_ID_PREFIX}[a-z0-9]+(-[a-z0-9]+)*-(${CARE_ACTIONS.join('|')})-\\d{4}$`,
 )
@@ -59,6 +58,17 @@ const PLANT_TASK_SUFFIX_PATTERN = new RegExp(`^(${PLANT_KINDS.join('|')})-\\d{4}
 export function isTaskForPlant(key: string, plantId: string): boolean {
   const prefix = `${plantId}-`
   return key.startsWith(prefix) && PLANT_TASK_SUFFIX_PATTERN.test(key.slice(prefix.length))
+}
+
+const CARE_TASK_SUFFIX_PATTERN = new RegExp(`^(${CARE_ACTIONS.join('|')})-\\d{4}$`)
+
+/**
+ * Whether a done key is one of `perennialId`'s care tasks ("perennial-custom-rose-prune-2027").
+ * Exact: the key for "perennial-custom-rose-2" is not one of "perennial-custom-rose"'s.
+ */
+export function isTaskForPerennial(key: string, perennialId: string): boolean {
+  const prefix = `${perennialId}-`
+  return key.startsWith(prefix) && CARE_TASK_SUFFIX_PATTERN.test(key.slice(prefix.length))
 }
 
 export function isDone(event: ScheduleEvent, done: ReadonlySet<string>): boolean {
@@ -133,7 +143,7 @@ export function summarizeDay(
 export function doneAnnouncement(
   event: ScheduleEvent,
   done: boolean,
-  catalog: PlantCatalog = BUILT_IN_CATALOG,
+  catalog: PlantCatalog,
 ): string {
   return `${eventLabel(event, catalog)} marked ${done ? 'done' : 'not done'}.`
 }

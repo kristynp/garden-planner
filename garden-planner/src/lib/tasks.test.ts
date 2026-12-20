@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { eventLabel } from './agenda'
 import { eventUid } from './ics'
 import { careEvents } from './perennialCare'
-import { chosenPerennials } from './perennials'
+import { BUILT_IN_CATALOG, chosenPerennials } from './catalog'
 import { PLANTS } from './plants'
 import { computeGardenSchedule, type ScheduleEvent } from './schedule'
 import {
@@ -180,12 +180,16 @@ describe('isDone, visibleEvents and countDone', () => {
 
 describe('wording', () => {
   it('names the task', () => {
-    expect(eventLabel(TOMATO_START)).toBe('Tomato: Start seeds indoors')
+    expect(eventLabel(TOMATO_START, BUILT_IN_CATALOG)).toBe('Tomato: Start seeds indoors')
   })
 
   it('announces done and not done', () => {
-    expect(doneAnnouncement(TOMATO_START, true)).toBe('Tomato: Start seeds indoors marked done.')
-    expect(doneAnnouncement(PEA_SOW, false)).toBe('Pea: Direct sow outdoors marked not done.')
+    expect(doneAnnouncement(TOMATO_START, true, BUILT_IN_CATALOG)).toBe(
+      'Tomato: Start seeds indoors marked done.',
+    )
+    expect(doneAnnouncement(PEA_SOW, false, BUILT_IN_CATALOG)).toBe(
+      'Pea: Direct sow outdoors marked not done.',
+    )
   })
 
   it('counts hidden tasks, singular and plural', () => {
@@ -311,9 +315,11 @@ describe('fertilize tasks', () => {
   })
 
   it('is labelled and announced without a plant name', () => {
-    expect(eventLabel(FEED)).toBe('Fertilize garden')
-    expect(doneAnnouncement(FEED, true)).toBe('Fertilize garden marked done.')
-    expect(doneAnnouncement(FEED, false)).toBe('Fertilize garden marked not done.')
+    expect(eventLabel(FEED, BUILT_IN_CATALOG)).toBe('Fertilize garden')
+    expect(doneAnnouncement(FEED, true, BUILT_IN_CATALOG)).toBe('Fertilize garden marked done.')
+    expect(doneAnnouncement(FEED, false, BUILT_IN_CATALOG)).toBe(
+      'Fertilize garden marked not done.',
+    )
   })
 
   it('counts in the day summary like any task', () => {
@@ -327,7 +333,7 @@ describe('fertilize tasks', () => {
 describe('perennial care tasks', () => {
   const both = { lastFrost: '2027-05-05', firstFrost: '2027-10-07' }
   const iris = (settings: { lastFrost: string; firstFrost?: string }) =>
-    careEvents(chosenPerennials(['perennial-iris']), settings).events
+    careEvents(chosenPerennials(BUILT_IN_CATALOG, ['perennial-iris']), settings).events
 
   it('keys each task by perennial, action and start year, unique per task', () => {
     const keys = iris(both).map(taskKey)
@@ -363,7 +369,9 @@ describe('perennial care tasks', () => {
 
   it('names the task and announces done marks', () => {
     const [deadhead] = iris(both)
-    expect(eventLabel(deadhead)).toBe('Iris (bearded): Deadhead')
-    expect(doneAnnouncement(deadhead, true)).toBe('Iris (bearded): Deadhead marked done.')
+    expect(eventLabel(deadhead, BUILT_IN_CATALOG)).toBe('Iris (bearded): Deadhead')
+    expect(doneAnnouncement(deadhead, true, BUILT_IN_CATALOG)).toBe(
+      'Iris (bearded): Deadhead marked done.',
+    )
   })
 })
