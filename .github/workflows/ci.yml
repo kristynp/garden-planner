@@ -63,10 +63,66 @@ jobs:
         with:
           path: garden-planner/dist
 
-  deploy:
-    # Only a push to main that passed every check above.
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+  # Real-browser checks (Playwright, Chromium) against the production build: no sideways
+  # scrolling, no words split mid-word, target sizes, axe with color contrast, keyboard
+  # focus and reduced motion. Screenshots of every page are kept as an artifact, pass or fail.
+  browser:
     needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: garden-planner/package-lock.json
+
+      - name: Install
+        working-directory: garden-planner
+        run: npm ci
+
+      - name: Playwright version
+        id: playwright
+        working-directory: garden-planner
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the Playwright browser
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      # Downloads Chromium only on a cache miss; the system libraries it needs are installed
+      # every time, since they aren't in the cache.
+      - name: Install Chromium
+        working-directory: garden-planner
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Browser checks
+        working-directory: garden-planner
+        run: npm run e2e
+
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: garden-planner/test-results/screenshots/
+          retention-days: 7
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: garden-planner/playwright-report/
+          retention-days: 7
+
+  deploy:
+    # Only a push to main that passed every check above, in Node and in the browser.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [checks, browser]
     runs-on: ubuntu-latest
     permissions:
       pages: write

@@ -31,6 +31,8 @@ This project is built with [Claude Code](https://claude.com/claude-code) using a
 3. A separate **code-reviewer agent** ([`.claude/agents/code-reviewer.md`](.claude/agents/code-reviewer.md)) reviews it against those rules and either approves it or sends back specific findings.
 4. The [`review-loop`](.claude/skills/review-loop/SKILL.md) skill coordinates the two until the reviewer approves. Then the tests, typecheck and lint are run again before anything is committed.
 
+**Browser checks**: on every push, [Playwright](https://playwright.dev) opens each page of the production build in Chromium at 320, 640 and 1280px wide and checks for sideways scrolling, words split mid-word, small click targets, axe violations (including color contrast) and console errors, and saves screenshots of every page (`npm run e2e`; [`garden-planner/e2e/`](garden-planner/e2e/)).
+
 I set the direction, make the product and design decisions, and approve every commit.
 
 ## Tech
