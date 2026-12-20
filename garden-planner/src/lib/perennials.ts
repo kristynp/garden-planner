@@ -98,6 +98,53 @@ export const PERENNIALS: readonly Perennial[] = [
     ],
   },
   {
+    id: 'perennial-daylily',
+    name: 'Daylily',
+    notes:
+      'Each flower lasts a day, and a stalk opens many over a few weeks. Tough and drought tolerant once settled; it blooms best in full sun. Pulling off spent stalks keeps the clump tidy and stops seed pods forming.',
+    care: [
+      {
+        action: 'deadhead',
+        relativeTo: 'lastFrost',
+        weeks: { from: 10, to: 16 },
+        detail: 'cut spent flower stalks at the base',
+      },
+      {
+        action: 'divide',
+        relativeTo: 'lastFrost',
+        weeks: { from: -2, to: 2 },
+        everyYears: { from: 3, to: 5 },
+        detail: 'only if crowded or blooming less',
+      },
+      {
+        action: 'cutBack',
+        relativeTo: 'firstFrost',
+        weeks: { from: 0, to: 3 },
+        detail: 'yellowed leaves, to a few inches',
+      },
+    ],
+  },
+  {
+    id: 'perennial-mugo-pine',
+    name: 'Dwarf mugo pine',
+    notes:
+      'Needs little care. To keep it compact, snap the soft new shoots ("candles") back by about half while they are still growing; never cut into old bare wood, which won’t sprout again. Evergreens lose water all winter, so water deeply in dry spells when the ground isn’t frozen.',
+    care: [
+      {
+        action: 'prune',
+        relativeTo: 'lastFrost',
+        weeks: { from: 2, to: 5 },
+        detail: 'optional: pinch new candles by half',
+      },
+      {
+        action: 'water',
+        relativeTo: 'firstFrost',
+        weeks: { from: 0, to: 4 },
+        detail: 'deeply, before the ground freezes',
+      },
+    ],
+  },
+  {
     id: 'perennial-foxtail-lily',
     name: 'Foxtail lily (Eremurus)',
     notes:
@@ -327,6 +374,33 @@ export const PERENNIALS: readonly Perennial[] = [
         relativeTo: 'lastFrost',
         weeks: { from: 8, to: 14 },
         detail: 'cut spent spikes at the base',
+      },
+    ],
+  },
+  {
+    id: 'perennial-yarrow',
+    name: 'Yarrow',
+    notes:
+      'Thrives in poor, dry soil; rich soil or feeding makes it floppy. Cutting faded flowers back to side buds brings a second round of bloom. Spreads, so divide it when the center dies out.',
+    care: [
+      {
+        action: 'cutBack',
+        relativeTo: 'lastFrost',
+        weeks: { from: -4, to: -1 },
+        detail: 'last year’s stems, before new growth',
+      },
+      {
+        action: 'deadhead',
+        relativeTo: 'lastFrost',
+        weeks: { from: 6, to: 10 },
+        detail: 'after the first flush, for more flowers',
+      },
+      {
+        action: 'divide',
+        relativeTo: 'lastFrost',
+        weeks: { from: -2, to: 2 },
+        everyYears: { from: 3, to: 4 },
+        detail: 'only if the center dies out',
       },
     ],
   },

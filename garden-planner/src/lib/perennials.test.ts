@@ -91,6 +91,8 @@ describe('PERENNIALS catalog', () => {
     expect(PERENNIALS.map((p) => p.name)).toEqual([
       'Apple tree',
       'Blue grama grass',
+      'Daylily',
+      'Dwarf mugo pine',
       'Foxtail lily (Eremurus)',
       'Giant allium (ornamental onion)',
       'Ice plant (hardy, Delosperma)',
@@ -104,6 +106,7 @@ describe('PERENNIALS catalog', () => {
       'Sand cherry',
       'Stonecrop (sedum)',
       'Torch lily (Kniphofia)',
+      'Yarrow',
     ])
   })
 
