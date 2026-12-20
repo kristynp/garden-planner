@@ -15,6 +15,7 @@ import {
   type PlantSelection,
   type SelectionList,
 } from '../lib/plantSelection'
+import { BreakableName } from './BreakableName'
 import { CustomPlantForm } from './CustomPlantForm'
 import { usePlantCatalog } from './plantCatalogContext'
 import { PlantPhoto } from './PlantPhoto'
@@ -69,7 +70,8 @@ type FormMode = { kind: 'closed' } | { kind: 'add' } | { kind: 'edit'; id: strin
  * visible headers are the labels and every name is unique. A season the plant has no
  * planting for is left visually blank, with "No spring planting" for screen readers, so
  * a missing checkbox isn't mistaken for a broken one. Each name has a small decorative
- * photo beside it (see PlantPhoto).
+ * photo beside it (see PlantPhoto). A long name may wrap after a "/" (see BreakableName),
+ * so it never splits mid-word in the narrow name column at 320px.
  *
  * The user's own plants (see lib/customPlants) are listed alphabetically with the rest,
  * with a "Your plant" tag, the no-photo placeholder, and Edit and Delete buttons under the
@@ -204,7 +206,7 @@ export function PlantPicker({
                     ) : (
                       // The checkboxes are labelled by this span, so it holds just the name.
                       <span id={nameId} className="plant-name">
-                        {plant.name}
+                        <BreakableName name={plant.name} />
                       </span>
                     )}
                   </span>
@@ -331,7 +333,9 @@ function CustomPlantName({
 }) {
   return (
     <span className="plant-name custom-plant-name">
-      <span id={nameId}>{plant.name}</span>{' '}
+      <span id={nameId}>
+        <BreakableName name={plant.name} />
+      </span>{' '}
       <span className="custom-plant-tag">Your plant</span>
       <span className="custom-plant-actions">
         <button

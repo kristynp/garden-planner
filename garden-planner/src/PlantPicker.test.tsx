@@ -148,6 +148,24 @@ describe('plant picker table', () => {
   })
 })
 
+describe('long plant names', () => {
+  it('may wrap after a slash, without changing the name or the checkbox names', () => {
+    render(<App storage={storageWithoutFertilizing()} />)
+    const name = document.getElementById('plant-name-bottle-gourd')
+    if (!name) throw new Error('no bottle gourd name')
+    expect(name).toHaveTextContent('Bottle gourd (birdhouse/hard-shell)')
+    expect(name.innerHTML).toBe('Bottle gourd (birdhouse/<wbr>hard-shell)')
+    expect(
+      screen.getByRole('checkbox', { name: 'Spring Bottle gourd (birdhouse/hard-shell)' }),
+    ).toBeInTheDocument()
+  })
+
+  it('leaves names without a slash as they are', () => {
+    render(<App storage={storageWithoutFertilizing()} />)
+    expect(document.getElementById('plant-name-tomato')?.innerHTML).toBe('Tomato')
+  })
+})
+
 describe('plant photos', () => {
   it('shows a decorative bundled photo beside each plant name', () => {
     render(<App storage={storageWithoutFertilizing()} />)
