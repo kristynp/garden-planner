@@ -18,5 +18,8 @@ export default defineConfig(({ command, isPreview }) => ({
     // The component tests that run axe on a whole page take a few seconds each, and
     // GitHub's runners can be slower than this computer, so the 5s default timed out there.
     testTimeout: 20_000,
+    // CSS is stubbed out in tests by default; index.css is read for real, so
+    // src/reducedMotion.test.ts can check its reduced-motion rules.
+    css: { include: [/src\/index\.css/] },
   },
 }))
