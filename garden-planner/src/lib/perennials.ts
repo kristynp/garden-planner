@@ -237,6 +237,27 @@ export const PERENNIALS: readonly Perennial[] = [
     ],
   },
   {
+    id: 'perennial-hosta',
+    name: 'Hosta',
+    notes:
+      'Shade lover. Slugs and deer are its main pests. New shoots come up late in spring, so mark where clumps are to avoid digging into them. Divide as the shoots poke up, before the leaves unfurl.',
+    care: [
+      {
+        action: 'divide',
+        relativeTo: 'lastFrost',
+        weeks: { from: -2, to: 2 },
+        everyYears: { from: 3, to: 5 },
+        detail: 'as shoots appear, before leaves open',
+      },
+      {
+        action: 'cutBack',
+        relativeTo: 'firstFrost',
+        weeks: { from: 0, to: 3 },
+        detail: 'leaves, once frost turns them soft',
+      },
+    ],
+  },
+  {
     id: 'perennial-ice-plant',
     name: 'Ice plant (hardy, Delosperma)',
     notes:

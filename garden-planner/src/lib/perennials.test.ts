@@ -104,6 +104,7 @@ describe('PERENNIALS catalog', () => {
       'Dwarf mugo pine',
       'Foxtail lily (Eremurus)',
       'Giant allium (ornamental onion)',
+      'Hosta',
       'Ice plant (hardy, Delosperma)',
       'Iris (bearded)',
       'Jupiter’s beard (Centranthus)',

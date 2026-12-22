@@ -31,6 +31,7 @@ Every photo comes from Wikimedia Commons and is marked public domain or CC0, so 
 | perennial-daylily | `perennial-daylily.jpg` | Public domain | [File:Hemerocallis fulva 2009 G2.jpg](https://commons.wikimedia.org/wiki/File:Hemerocallis_fulva_2009_G2.jpg) |
 | perennial-foxtail-lily | `perennial-foxtail-lily.jpg` | CC0 | [File:Эремурус в парке 2026-06-11 17-51-28 Саратов.jpg](https://commons.wikimedia.org/wiki/File:%D0%AD%D1%80%D0%B5%D0%BC%D1%83%D1%80%D1%83%D1%81_%D0%B2_%D0%BF%D0%B0%D1%80%D0%BA%D0%B5_2026-06-11_17-51-28_%D0%A1%D0%B0%D1%80%D0%B0%D1%82%D0%BE%D0%B2.jpg) |
 | perennial-giant-allium | `perennial-giant-allium.jpg` | CC0 | [File:Česnek obrovský.jpg](https://commons.wikimedia.org/wiki/File:%C4%8Cesnek_obrovsk%C3%BD.jpg) |
+| perennial-hosta | `perennial-hosta.jpg` | CC0 | [File:Hosta Pauls Glory.jpg](https://commons.wikimedia.org/wiki/File:Hosta_Pauls_Glory.jpg) |
 | perennial-ice-plant | `perennial-ice-plant.jpg` | Public domain | [File:Delosperma cooperi (Capbreton, France) detail.jpg](https://commons.wikimedia.org/wiki/File:Delosperma_cooperi_(Capbreton,_France)_detail.jpg) |
 | perennial-iris | `perennial-iris.jpg` | CC0 | [File:DeutscheSchwertlilieRoscheiderhofH1a.jpg](https://commons.wikimedia.org/wiki/File:DeutscheSchwertlilieRoscheiderhofH1a.jpg) |
 | perennial-jupiters-beard | `perennial-jupiters-beard.jpg` | Public domain | [File:Centranthus ruber A.jpg](https://commons.wikimedia.org/wiki/File:Centranthus_ruber_A.jpg) |
