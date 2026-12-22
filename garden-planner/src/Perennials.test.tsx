@@ -68,8 +68,9 @@ describe('Perennials on Setup', () => {
     // Perennials aren't in the vegetable picker.
     const plants = screen.getByRole('table', { name: 'Plants' })
     expect(within(plants).queryByText('Lilac')).not.toBeInTheDocument()
-    // No photos yet: the same placeholder as the user's own plants keeps names aligned.
-    expect(table.querySelectorAll('.plant-photo-placeholder')).toHaveLength(PERENNIALS.length)
+    // Every built-in perennial has its own decorative photo, so none shows the placeholder.
+    expect(table.querySelectorAll('img.plant-photo[alt=""]')).toHaveLength(PERENNIALS.length)
+    expect(table.querySelector('.plant-photo-placeholder')).toBeNull()
   })
 
   it('saves a perennial when ticked, and its care tasks appear on the plan, tagged', async () => {
