@@ -129,6 +129,33 @@ export const PERENNIALS: readonly Perennial[] = [
     ],
   },
   {
+    id: 'perennial-coral-bells',
+    name: 'Coral bells (Heuchera)',
+    notes:
+      'Grown for its leaves; the flower stalks are a bonus. Frost can heave the shallow crowns out of the ground, so press them back in spring. When a clump gets woody and bare in the middle, divide it and replant the pieces a little deeper.',
+    care: [
+      {
+        action: 'cutBack',
+        relativeTo: 'lastFrost',
+        weeks: { from: -2, to: 2 },
+        detail: 'only tattered winter leaves',
+      },
+      {
+        action: 'divide',
+        relativeTo: 'lastFrost',
+        weeks: { from: 0, to: 4 },
+        everyYears: { from: 3, to: 4 },
+        detail: 'when the center turns woody',
+      },
+      {
+        action: 'mulch',
+        relativeTo: 'firstFrost',
+        weeks: { from: 0, to: 4 },
+        detail: 'around the crowns, against heaving',
+      },
+    ],
+  },
+  {
     id: 'perennial-daylily',
     name: 'Daylily',
     notes:

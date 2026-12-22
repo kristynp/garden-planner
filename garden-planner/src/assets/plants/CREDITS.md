@@ -27,6 +27,7 @@ Every photo comes from Wikimedia Commons and is marked public domain or CC0, so 
 | perennial-apple-tree | `perennial-apple-tree.jpg` | CC0 | [File:Haux Apfel Freilichtmuseum Roscheider Hof Frucht H2.jpg](https://commons.wikimedia.org/wiki/File:Haux_Apfel_Freilichtmuseum_Roscheider_Hof_Frucht_H2.jpg) |
 | perennial-blue-grama | `perennial-blue-grama.jpg` | CC0 | [File:Bouteloua gracilis - Flickr - aspidoscelis (3).jpg](https://commons.wikimedia.org/wiki/File:Bouteloua_gracilis_-_Flickr_-_aspidoscelis_(3).jpg) |
 | perennial-chicago-hardy-fig | `perennial-chicago-hardy-fig.jpg` | Public domain | [File:Fig tree leaves.jpg](https://commons.wikimedia.org/wiki/File:Fig_tree_leaves.jpg) |
+| perennial-coral-bells | `perennial-coral-bells.jpg` | Public domain | [File:Heuchera sanguinea flowers.jpg](https://commons.wikimedia.org/wiki/File:Heuchera_sanguinea_flowers.jpg) |
 | perennial-daylily | `perennial-daylily.jpg` | Public domain | [File:Hemerocallis fulva 2009 G2.jpg](https://commons.wikimedia.org/wiki/File:Hemerocallis_fulva_2009_G2.jpg) |
 | perennial-foxtail-lily | `perennial-foxtail-lily.jpg` | CC0 | [File:Эремурус в парке 2026-06-11 17-51-28 Саратов.jpg](https://commons.wikimedia.org/wiki/File:%D0%AD%D1%80%D0%B5%D0%BC%D1%83%D1%80%D1%83%D1%81_%D0%B2_%D0%BF%D0%B0%D1%80%D0%BA%D0%B5_2026-06-11_17-51-28_%D0%A1%D0%B0%D1%80%D0%B0%D1%82%D0%BE%D0%B2.jpg) |
 | perennial-giant-allium | `perennial-giant-allium.jpg` | CC0 | [File:Česnek obrovský.jpg](https://commons.wikimedia.org/wiki/File:%C4%8Cesnek_obrovsk%C3%BD.jpg) |

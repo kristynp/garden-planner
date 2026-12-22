@@ -99,6 +99,7 @@ describe('PERENNIALS catalog', () => {
       'Apple tree',
       'Blue grama grass',
       'Chicago Hardy fig',
+      'Coral bells (Heuchera)',
       'Daylily',
       'Dwarf mugo pine',
       'Foxtail lily (Eremurus)',
