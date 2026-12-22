@@ -109,6 +109,26 @@ export const PERENNIALS: readonly Perennial[] = [
     ],
   },
   {
+    id: 'perennial-chicago-hardy-fig',
+    name: 'Chicago Hardy fig',
+    notes:
+      'In cold winters the top often dies back, but the roots survive under a thick mulch and it fruits on new growth the same summer. Wait for new shoots before judging what died. In a pot, move it to an unheated garage or shed once the leaves drop.',
+    care: [
+      {
+        action: 'prune',
+        relativeTo: 'lastFrost',
+        weeks: { from: 2, to: 6 },
+        detail: 'winter-killed wood, once buds show',
+      },
+      {
+        action: 'mulch',
+        relativeTo: 'firstFrost',
+        weeks: { from: 0, to: 3 },
+        detail: 'pile thick over the roots and base',
+      },
+    ],
+  },
+  {
     id: 'perennial-daylily',
     name: 'Daylily',
     notes:
