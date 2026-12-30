@@ -162,6 +162,14 @@ export const PLANTS: readonly Plant[] = [
       'Plant bulbs pointy end up, about 6 inches deep, once the soil has cooled in fall, so roots can grow before the ground freezes. Flowers in early spring. Wear gloves: the bulbs can irritate skin.',
   },
   {
+    id: 'jerusalem-artichoke',
+    name: 'Jerusalem artichoke (sunchoke)',
+    feeding: 'light',
+    directSow: { from: -4, to: -1 },
+    notes:
+      'Plant tubers on the direct sow dates, 4 to 6 inches deep and 12 to 18 inches apart. Grows 6 to 10 feet tall, so plant on the north side where it won’t shade other crops. Dig tubers after the first fall frosts, which sweeten them, and on through winter. Spreads hard: any tuber left in the ground comes back, so give it a bed of its own.',
+  },
+  {
     id: 'kohlrabi',
     name: 'Kohlrabi',
     feeding: 'moderate',
