@@ -814,6 +814,63 @@ describe('perennialIds', () => {
   })
 })
 
+describe('Jerusalem artichoke, moved from the plants to the perennials', () => {
+  const NOTE = { worked: 'Huge crop', change: 'Dig more in fall' }
+
+  it('turns a saved plant pick into the perennial, keeping the other picks', () => {
+    const state = loadState(
+      storageWith({
+        selectedPlantIds: ['tomato', 'jerusalem-artichoke', 'pea'],
+        perennialIds: ['perennial-lilac'],
+      }),
+    )
+    expect(state.selectedPlantIds).toEqual(['tomato', 'pea'])
+    expect(state.fallCropPlantIds).toEqual([])
+    expect(state.perennialIds).toEqual(['perennial-lilac', 'perennial-jerusalem-artichoke'])
+  })
+
+  it('adds the perennial once, even if it is already chosen', () => {
+    const state = loadState(
+      storageWith({
+        selectedPlantIds: ['jerusalem-artichoke'],
+        fallCropPlantIds: ['jerusalem-artichoke'],
+        perennialIds: ['perennial-jerusalem-artichoke'],
+      }),
+    )
+    expect(state.selectedPlantIds).toEqual([])
+    expect(state.fallCropPlantIds).toEqual([])
+    expect(state.perennialIds).toEqual(['perennial-jerusalem-artichoke'])
+  })
+
+  it('does not add the perennial to saves that never chose it', () => {
+    expect(loadState(storageWith({ selectedPlantIds: ['tomato'] })).perennialIds).toEqual([])
+  })
+
+  it('moves its notes to the perennial in every year, and keeps them after saving', () => {
+    const storage = storageWith({
+      selectedPlantIds: ['jerusalem-artichoke'],
+      notes: {
+        '2025': { general: 'Dry', plants: { 'jerusalem-artichoke': NOTE, tomato: NOTE } },
+        '2026': { general: '', plants: { 'jerusalem-artichoke': NOTE } },
+      },
+    })
+    const state = loadState(storage)
+    expect(state.notes).toEqual({
+      '2025': { general: 'Dry', plants: { tomato: NOTE, 'perennial-jerusalem-artichoke': NOTE } },
+      '2026': { general: '', plants: { 'perennial-jerusalem-artichoke': NOTE } },
+    })
+    saveState(state, storage)
+    expect(loadState(storage)).toEqual(state)
+  })
+
+  it('leaves its old done marks alone (they match no care task)', () => {
+    const state = loadState(
+      storageWith({ selectedPlantIds: ['jerusalem-artichoke'], done: ['jerusalem-artichoke-directSow-2026'] }),
+    )
+    expect(state.done).toEqual(['jerusalem-artichoke-directSow-2026'])
+  })
+})
+
 describe('customPerennials', () => {
   const ROSE = {
     id: 'perennial-custom-rose',

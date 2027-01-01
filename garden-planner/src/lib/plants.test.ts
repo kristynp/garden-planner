@@ -134,7 +134,6 @@ describe('PLANTS catalog', () => {
         'onion',
         'foxtail-lily',
         'hyacinth',
-        'jerusalem-artichoke',
         'tulip',
         'shasta-daisy',
         'winter-savory',
@@ -177,7 +176,6 @@ describe('feeding levels', () => {
         'tulip',
         'hyacinth',
         'foxtail-lily',
-        'jerusalem-artichoke',
         'winter-savory',
       ].sort(),
     )

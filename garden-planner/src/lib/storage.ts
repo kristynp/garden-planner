@@ -8,7 +8,7 @@ import { isValidIsoDate, type IsoDate } from './dates'
 import { defaultFertilizeSettings, isValidFertilizeWeeks, type FertilizeSettings } from './fertilize'
 import { sanitizeFrostCache, type FrostLookupCache } from './frostLookup'
 import { defaultHydroponics, sanitizeHydroponics, type HydroponicsState } from './hydroponics'
-import { pruneNotes, sanitizeNotes, type Notes } from './notes'
+import { movePlantNotes, pruneNotes, sanitizeNotes, type Notes } from './notes'
 import type { Perennial } from './perennials'
 import { hasFallCrop, type Plant } from './plants'
 import { isTaskKey } from './tasks'
@@ -124,6 +124,21 @@ function knownIds(value: unknown, allowed: ReadonlySet<string>): string[] {
 }
 
 /**
+ * Built-in plants that moved to the perennials: old plant id to new perennial id. A save
+ * that chose the plant gets the perennial instead, and the plant's notes move with it.
+ * Its planting steps' done marks have no matching care task, so they're left as they are
+ * (unused, like any other done mark for a plant no longer in the garden).
+ */
+const PLANTS_NOW_PERENNIALS: ReadonlyMap<string, string> = new Map([
+  ['jerusalem-artichoke', 'perennial-jerusalem-artichoke'],
+])
+
+/** Whether `id` is one of the strings in `value` (a stored list of ids). */
+function storedListHas(value: unknown, id: string): boolean {
+  return Array.isArray(value) && value.includes(id)
+}
+
+/**
  * App state from stored (or backed-up) data. Validates each field separately, so one bad
  * value doesn't discard the rest.
  */
@@ -152,12 +167,22 @@ export function sanitizeState(raw: unknown): AppState {
   )
   // Unknown perennials (say, from a newer version) are dropped.
   state.perennialIds = knownIds(raw.perennialIds, new Set(catalog.perennialsById.keys()))
+  for (const [plantId, perennialId] of PLANTS_NOW_PERENNIALS) {
+    const chosen =
+      storedListHas(raw.selectedPlantIds, plantId) || storedListHas(raw.fallCropPlantIds, plantId)
+    if (chosen && !state.perennialIds.includes(perennialId)) state.perennialIds.push(perennialId)
+  }
 
   state.view = storedViewMode(raw.view) ?? state.view
 
   if (Array.isArray(raw.done)) state.done = [...new Set(raw.done.filter(isTaskKey))]
   if (typeof raw.showCompleted === 'boolean') state.showCompleted = raw.showCompleted
   state.notes = sanitizeNotes(raw.notes)
+  // On purpose even when the plant was never picked: its notes then show under the
+  // perennial's name, not the old id.
+  for (const [plantId, perennialId] of PLANTS_NOW_PERENNIALS) {
+    state.notes = movePlantNotes(state.notes, plantId, perennialId)
+  }
 
   const fertilize = raw.fertilize
   if (isRecord(fertilize)) {

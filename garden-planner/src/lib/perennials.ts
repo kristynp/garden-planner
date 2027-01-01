@@ -299,6 +299,27 @@ export const PERENNIALS: readonly Perennial[] = [
     ],
   },
   {
+    id: 'perennial-jerusalem-artichoke',
+    name: 'Jerusalem artichoke (sunchoke)',
+    notes:
+      'Grows 6 to 10 feet tall, so keep the patch on the north side where it won’t shade other plants. Spreads hard and any tuber left in the ground comes back, so give it a bed of its own. Dig tubers once the first fall frosts sweeten them, and on through winter, leaving a few to grow next year.',
+    care: [
+      {
+        // Yearly (no everyYears): a patch left alone gets crowded within a season or two.
+        action: 'divide',
+        relativeTo: 'lastFrost',
+        weeks: { from: -4, to: -1 },
+        detail: 'thin crowded tubers; eat or replant',
+      },
+      {
+        action: 'cutBack',
+        relativeTo: 'firstFrost',
+        weeks: { from: 0, to: 3 },
+        detail: 'frost-killed stalks; start digging tubers',
+      },
+    ],
+  },
+  {
     id: 'perennial-jupiters-beard',
     name: 'Jupiter’s beard (Centranthus)',
     notes:

@@ -107,6 +107,7 @@ describe('PERENNIALS catalog', () => {
       'Hosta',
       'Ice plant (hardy, Delosperma)',
       'Iris (bearded)',
+      'Jerusalem artichoke (sunchoke)',
       'Jupiter’s beard (Centranthus)',
       'Lilac',
       'Mexican feather grass',

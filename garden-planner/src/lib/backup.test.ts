@@ -371,6 +371,36 @@ describe('parseBackup', () => {
       sanitizeHydroponics({ units: { low: [{ kind: 'catalog', id: 'mint' }], high: [] } }),
     )
   })
+
+  describe('with Jerusalem artichoke chosen as a plant (now a perennial)', () => {
+    const NOTE = { worked: 'Huge crop', change: 'Dig more in fall' }
+    const data = {
+      selectedPlantIds: ['tomato', 'jerusalem-artichoke'],
+      notes: { '2026': { general: '', plants: { 'jerusalem-artichoke': NOTE } } },
+    }
+
+    it.each([3, 4])('moves it to the perennials in a version %i file (no perennials)', (version) => {
+      const parsed = parseBackup(v3Text(data, { version }))
+      if (!parsed.ok) throw new Error('expected a good parse')
+      expect(parsed.data.selectedPlantIds).toEqual(['tomato'])
+      expect(parsed.data.perennialIds).toEqual(['perennial-jerusalem-artichoke'])
+      expect(parsed.data.notes).toEqual({
+        '2026': { general: '', plants: { 'perennial-jerusalem-artichoke': NOTE } },
+      })
+    })
+
+    it.each([5, 6])('moves it to the perennials in a version %i file', (version) => {
+      const parsed = parseBackup(
+        v3Text({ ...data, perennialIds: ['perennial-lilac'] }, { version }),
+      )
+      if (!parsed.ok) throw new Error('expected a good parse')
+      expect(parsed.data.selectedPlantIds).toEqual(['tomato'])
+      expect(parsed.data.perennialIds).toEqual(['perennial-lilac', 'perennial-jerusalem-artichoke'])
+      expect(parsed.data.notes).toEqual({
+        '2026': { general: '', plants: { 'perennial-jerusalem-artichoke': NOTE } },
+      })
+    })
+  })
 })
 
 describe('parseBackup with older notes-only files', () => {
