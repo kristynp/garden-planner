@@ -162,6 +162,42 @@ export function removePlantNotes(notes: Notes, plantId: string): Notes {
   return result
 }
 
+/** `a` and `b` joined by a blank line, skipping either if blank. */
+function joinNoteText(a: string, b: string): string {
+  if (isBlank(a)) return b
+  if (isBlank(b)) return a
+  return `${a}\n\n${b}`
+}
+
+/**
+ * Returns new notes with `fromId`'s notes moved to `toId`, in every year (for a plant whose
+ * id changed). If a year has notes under both ids, the texts are joined, `toId`'s first, so
+ * nothing the user typed is lost. Everything else is kept as it is.
+ */
+export function movePlantNotes(notes: Notes, fromId: string, toId: string): Notes {
+  if (fromId === toId) return notes
+  const result: Notes = {}
+  for (const [year, yearNotes] of Object.entries(notes)) {
+    const plants = yearNotes.plants
+    if (!Object.hasOwn(plants, fromId)) {
+      result[year] = yearNotes
+      continue
+    }
+    const from = plants[fromId]
+    const to = Object.hasOwn(plants, toId) ? plants[toId] : undefined
+    const moved: PlantNote = to
+      ? { worked: joinNoteText(to.worked, from.worked), change: joinNoteText(to.change, from.change) }
+      : from
+    // fromEntries, not assignment, so an id such as "__proto__" stays a plain key.
+    const rest = Object.entries(plants).filter(([id]) => id !== fromId && id !== toId)
+    result[year] = {
+      general: yearNotes.general,
+      plants: Object.fromEntries([...rest, [toId, moved]]),
+    }
+  }
+  return result
+}
+
 /** Drops plants with only blank notes, then years with nothing left. */
 export function pruneNotes(notes: Notes): Notes {
   const result: Notes = {}

@@ -5,6 +5,7 @@ import {
   earlierPlantNotes,
   isSeasonYear,
   MAX_NOTE_LENGTH,
+  movePlantNotes,
   noteSnippet,
   plantNoteStatus,
   plantsForYear,
@@ -219,6 +220,49 @@ describe('pruneNotes', () => {
   it('keeps text exactly, including surrounding whitespace', () => {
     const notes: Notes = { '2027': { general: '  a\n', plants: {} } }
     expect(pruneNotes(notes)).toEqual(notes)
+  })
+})
+
+describe('movePlantNotes', () => {
+  const note = (worked: string, change: string) => ({ worked, change })
+
+  it('moves the notes to the new id in every year, keeping everything else', () => {
+    const notes: Notes = {
+      '2025': { general: 'Dry', plants: { old: note('a', 'b'), tomato: note('t', '') } },
+      '2026': { general: '', plants: { tomato: note('', 'x') } },
+      '2027': { general: '', plants: { old: note('', 'c') } },
+    }
+    expect(movePlantNotes(notes, 'old', 'new')).toEqual({
+      '2025': { general: 'Dry', plants: { tomato: note('t', ''), new: note('a', 'b') } },
+      '2026': { general: '', plants: { tomato: note('', 'x') } },
+      '2027': { general: '', plants: { new: note('', 'c') } },
+    })
+  })
+
+  it('joins notes when a year has both ids, the new id’s text first, skipping blanks', () => {
+    const notes: Notes = {
+      '2026': { general: '', plants: { old: note('old worked', ' '), new: note('new worked', 'new change') } },
+      '2027': { general: '', plants: { old: note('', 'old change'), new: note('', '') } },
+    }
+    expect(movePlantNotes(notes, 'old', 'new')).toEqual({
+      '2026': { general: '', plants: { new: note('new worked\n\nold worked', 'new change') } },
+      '2027': { general: '', plants: { new: note('', 'old change') } },
+    })
+  })
+
+  it('does not change the input, and returns it as is for the same id', () => {
+    const notes: Notes = { '2026': { general: '', plants: { old: note('a', '') } } }
+    const copy = structuredClone(notes)
+    movePlantNotes(notes, 'old', 'new')
+    expect(notes).toEqual(copy)
+    expect(movePlantNotes(notes, 'old', 'old')).toBe(notes)
+  })
+
+  it('keeps a "__proto__" id as plain data', () => {
+    const notes = sanitizeNotes({ '2026': { general: '', plants: { old: note('a', '') } } })
+    const moved = movePlantNotes(notes, 'old', '__proto__')
+    expect(Object.hasOwn(moved['2026'].plants, '__proto__')).toBe(true)
+    expect(Object.getPrototypeOf(moved['2026'].plants)).toBe(Object.prototype)
   })
 })
 
