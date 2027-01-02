@@ -657,6 +657,14 @@ export const PROBLEMS: readonly Problem[] = [
       'Use shade cloth during heat waves.',
       'The fruit is fine to eat once the damaged part is cut away.',
     ],
+    photoAlt: 'A red bell pepper with a pale, papery, sunken patch on its sunny side.',
+    photoCredit: {
+      author: 'Don Ferrin, Louisiana State University Agricultural Center, Bugwood.org',
+      license: 'CC BY 3.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by/3.0/',
+      sourceUrl:
+        'https://commons.wikimedia.org/wiki/File:5411486-PPT-Suncald_on_exposed_bell_pepper_fruit.jpg',
+    },
     lookAlikes: [
       {
         id: 'blossom-end-rot',

@@ -42,6 +42,7 @@ describe('CC BY photo credits', () => {
       'damping-off',
       'downy-mildew',
       'early-blight',
+      'sunscald',
     ])
     for (const { id, photoCredit, photoAlt } of credited) {
       expect(photoCredit?.author.trim(), id).toBeTruthy()
